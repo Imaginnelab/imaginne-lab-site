@@ -49,6 +49,17 @@ test('customer opens order history from the account menu and sees original purch
   await expect(page.locator('.order-items')).toContainText('Quantidade: 2');
   await expect(page.locator('.order-address')).toContainText('123 Test Street');
   await expect(page.locator('.order-total')).toContainText('104,80');
+  await expect(page.locator('.order-summary')).not.toContainText('Impostos');
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Baixar recibo (PDF)', exact: true }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toMatch(/^receipt-IMG-.*\.pdf$/);
+  await download.saveAs('test-results/receipts/browser.pdf');
+  const pdf = await context.request.get('/api/orders/' + order.id + '/receipt/?locale=pt');
+  expect(pdf.status()).toBe(200);
+  expect(pdf.headers()['cache-control']).toBe('private, no-store');
+  expect(pdf.headers()['content-type']).toBe('application/pdf');
+  expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
 });
 
 test('another customer cannot list or open a private order, or access the admin page', async ({ page, context, request }) => {
@@ -58,6 +69,7 @@ test('another customer cannot list or open a private order, or access the admin 
   await expect(page.locator('body')).not.toContainText(order.name);
   const response = await page.goto('/pt/orders/' + order.id + '/');
   expect(response?.status()).toBe(404);
+  expect((await context.request.get('/api/orders/' + order.id + '/receipt/')).status()).toBe(404);
   await expect(page.locator('body')).not.toContainText('123 Test Street');
   await page.goto('/pt/admin/orders/' + order.id + '/');
   await expect(page).toHaveURL(/\/pt\/$/);
@@ -92,11 +104,14 @@ test('pending payment never appears confirmed and cannot be advanced by the admi
   await signInLocally(context, adminId);
   await page.goto('/pt/admin/orders/' + order.id + '/');
   await expect(page.locator('.order-progress h2')).toHaveText('Aguardando pagamento');
+  await expect(page.getByRole('link', { name: 'Baixar recibo (PDF)' })).toHaveCount(0);
+  expect((await context.request.get('/api/orders/' + order.id + '/receipt/')).status()).toBe(404);
   await expect(page.getByRole('button', { name: 'Salvar atualização' })).toHaveCount(0);
 });
 
-test('visitors are asked to sign in without seeing customer data', async ({ page, request }) => {
+test('visitors are asked to sign in without seeing customer data', async ({ page, request, context }) => {
   const order = await createOrder(request);
+  expect((await context.request.get('/api/orders/' + order.id + '/receipt/')).status()).toBe(401);
   await page.goto('/pt/orders/');
   await expect(page.locator('.order-empty')).toContainText('Entre na sua conta');
   await page.goto('/pt/orders/' + order.id + '/');

@@ -1,11 +1,13 @@
 'use client';
 
-import { addLine, CART_KEY, parseCart, setLineQuantity, type CartLine } from './state';
+import { addLine, CART_KEY, parseCart, setLineQuantity, subtractPurchasedLines, type CartLine, type CartPurchase } from './state';
 
 const empty: CartLine[] = [];
 let lines: CartLine[] = empty;
 let memoryOnly = false;
 const listeners = new Set<() => void>();
+const purchases = new Map<string, 'pending' | 'done'>();
+const purchaseKey = (id: string) => 'imaginne-cart-purchase-v1:' + id;
 const notify = () => listeners.forEach((listener) => listener());
 function read() {
   if (memoryOnly) return;
@@ -40,4 +42,31 @@ export function addToCart(id: string, quantity: number, colorId: string | null =
 export function updateCartQuantity(id: string, quantity: number, colorId: string | null = null) {
   read();
   save(setLineQuantity(lines, id, quantity, colorId));
+}
+
+// Track only checkouts started by this browser. Visiting an old receipt must not
+// remove newly added items from an unrelated shopping session.
+export function rememberCartCheckout(id: string) {
+  purchases.set(id, 'pending');
+  try { localStorage.setItem(purchaseKey(id), 'pending'); } catch { /* Memory-only fallback. */ }
+}
+
+// Called only with a purchase verified on the server. The browser marker prevents
+// repeats after refresh, back navigation, Strict Mode and returns in another tab.
+export async function removePurchasedFromCart(purchase: CartPurchase) {
+  const apply = () => {
+    let status = purchases.get(purchase.id);
+    try {
+      const saved = localStorage.getItem(purchaseKey(purchase.id));
+      if (saved === 'pending' || saved === 'done') status = saved;
+    } catch { /* Memory-only fallback. */ }
+    if (status !== 'pending') return;
+    read();
+    purchases.set(purchase.id, 'done');
+    // Mark first: a failed storage write must not remove later additions twice.
+    try { localStorage.setItem(purchaseKey(purchase.id), 'done'); } catch { /* Memory-only fallback. */ }
+    save(subtractPurchasedLines(lines, purchase.lines));
+  };
+  if (navigator.locks) await navigator.locks.request('imaginne-cart-payment', apply).catch(apply);
+  else apply();
 }

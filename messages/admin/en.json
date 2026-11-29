@@ -127,12 +127,12 @@
     "deleteTitle": "Delete product?",
     "deleteText": "\"{name}\" and its photos will be removed. This cannot be undone.",
     "photoAlt": "Photo of {name}",
-    "cover": "Cover",
-    "makeCover": "Use as cover",
+    "cover": "Featured photo",
+    "makeCover": "Use as featured photo",
     "savedPhoto": "Photo already saved",
     "copiedPhoto": "Copy of the original photo",
     "photoThumbAlt": "Photo {n}",
-    "makeCoverLabel": "Use photo {n} as the cover",
+    "makeCoverLabel": "Use photo {n} as the featured photo",
     "moveUpLabel": "Move photo {n} earlier",
     "moveDownLabel": "Move photo {n} later",
     "removeLabel": "Remove photo {n}",
@@ -179,7 +179,8 @@
       "colorDuplicate": "This colour has already been added.",
       "colorLimit": "The colour limit has been reached."
     },
-    "schemaMissing": "The new fields still need to be configured in the database. No changes were saved; try again after the migration."
+    "schemaMissing": "The new fields still need to be configured in the database. No changes were saved; try again after the migration.",
+    "coverHint": "Choose “Use as featured photo” on any photo, then save the product. It will appear first on the home page, catalogue and product details."
   },
   "coupons": {
     "title": "Discount coupons",

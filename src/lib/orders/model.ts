@@ -20,9 +20,11 @@ export type OrderSummary = {
 };
 export type OrderItem = { name: string; quantity: number; amountCents: number; image: string | null; productId: string | null };
 export type OrderDetail = OrderSummary & {
+  paymentConfirmed: boolean; customerName: string; paymentMethod: string | null;
   items: OrderItem[]; subtotalCents: number; shippingCents: number; taxCents: number;
   recipient: { name: string; line1: string; line2: string; city: string; province: string; postalCode: string; country: string } | null;
   trackingNumber: string; trackingUrl: string | null; revision: number; timeline: Partial<Record<FulfillmentStatus, string>>;
+  shippingService?: string | null;
 };
 export type OrdersError = 'signIn' | 'configuration' | 'unavailable' | 'notFound';
 export type OrderListResult = { ok: true; orders: OrderSummary[]; next: string | null } | { ok: false; error: OrdersError | 'filters' };

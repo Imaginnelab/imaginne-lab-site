@@ -21,7 +21,7 @@ export default async function AdminOrderPage({ params }: Props) {
     <p className="orders-test-notice">{copy.testNotice}</p>
     {result.ok ? <>
       <OrderStatusEditor key={result.order.id + ':' + result.order.revision} order={result.order} copy={copy.admin} labels={copy.status} />
-      <OrderDetails order={result.order} locale={locale} copy={copy} />
+      <OrderDetails receiptDownload={false} order={result.order} locale={locale} copy={copy} />
     </> : <section className="order-empty"><p role="alert">{copy[result.error === 'notFound' ? 'unavailable' : result.error]}</p><CheckPaymentStatus label={copy.retry} /></section>}
   </article>;
 }

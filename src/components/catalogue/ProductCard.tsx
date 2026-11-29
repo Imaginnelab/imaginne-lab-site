@@ -8,6 +8,7 @@ import type { ProductDTO } from '@/lib/products/types';
 import { ProductMedia } from './ProductMedia';
 import { ProductQuickBuy } from './ProductQuickBuy';
 import { trackView } from './track-view';
+import { productSummary } from '@/lib/products/format';
 
 type Copy = Dictionary['store']['card'];
 export function ProductCard({ product, locale, copy, priority = false }: {
@@ -24,7 +25,7 @@ export function ProductCard({ product, locale, copy, priority = false }: {
       </span> : null}
       <div className="products-content">
         <h3 className="products-name"><Link href={href} prefetch={false}>{product.name}</Link></h3>
-        <p className="products-description">{product.description}</p>
+        <p className="products-description">{productSummary(product.description, locale)}</p>
         <div className="products-buy">
           <p className="products-price">{product.price ?? copy.request}</p>
           {product.price === null ? (

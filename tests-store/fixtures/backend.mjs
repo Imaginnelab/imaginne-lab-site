@@ -24,6 +24,8 @@ const writes = [];
 const checkoutSessions = new Map();
 const checkoutAttempts = new Map();
 const checkoutItems = new Map();
+const billingCustomers = new Map();
+const billingAttempts = new Map();
 const image = await readFile(new URL('../../public/assets/img/hero-vase.jpg', import.meta.url));
 const user = { id: '20000000-0000-4000-8000-000000000001', email: 'admin@isolated.test', aud: 'authenticated', role: 'authenticated', app_metadata: { provider: 'email' }, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' };
 const readBody = async (request) => { let body = ''; for await (const chunk of request) body += chunk; return JSON.parse(body); };
@@ -35,7 +37,36 @@ createServer(async (request, response) => {
   if (request.method === 'OPTIONS') { response.writeHead(204); response.end(); return; }
   let currentUserId = user.id;
   try { if (request.headers.authorization?.endsWith('.isolated')) currentUserId = JSON.parse(Buffer.from(request.headers.authorization.slice(7).split('.')[1], 'base64url').toString()).sub; } catch { /* Synthetic auth only. */ }
+  // Synthetic carrier endpoints. No requests leave this loopback server.
+  if (url.pathname === '/canada-post/cpc-api-native-oauth-provider/oauth2/token' && request.method === 'POST') {
+    let raw = ''; for await (const chunk of request) raw += chunk;
+    const form = new URLSearchParams(raw);
+    const valid = form.get('client_id') === 'isolated-carrier-client' && form.get('client_secret') === 'isolated-carrier-secret';
+    response.writeHead(valid ? 200 : 401, { 'Content-Type': 'application/json' });
+    response.end(JSON.stringify(valid ? { access_token: 'isolated-carrier-token', expires_in: 3600 } : { error: 'unauthorized_client' })); return;
+  }
+  if (url.pathname === '/canada-post/rating/v1/prices' && request.method === 'POST') {
+    const body = await readBody(request);
+    const postalCode = body.destination?.domestic?.postalCode;
+    const valid = request.headers.authorization === 'Bearer isolated-carrier-token';
+    response.writeHead(valid ? 200 : 401, { 'Content-Type': 'application/json' });
+    response.end(JSON.stringify(!valid ? {} : postalCode === 'X0A0H0' ? [] : [
+      { serviceCode: 'DOM.EP', serviceName: 'Expedited Parcel', priceDetails: { due: 5 }, serviceStandard: { expectedTransitTime: 3 } },
+      { serviceCode: 'DOM.XP', serviceName: 'Xpresspost', priceDetails: { due: 12.95 }, serviceStandard: { expectedTransitTime: 1 } },
+    ])); return;
+  }
   // Synthetic Stripe endpoints. This server never forwards requests to Stripe or Supabase.
+  if (request.method === 'POST' && url.pathname === '/v1/customers') {
+    let raw = ''; for await (const chunk of request) raw += chunk;
+    const form = new URLSearchParams(raw);
+    const attempt = request.headers['idempotency-key'];
+    const previous = billingAttempts.get(attempt);
+    const customer = previous ?? { id: 'cus_isolated' + (billingCustomers.size + 1), object: 'customer', livemode: false,
+      email: form.get('email'), name: form.get('name'),
+      address: Object.fromEntries(['line1', 'line2', 'city', 'state', 'postal_code', 'country'].map((field) => [field, form.get(`address[${field}]`)])) };
+    billingCustomers.set(customer.id, customer); billingAttempts.set(attempt, customer);
+    response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify(customer)); return;
+  }
   if (request.method === 'POST' && url.pathname === '/v1/checkout/sessions') {
     let raw = ''; for await (const chunk of request) raw += chunk;
     const form = new URLSearchParams(raw);
@@ -51,14 +82,17 @@ createServer(async (request, response) => {
       items.push({ id: 'li_' + id + i, object: 'item', quantity, description: form.get(`line_items[${i}][price_data][product_data][name]`),
         amount_total: quantity * unitAmount, price: { unit_amount: unitAmount, product: { id: 'prod_' + id + i, object: 'product',
           images: [], metadata: { product_id: form.get(`line_items[${i}][price_data][product_data][metadata][product_id]`),
+            color_id: form.get(`line_items[${i}][price_data][product_data][metadata][color_id]`),
             product_image: form.get(`line_items[${i}][price_data][product_data][metadata][product_image]`) } } } });
     }
     checkoutItems.set(id, items);
     const shipping = Number(form.get('shipping_options[0][shipping_rate_data][fixed_amount][amount]'));
     const tax = form.get('automatic_tax[enabled]') === 'true' ? Math.round((subtotal + shipping) * .13) : 0;
+    const customer = billingCustomers.get(form.get('customer'));
     const session = { id, object: 'checkout.session', livemode: false, mode: 'payment', status: 'open', payment_status: 'unpaid', currency: 'cad',
       // Backdated sessions are only available to this isolated test fixture.
-      created: request.headers['x-fixture-created'] ? Number(request.headers['x-fixture-created']) : Math.floor(Date.now() / 1000), customer_details: { email: form.get('customer_email') },
+      created: request.headers['x-fixture-created'] ? Number(request.headers['x-fixture-created']) : Math.floor(Date.now() / 1000),
+      customer: customer?.id ?? null, customer_details: { email: customer?.email ?? form.get('customer_email'), name: customer?.name ?? null, address: customer?.address ?? null },
       client_reference_id: form.get('client_reference_id'), metadata: Object.fromEntries([...form.entries()].filter(([key]) => /^metadata\[/.test(key)).map(([key, value]) => [key.slice(9, -1), value])),
       amount_subtotal: subtotal, amount_total: subtotal + shipping + tax, total_details: { amount_tax: tax, amount_shipping: shipping, amount_discount: 0 },
       collected_information: { shipping_details: { name: 'Cliente Teste', address: { line1: '123 Test Street', line2: '', city: 'Vancouver', state: 'BC', postal_code: 'V6B1A1', country: 'CA' } } },

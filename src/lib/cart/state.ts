@@ -1,6 +1,7 @@
 import { cartSchema, MAX_CART_ITEMS, MAX_CART_QUANTITY, productIdSchema } from '@/lib/products/input';
 
 export type CartLine = { id: string; quantity: number; colorId?: string | null };
+export type CartPurchase = { id: string; lines: CartLine[] };
 export const CART_KEY = 'imaginne-cart-v1';
 export const cartLineKey = (line: Pick<CartLine, 'id' | 'colorId'>) => line.id + ':' + (line.colorId ?? '');
 
@@ -26,4 +27,14 @@ export function setLineQuantity(lines: CartLine[], id: string, quantity: number,
   if (!Number.isInteger(quantity) || quantity < 0 || quantity > MAX_CART_QUANTITY) return lines;
   const key = cartLineKey({ id, colorId });
   return quantity === 0 ? lines.filter((line) => cartLineKey(line) !== key) : lines.map((line) => cartLineKey(line) === key ? { ...line, quantity } : line);
+}
+
+export function subtractPurchasedLines(lines: CartLine[], purchased: CartLine[]): CartLine[] {
+  const parsed = cartSchema.safeParse(purchased);
+  if (!parsed.success) return lines;
+  const quantities = new Map(parsed.data.map((line) => [cartLineKey(line), line.quantity]));
+  return lines.flatMap((line) => {
+    const quantity = line.quantity - (quantities.get(cartLineKey(line)) ?? 0);
+    return quantity > 0 ? [{ ...line, quantity }] : [];
+  });
 }

@@ -6,7 +6,7 @@ import { NavigationLink } from '@/components/navigation/NavigationLink';
 import { QuantityControl } from '@/components/cart/QuantityControl';
 import { useCart } from '@/components/cart/CartProvider';
 import { cartLineKey } from '@/lib/cart/state';
-import { updateCartQuantity } from '@/lib/cart/store';
+import { rememberCartCheckout, updateCartQuantity } from '@/lib/cart/store';
 import { loadCartProducts } from '@/lib/products/actions';
 import type { ProductsResult } from '@/lib/products/types';
 import { formatPrice } from '@/lib/products/format';
@@ -16,19 +16,23 @@ import { createCheckout } from '@/lib/checkout/actions';
 import type { CheckoutError } from '@/lib/checkout/schema';
 import { localePath, type Locale } from '@/i18n/config';
 import type { Dictionary } from '@/i18n/dictionaries';
+import { ShippingOptions } from './ShippingOptions';
+import type { ShippingChoice } from '@/lib/shipping/schema';
 
 type Props = {
   locale: Locale; copy: Dictionary['store']['checkout']; cartCopy: Dictionary['store']['cart'];
-  signedIn: boolean; configured: boolean; shippingCents: number; taxEnabled: boolean; canceled: boolean;
+  signedIn: boolean; configured: boolean; shippingCents: number; carrierEnabled: boolean; canceled: boolean;
 };
 
-export function CheckoutReview({ locale, copy, cartCopy, signedIn, configured, shippingCents, taxEnabled, canceled }: Props) {
+export function CheckoutReview({ locale, copy, cartCopy, signedIn, configured, shippingCents, carrierEnabled, canceled }: Props) {
   const { lines } = useCart();
   const router = useRouter();
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<{ key: string; result: ProductsResult } | null>(null);
   const [error, setError] = useState<CheckoutError | null>(null);
   const [pending, startTransition] = useTransition();
+  const [shippingSelection, setShippingSelection] = useState<{ key: string; choice: ShippingChoice } | null>(null);
+  const [shippingAttempt, setShippingAttempt] = useState(0);
   const inFlight = useRef(false);
   const request = useRef<{ snapshot: string; id: string } | null>(null);
   const ids = [...new Set(lines.map((line) => line.id))].join(',');
@@ -50,19 +54,25 @@ export function CheckoutReview({ locale, copy, cartCopy, signedIn, configured, s
   const products = result?.ok ? result.products : [];
   const cart = prepareCheckoutCart(lines, products, locale);
   const byId = new Map(products.map((product) => [product.id, product]));
+  const cartKey = JSON.stringify({ locale, lines, products, shippingAttempt });
+  const shipping = shippingSelection?.key === cartKey ? shippingSelection.choice : null;
+  const deliveryCents = carrierEnabled ? shipping?.amountCents ?? null : shippingCents;
 
   function submit() {
-    if (!cart.ok || !signedIn || !configured || inFlight.current) return;
+    if (!cart.ok || !signedIn || !configured || (carrierEnabled && !shipping) || inFlight.current) return;
     inFlight.current = true;
     setError(null);
-    const snapshot = JSON.stringify({ locale, lines, subtotalCents: cart.subtotalCents });
+    const snapshot = JSON.stringify({ locale, lines, subtotalCents: cart.subtotalCents, shipping });
     if (request.current?.snapshot !== snapshot) request.current = { snapshot, id: crypto.randomUUID() };
     const requestId = request.current.id;
     startTransition(async () => {
       try {
-        const response = await createCheckout({ locale, lines, subtotalCents: cart.subtotalCents, requestId });
-        if (response.ok) { window.location.assign(response.url); return; }
+        const response = await createCheckout({ locale, lines, subtotalCents: cart.subtotalCents, requestId, ...(carrierEnabled && shipping ? { shipping } : {}) });
+        if (response.ok) { rememberCartCheckout(response.sessionId); window.location.assign(response.url); return; }
         setError(response.error);
+        if (['shippingChanged', 'shippingUnavailable', 'shippingRequired'].includes(response.error)) {
+          setShippingSelection(null); setShippingAttempt((value) => value + 1);
+        }
         if (response.error === 'signIn') router.refresh();
         if (['priceChanged', 'stock', 'colorUnavailable', 'productUnavailable'].includes(response.error)) setAttempt((value) => value + 1);
       } catch { setError('unavailable'); }
@@ -97,20 +107,22 @@ export function CheckoutReview({ locale, copy, cartCopy, signedIn, configured, s
               aria-label={cartCopy.remove + (product ? ': ' + product.name : '')}>{cartCopy.remove}</button>
           </li>;
         })}</ul>}
+      {carrierEnabled ? <ShippingOptions locale={locale} copy={copy.carrier} lines={lines} cartKey={cartKey}
+        disabled={pending || !signedIn || !configured || !result?.ok || !cart.ok} choice={shipping}
+        onChange={(choice) => { setError(null); setShippingSelection(choice ? { key: cartKey, choice } : null); }} /> : null}
     </section>
     <aside className="checkout-summary" aria-labelledby="checkout-summary-title">
       <h2 id="checkout-summary-title">{copy.summary}</h2>
       <dl><div><dt>{cartCopy.subtotal}</dt><dd>{result?.ok && cart.ok ? formatPrice(cart.subtotalCents, locale) : '—'}</dd></div>
-        <div><dt>{copy.shipping}</dt><dd>{formatPrice(shippingCents, locale)}</dd></div>
-        <div><dt>{copy.tax}</dt><dd>{taxEnabled ? copy.taxAtPayment : copy.taxNotConfigured}</dd></div>
-        <div className="checkout-total"><dt>{copy.totalBeforeTax}</dt><dd>{result?.ok && cart.ok ? formatPrice(cart.subtotalCents + shippingCents, locale) : '—'}</dd></div></dl>
-      <p>{copy.deliveryNote}</p>
+        <div><dt>{carrierEnabled ? copy.carrier.label : copy.shipping}</dt><dd>{deliveryCents === null ? '—' : formatPrice(deliveryCents, locale)}</dd></div>
+        <div className="checkout-total"><dt>{copy.total}</dt><dd>{result?.ok && cart.ok && deliveryCents !== null ? formatPrice(cart.subtotalCents + deliveryCents, locale) : '—'}</dd></div></dl>
+      <p>{carrierEnabled ? copy.carrier.reviewNote : copy.deliveryNote}</p>
       {canceled ? <p role="status">{copy.canceled}</p> : null}
       {!configured ? <p role="status">{copy.errors.configuration}</p> : null}
       {!signedIn ? <p>{copy.signInNote}</p> : null}
       {result?.ok && !cart.ok ? <p role="alert">{copy.errors[cart.error]}</p> : null}
       {error ? <p role="alert">{copy.errors[error]}</p> : null}
-      <button className="btn btn-primary" type="button" disabled={pending || !signedIn || !configured || !result?.ok || !cart.ok} onClick={submit}>
+      <button className="btn btn-primary" type="button" disabled={pending || !signedIn || !configured || !result?.ok || !cart.ok || deliveryCents === null} onClick={submit}>
         {pending ? copy.redirecting : copy.pay}
       </button>
       <p className="checkout-secure">{copy.secure}</p>

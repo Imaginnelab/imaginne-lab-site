@@ -244,3 +244,16 @@ test('setMaintenance changes one flag of the single settings row', async () => {
   state.answers['site_settings.update'] = { error: { code: '42501' }, status: 403 };
   assert.deepEqual(await setMaintenance(false), { ok: false, code: 'unauthorized' });
 });
+
+
+test('changing the featured photo saves the new order and never deletes retained gallery files', async () => {
+  state.answers['products.select'] = { data: { image_path: product.image_path, extra_image_paths: product.extra_image_paths, model_path: product.model_path } };
+  state.answers['products.save'] = { data: ID };
+  const reordered = { ...product, image_path: product.extra_image_paths[0], extra_image_paths: [product.image_path] };
+  assert.deepEqual(await updateProduct(ID, reordered), { ok: true });
+  const payload = writes()[0].payload as typeof product;
+  assert.equal(payload.image_path, 'extra-1.webp');
+  assert.deepEqual(payload.extra_image_paths, ['nova-capa.webp']);
+  assert.equal(state.removed.every((entry) => !entry.photos.length && !entry.models.length), true);
+  assert.deepEqual(state.revalidated, ['/[locale]']);
+});

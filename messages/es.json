@@ -395,7 +395,10 @@
         "colorUnavailable": "Elige un color válido en la página del producto antes de continuar.",
         "stock": "Una o más cantidades superan las existencias. Reduce la cantidad para continuar.",
         "priceChanged": "Un precio ha cambiado. Revisa el resumen actualizado y continúa de nuevo.",
-        "taxConfiguration": "Stripe Tax necesita un registro canadiense de prueba activo y la configuración de prueba completa."
+        "taxConfiguration": "Stripe Tax necesita un registro canadiense de prueba activo y la configuración de prueba completa.",
+        "shippingRequired": "Introduce la dirección y elige un servicio de envío.",
+        "shippingChanged": "El precio del envío cambió. Calcula de nuevo y confirma el servicio antes de pagar.",
+        "shippingUnavailable": "No se pudo validar el envío. Calcula de nuevo antes de pagar."
       },
       "result": {
         "paid": "Pago de prueba confirmado",
@@ -406,6 +409,34 @@
         "paidDescription": "Stripe confirmó el pago simulado. Esta prueba no genera envíos ni reserva existencias. Tu carrito se conserva para más pruebas.",
         "pendingDescription": "El pago aún no está confirmado. Consulta su estado antes de iniciar otro pago.",
         "unknownDescription": "Inicia sesión con la cuenta usada en la compra y abre el enlace original de retorno, o vuelve a tu carrito."
+      },
+      "carrier": {
+        "title": "Entrega con Canada Post",
+        "label": "Envío Canada Post",
+        "note": "Introduce la dirección de entrega en Canadá para consultar las opciones de envío. Este entorno utiliza cotizaciones simuladas de Canada Post.",
+        "name": "Nombre del destinatario",
+        "line1": "Dirección",
+        "line2": "Apartamento o unidad (opcional)",
+        "city": "Ciudad",
+        "province": "Provincia o territorio",
+        "postalCode": "Código postal",
+        "calculate": "Calcular envío",
+        "calculating": "Consultando envíos…",
+        "services": "Elige el servicio de entrega",
+        "transit": "Estimación: {days} días después del envío; no incluye producción.",
+        "transitOne": "Estimación: 1 día después del envío; no incluye producción.",
+        "invalidAddress": "Revisa la dirección y comprueba que el código postal corresponda a la provincia seleccionada.",
+        "reviewNote": "Elige un servicio de Canada Post antes de pagar. Para cambiar la dirección de entrega, vuelve a esta página y calcula el envío de nuevo.",
+        "errors": {
+          "configuration": "El envío con Canada Post aún no está configurado en este entorno.",
+          "signIn": "Inicia sesión para consultar el envío.",
+          "invalidPostalCode": "Introduce un código postal canadiense válido.",
+          "products": "Revisa los productos y las cantidades antes de calcular el envío.",
+          "missingMeasurements": "Faltan el peso o las dimensiones de una pieza. Contáctanos para calcular el envío.",
+          "parcelTooLarge": "Este carrito necesita un embalaje especial. Contáctanos para acordar la entrega.",
+          "noServices": "No hay servicios disponibles para este destino y paquete.",
+          "providerUnavailable": "No se pudo consultar Canada Post. Inténtalo de nuevo en unos instantes."
+        }
       }
     },
     "cart": {

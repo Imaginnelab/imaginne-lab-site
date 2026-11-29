@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
   typescript: { tsconfigPath: process.env.IMAGINNE_STORE_TEST === '1' ? 'tsconfig.store.json' : 'tsconfig.json' },
   // Same URLs as the previous site: /, /pt/, /es/, /products/, /admin/.
   trailingSlash: true,
+  serverExternalPackages: ['pdfkit', 'fontkit'],
+  outputFileTracingIncludes: { '/api/orders/*/receipt': ['./public/assets/fonts/outfit-variable.woff2'] },
   poweredByHeader: false,
   devIndicators: false,
   async headers() {

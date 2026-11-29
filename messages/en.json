@@ -395,7 +395,10 @@
         "colorUnavailable": "Choose a valid colour on the product page before continuing.",
         "stock": "One or more quantities exceed available stock. Reduce the quantity to continue.",
         "priceChanged": "A price changed. Review the updated summary and continue again.",
-        "taxConfiguration": "Stripe Tax needs an active Canadian test registration and completed test settings."
+        "taxConfiguration": "Stripe Tax needs an active Canadian test registration and completed test settings.",
+        "shippingRequired": "Enter the delivery address and choose a shipping service.",
+        "shippingChanged": "The shipping rate changed. Calculate it again and confirm the service before paying.",
+        "shippingUnavailable": "We could not validate shipping. Calculate it again before paying."
       },
       "result": {
         "paid": "Test payment confirmed",
@@ -406,6 +409,34 @@
         "paidDescription": "Stripe confirmed the simulated payment. This test does not create a shipment or reserve inventory. Your cart has been kept for further testing.",
         "pendingDescription": "The payment has not been confirmed yet. Check its status again before starting another payment.",
         "unknownDescription": "Sign in with the account used for checkout and open the original return link, or return to your cart."
+      },
+      "carrier": {
+        "title": "Canada Post delivery",
+        "label": "Canada Post shipping",
+        "note": "Enter your delivery address in Canada to see shipping options. This environment uses simulated Canada Post quotes.",
+        "name": "Recipient name",
+        "line1": "Street address",
+        "line2": "Apartment or unit (optional)",
+        "city": "City",
+        "province": "Province or territory",
+        "postalCode": "Postal code",
+        "calculate": "Calculate shipping",
+        "calculating": "Getting shipping rates…",
+        "services": "Choose a delivery service",
+        "transit": "Estimate: {days} days after mailing; production time is additional.",
+        "transitOne": "Estimate: 1 day after mailing; production time is additional.",
+        "invalidAddress": "Check your address and make sure the postal code matches the selected province.",
+        "reviewNote": "Choose a Canada Post service before paying. To change the delivery address, return to this page and calculate shipping again.",
+        "errors": {
+          "configuration": "Canada Post shipping is not configured in this environment yet.",
+          "signIn": "Sign in to get shipping rates.",
+          "invalidPostalCode": "Enter a valid Canadian postal code.",
+          "products": "Review the products and quantities before calculating shipping.",
+          "missingMeasurements": "An item is missing its weight or dimensions. Contact us for a shipping quote.",
+          "parcelTooLarge": "This cart needs special packaging. Contact us to arrange delivery.",
+          "noServices": "No services are available for this destination and package.",
+          "providerUnavailable": "We could not reach Canada Post. Please try again shortly."
+        }
       }
     },
     "cart": {

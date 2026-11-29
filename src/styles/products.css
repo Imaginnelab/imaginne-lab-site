@@ -247,11 +247,7 @@ a[href="#products"][hidden] { display: none; }
 .products-description {
   font-size: .9rem;
   line-height: 1.45;
-  overflow: hidden;
   overflow-wrap: anywhere;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
   color: var(--ink-soft);
 }
 .products-buy { position: relative; display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 44px; margin-top: .45rem; }

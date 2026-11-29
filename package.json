@@ -20,7 +20,9 @@
     "@google/model-viewer": "4.3.1",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.117.3",
+    "fontkit": "^3.0.0",
     "next": "16.4.3",
+    "pdfkit": "^0.21.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "server-only": "^0.0.1",
@@ -29,11 +31,14 @@
   },
   "devDependencies": {
     "@playwright/test": "1.64.0",
+    "@types/fontkit": "^2.0.9",
     "@types/node": "^24",
+    "@types/pdfkit": "^0.17.7",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.3",
+    "pdfjs-dist": "^6.5.438",
     "typescript": "^5",
     "vitest": "5.0.3"
   }
