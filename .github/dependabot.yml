@@ -1,12 +1,13 @@
 version: 2
 updates:
-  # Security updates arrive as soon as an alert exists; these are the routine ones, weekly
-  # and grouped so review stays manageable. Each one is a PR like any other change.
+  # Routine dependency updates are reviewed and opened manually by guifarinela.
+  # A zero limit disables scheduled version PRs; security updates are configured
+  # separately in the repository's Dependabot settings.
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     groups:
       dependencies:
         patterns: ['*']
@@ -15,3 +16,4 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 0
