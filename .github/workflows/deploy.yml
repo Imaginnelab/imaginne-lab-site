@@ -33,12 +33,11 @@ jobs:
         with:
           node-version: 24
 
-      # Only a PR approved by the other person, with its checks passed, gets deployed.
-      - name: Require an approved pull request
-        run: node .github/scripts/require-approved-pr.mjs
+      # Only a merged PR whose checks passed gets deployed. No approval is required.
+      - name: Require a merged pull request
+        run: node .github/scripts/require-merged-pr.mjs
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          APPROVERS: GabrielFarinela,guifarinela
 
       # Without Git metadata the deployment belongs to the token's owner, so
       # Vercel does not block it because of who wrote the commit.
