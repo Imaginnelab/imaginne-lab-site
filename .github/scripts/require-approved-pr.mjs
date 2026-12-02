@@ -22,8 +22,25 @@ function refuse(reason) {
   process.exit(1);
 }
 
-const pulls = await github(`/commits/${GITHUB_SHA}/pulls`);
-const pr = pulls.find((pull) => pull.merged_at && pull.base.ref === 'main' && pull.merge_commit_sha === GITHUB_SHA);
+const isThisMerge = (pull) => pull.merged_at && pull.base.ref === 'main' && pull.merge_commit_sha === GITHUB_SHA;
+
+// GitHub links a merge commit to its PR a few seconds to minutes after the merge, and this
+// workflow starts right away. So the lookup waits and retries, and also scans the most
+// recently updated PRs into main, which list the merge commit as soon as the merge happens.
+async function findMergedPr() {
+  const delays = [0, 10, 20, 30, 60, 90]; // seconds, about 3.5 minutes in total
+  for (const [attempt, delay] of delays.entries()) {
+    if (delay) await new Promise((resolve) => setTimeout(resolve, delay * 1000));
+    const byCommit = (await github(`/commits/${GITHUB_SHA}/pulls`)).find(isThisMerge);
+    if (byCommit) return byCommit;
+    const recent = (await github('/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=50')).find(isThisMerge);
+    if (recent) return recent;
+    console.log(`Attempt ${attempt + 1}: no merged PR found for ${GITHUB_SHA.slice(0, 7)} yet.`);
+  }
+  return undefined;
+}
+
+const pr = await findMergedPr();
 if (!pr) refuse(`Commit ${GITHUB_SHA.slice(0, 7)} did not come from a merged pull request. Changes reach main only through a reviewed PR.`);
 
 const author = pr.user.login.toLowerCase();
