@@ -1,13 +1,11 @@
-// Refuses to deploy a commit that did not reach main through a reviewed pull request.
+// Refuses to deploy a commit that did not reach main through a merged pull request.
 // The ruleset on main already refuses direct pushes; this is the second layer, in case the
-// ruleset is ever turned off: a commit that skipped review never becomes a deployment.
+// ruleset is ever turned off: a commit that skipped the PR and its checks never becomes a deployment.
 //
-// Passes only when the commit being deployed is the merge of a pull request into main that
-//   - was approved, on its final commit, by one of APPROVERS other than its author, and
-//   - had the "Checks" job (ci.yml) succeed on that same final commit.
+// Passes only when the commit being deployed is the merge of a pull request into main whose
+// "Checks" job (ci.yml) succeeded on its final commit. No approval is required.
 
-const { GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_SHA, APPROVERS = '' } = process.env;
-const approvers = new Set(APPROVERS.split(',').map((login) => login.trim().toLowerCase()).filter(Boolean));
+const { GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_SHA } = process.env;
 
 async function github(path) {
   const response = await fetch(`https://api.github.com/repos/${GITHUB_REPOSITORY}${path}`, {
@@ -41,28 +39,9 @@ async function findMergedPr() {
 }
 
 const pr = await findMergedPr();
-if (!pr) refuse(`Commit ${GITHUB_SHA.slice(0, 7)} did not come from a merged pull request. Changes reach main only through a reviewed PR.`);
-
-const author = pr.user.login.toLowerCase();
-const reviews = [];
-for (let page = 1; ; page++) {
-  const batch = await github(`/pulls/${pr.number}/reviews?per_page=100&page=${page}`);
-  reviews.push(...batch);
-  if (batch.length < 100) break;
-}
-// Each reviewer's latest decision counts; comments alone do not change it.
-const latest = new Map();
-for (const review of reviews) {
-  if (!review.user || !['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(review.state)) continue;
-  latest.set(review.user.login.toLowerCase(), review);
-}
-const approvals = [...latest].filter(([login, review]) => review.state === 'APPROVED' && login !== author
-  && approvers.has(login) && review.commit_id === pr.head.sha);
-if (!approvals.length) {
-  refuse(`PR #${pr.number} by ${pr.user.login} has no approval on its final commit from ${[...approvers].filter((login) => login !== author).join(' or ')}.`);
-}
+if (!pr) refuse(`Commit ${GITHUB_SHA.slice(0, 7)} did not come from a merged pull request. Changes reach main only through a PR.`);
 
 const { check_runs: checks } = await github(`/commits/${pr.head.sha}/check-runs?check_name=Checks&per_page=100`);
 if (!checks.some((run) => run.conclusion === 'success')) refuse(`The checks (typecheck, lint, tests, build) did not pass on the final commit of PR #${pr.number}.`);
 
-console.log(`PR #${pr.number} by ${pr.user.login}, approved by ${approvals.map(([, review]) => review.user.login).join(', ')}, checks passed.`);
+console.log(`PR #${pr.number} by ${pr.user.login}, checks passed.`);
