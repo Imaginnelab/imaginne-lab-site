@@ -6,7 +6,7 @@ O checkout local consulta a API Rating 4.0.0 do novo portal (JSON e OAuth2), apr
 
 As variáveis estão documentadas em `.env.example`. Preencha somente `.env.local`, ignorado pelo Git: `CANADA_POST_ENABLED=true`, `CANADA_POST_APP_TYPE=test`, `CANADA_POST_API_KEY`, `CANADA_POST_API_SECRET`, `CANADA_POST_CUSTOMER_NUMBER` e `CANADA_POST_ORIGIN_POSTAL_CODE`. `CANADA_POST_CONTRACT_ID` é opcional e deve ficar vazio para Solutions for Small Business. Reinicie o servidor após alterar o ambiente.
 
-Esta etapa mantém as restrições locais existentes: aplicativos Production e execução na Vercel não habilitam o provedor. Quando Canada Post está explicitamente habilitada, configuração inválida ou falha de consulta bloqueia o pagamento; não há substituição silenciosa por frete grátis. Com Canada Post desabilitada, o frete fixo simulado anterior continua disponível.
+Só aplicativos do tipo Test habilitam o provedor, localmente e na Vercel (desde 04/12/2026), porque a loja inteira ainda roda em modo teste da Stripe. Aplicativos Production continuam recusados. Quando Canada Post está explicitamente habilitada, configuração inválida ou falha de consulta bloqueia o pagamento; não há substituição silenciosa por frete grátis. Com Canada Post desabilitada, o frete fixo simulado anterior continua disponível.
 
 ## Fluxo e controles
 
@@ -25,7 +25,7 @@ Testes unitários e navegador usam somente dados e servidores sintéticos, sem e
 
 A autenticação oficial inicialmente retornou **401 `unauthorized_client`**, inclusive com as chaves novas e com a ordem invertida solicitada pelo usuário. A inspeção do portal confirmou que o aplicativo Test não tinha nenhum produto de API associado. Foi adicionada **Rating / Tarification 4.0.0**, no plano padrão do aplicativo Test. O portal confirmou “Produto API adicionado”. Com as credenciais na ordem original, o OAuth retornou **200** e a consulta Rating retornou **200**, com um serviço doméstico e preço de teste. Não foi necessário alterar ou inverter o `.env.local`. Esta verificação não criou remessa, etiqueta nem pagamento. Nenhum segredo ou endereço de cliente é registrado neste documento.
 
-A integração permanece local, em `feat/product-cover-payment-receipts`; sem commit, push, merge ou publicação. Aplicativos Test usam dados simulados e não geram faturamento, conforme o guia oficial. Custos e condições da operação real ainda precisam ser conferidos antes da ativação de Production.
+Em 04/12/2026 a integração foi levada para a `main` (PR #14) e as variáveis `CANADA_POST_*` foram cadastradas na Vercel (Production). Aplicativos Test usam dados simulados e não geram faturamento, conforme o guia oficial. Custos e condições da operação real ainda precisam ser conferidos antes da ativação de Production.
 
 Os caminhos pessoais obrigatórios de React/segurança e Dev Brain em `C:/Users/gabri/…` e `docs/maestri/Guia.md` não estão disponíveis neste computador. Foram consultadas as instruções do Next instaladas, as referências de pagamentos/segurança da skill Stripe e a documentação oficial da Canada Post. O aviso de segurança preexistente do Next 16.4.3 continua pendente; nenhuma atualização de dependências faz parte desta integração.
 
