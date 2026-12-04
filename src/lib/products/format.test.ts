@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {
-  CURRENCY, MAX_PHOTOS, MAX_PHOTO_SIDE, PAGE_SIZE, chooseUpload, copyName, fitWithin, freshRows, reloadSize, viewCount, formatFileSize, formatPrice, imagePaths, imageUrl, localized, modelUrl, parsePrice, priceCents,
+  productSummary, CURRENCY, MAX_PHOTOS, MAX_PHOTO_SIDE, PAGE_SIZE, chooseUpload, copyName, fitWithin, freshRows, reloadSize, viewCount, formatFileSize, formatPrice, imagePaths, imageUrl, localized, modelUrl, parsePrice, priceCents,
 } from './format';
 
 // Intl separates the symbol with a no-break space in some locales.
@@ -234,4 +234,12 @@ test('chooseUpload takes the optimised file only when it is a smaller WebP', () 
   assert.equal(chooseUpload(null, { size: 10, type: 'image/webp' }), 'original');
   // A WebP original is still replaced when the new one is smaller.
   assert.equal(chooseUpload({ size: 900000, type: 'image/webp' }, { size: 200000, type: 'image/webp' }), 'optimized');
+});
+
+test('card descriptions end at the introductory sentence without a partial next word', () => {
+  assert.equal(productSummary('Your Memories, Brought to Light. A personalized keepsake.', 'en'), 'Your Memories, Brought to Light.');
+  assert.equal(productSummary('Sua lembrança iluminada. Uma peça única.', 'pt'), 'Sua lembrança iluminada.');
+  assert.equal(productSummary('Una pieza única. Para tu hogar.', 'es'), 'Una pieza única.');
+  assert.equal(productSummary('A complete description without punctuation', 'en'), 'A complete description without punctuation');
+  assert.equal(productSummary('', 'en'), '');
 });

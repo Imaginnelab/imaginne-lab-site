@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { addLine, parseCart, setLineQuantity } from './state';
+import { addLine, parseCart, setLineQuantity, subtractPurchasedLines } from './state';
 import { MAX_CART_ITEMS, MAX_CART_QUANTITY } from '@/lib/products/input';
 
 const id = '10000000-0000-4000-8000-000000000001';
@@ -42,4 +42,16 @@ test('colours of the same product form distinct lines and persist only their IDs
   expect(parseCart(JSON.stringify(two))).toEqual(two);
   expect(parseCart(JSON.stringify([one[0], one[0]]))).toEqual([]);
   expect(addLine(two, id, 1, 'forged')).toBe(two);
+});
+
+
+test('paid quantities are subtracted only from the matching product and colour', () => {
+  const pink = '30000000-0000-4000-8000-000000000001', white = '30000000-0000-4000-8000-000000000002';
+  const cart = [{ id, colorId: pink, quantity: 5 }, { id, colorId: white, quantity: 2 }, { id: other, quantity: 1 }];
+  expect(subtractPurchasedLines(cart, [{ id, colorId: pink, quantity: 2 }])).toEqual([{ ...cart[0], quantity: 3 }, cart[1], cart[2]]);
+  expect(subtractPurchasedLines(cart, [{ id, colorId: pink, quantity: 5 }])).toEqual([cart[1], cart[2]]);
+  expect(subtractPurchasedLines(cart, [{ id, colorId: pink, quantity: 9 }])).toEqual([cart[1], cart[2]]);
+  expect(subtractPurchasedLines(cart, [{ id: other, quantity: 1 }])).toEqual([cart[0], cart[1]]);
+  expect(subtractPurchasedLines(cart, [{ id, quantity: -1 }])).toBe(cart);
+  expect(cart[0].quantity).toBe(5);
 });

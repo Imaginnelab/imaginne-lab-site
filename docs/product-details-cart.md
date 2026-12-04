@@ -1,5 +1,11 @@
 # Detalhes do produto e carrinho
 
+## Atualização de 29/11/2026: foto de destaque e descrição dos cards
+
+No formulário administrativo de produto, a primeira foto tem a indicação **Foto de destaque**. Qualquer outra foto pode ser promovida com **Usar como destaque**; salvar grava a seleção em image_path e mantém as demais em extra_image_paths. A mesma ordem alimenta página inicial, catálogo e detalhes. O fluxo usa a Server Action existente, com identidade administrativa, Zod e RLS, sem migração.
+
+Os cards mostram a primeira frase completa da descrição localizada, sem entrar no início da frase seguinte e sem o corte em uma linha que produzia “A…”. Os detalhes mantêm a descrição completa.
+
 Implementado em 30/10/2026, somente no checkout local.
 
 Atualização em 08/11/2026: o carrinho e o botão Comprar agora abrem o checkout local de teste. O comportamento e os limites da integração Stripe estão em [stripe-checkout.md](stripe-checkout.md); as referências abaixo à ausência de checkout descrevem a entrega original.

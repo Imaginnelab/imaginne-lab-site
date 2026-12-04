@@ -277,6 +277,7 @@
   background: var(--bg);
 }
 .photo-item.is-cover { border-color: var(--border-strong); }
+.photo-cover-label { margin-top: .2rem; font-size: .8rem; font-weight: 600; color: var(--ink); }
 .photo-thumb {
   width: 56px;
   height: 56px;

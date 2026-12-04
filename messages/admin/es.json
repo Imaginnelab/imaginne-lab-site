@@ -127,12 +127,12 @@
     "deleteTitle": "¿Eliminar producto?",
     "deleteText": "\"{name}\" y sus fotos se eliminarán. Esta acción no se puede deshacer.",
     "photoAlt": "Foto de {name}",
-    "cover": "Portada",
-    "makeCover": "Usar como portada",
+    "cover": "Foto destacada",
+    "makeCover": "Usar como destacada",
     "savedPhoto": "Foto ya guardada",
     "copiedPhoto": "Copia de la foto original",
     "photoThumbAlt": "Foto {n}",
-    "makeCoverLabel": "Usar la foto {n} como portada",
+    "makeCoverLabel": "Usar la foto {n} como destacada",
     "moveUpLabel": "Mover la foto {n} antes",
     "moveDownLabel": "Mover la foto {n} después",
     "removeLabel": "Quitar la foto {n}",
@@ -179,7 +179,8 @@
       "colorDuplicate": "Este color ya fue añadido.",
       "colorLimit": "Se alcanzó el límite de colores."
     },
-    "schemaMissing": "Los nuevos campos todavía necesitan configurarse en la base de datos. No se guardaron cambios; inténtalo después de la migración."
+    "schemaMissing": "Los nuevos campos todavía necesitan configurarse en la base de datos. No se guardaron cambios; inténtalo después de la migración.",
+    "coverHint": "Elige “Usar como destacada” en la foto deseada y guarda el producto. Aparecerá primero en el inicio, el catálogo y los detalles."
   },
   "coupons": {
     "title": "Cupones de descuento",

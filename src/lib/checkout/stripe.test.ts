@@ -9,7 +9,7 @@ function configure() {
 
 test('only local test keys can configure checkout', () => {
   configure();
-  expect(checkoutSettings()).toMatchObject({ origin: 'http://localhost:3000', taxEnabled: false });
+  expect(checkoutSettings()).toMatchObject({ origin: 'http://localhost:3000' });
   for (const key of ['sk_live_placeholder', 'rk_live_placeholder', '', 'pk_test_placeholder']) {
     vi.stubEnv('STRIPE_SECRET_KEY', key); expect(checkoutSettings()).toBeNull();
   }
@@ -30,4 +30,9 @@ test('only the Stripe hosted checkout can be a payment redirect outside isolated
   vi.stubEnv('IMAGINNE_STORE_TEST', '');
   expect(validCheckoutUrl('https://checkout.stripe.com/c/pay/cs_test_example')).toBe(true);
   for (const url of [null, 'javascript:alert(1)', 'https://checkout.stripe.com.attacker.test/', 'http://checkout.stripe.com/', 'http://localhost:4312/checkout/x']) expect(validCheckoutUrl(url)).toBe(false);
+});
+
+test('an old Tax environment flag cannot enable tax collection', () => {
+  configure(); vi.stubEnv('STRIPE_TAX_ENABLED', 'true');
+  expect(checkoutSettings()).not.toHaveProperty('taxEnabled');
 });

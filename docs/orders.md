@@ -1,5 +1,20 @@
 # Meus pedidos e acompanhamento
 
+## Atualização de 29/11/2026: endereço e serviço Canada Post
+
+Compras pelo novo fluxo de frete mostram o endereço validado antes do pagamento e o serviço Canada Post selecionado. O endereço de cobrança não substitui o destino da cotação. O custo de frete efetivamente registrado na sessão continua aparecendo nos detalhes e no recibo. Pedidos anteriores preservam o endereço coletado pela Stripe. Rastreamento e avanços de produção permanecem manuais; esta integração Test não cria etiquetas nem envios. Veja [canada-post.md](canada-post.md).
+
+## Atualização de 29/11/2026: recibo e impostos
+
+- Os detalhes de compras pagas oferecem **Baixar recibo (PDF)**. O documento segue o modelo IMAGINNE WORKS enviado: número do pedido, data, cliente, status pago, forma de pagamento, produtos com cor e quantidade, subtotal, frete e total em CAD. Há versões em inglês, português e espanhol. Como o checkout permanece em modo de teste, o documento identifica que não houve cobrança real.
+- O PDF é gerado no servidor a partir do registro da compra na Stripe. Não depende dos nomes/preços atuais do catálogo. Repetir o download não cria outra cobrança nem altera o pedido.
+- A rota GET /api/orders/[id]/receipt/?locale=pt verifica identidade, titularidade, origem, moeda, modo de teste e pagamento confirmado. Sem sessão retorna 401; pedido alheio ou não pago retorna 404; falhas temporárias retornam 503. Respostas usam private, no-store. O download fica na área do comprador; o painel administrativo não mostra um link de download de pedidos de outras pessoas.
+- A forma de pagamento vem do PaymentIntent efetivamente usado. A chave restrita pode precisar de permissão de leitura de PaymentIntents e PaymentMethods para preencher esse campo; sem acesso, o recibo informa “Não disponível”, sem presumir cartão.
+- Impostos zerados não aparecem no resumo nem no recibo. Compras anteriores com impostos registrados preservam o valor histórico.
+- A fonte existente do site é incorporada ao PDF em instâncias estáticas, preservando acentos. Recibos extensos paginam sem perder itens. A fonte está incluída no rastreamento de arquivos do build.
+- Validação desta atualização: 133 testes em 25 arquivos; 27 cenários de navegador no Chrome com Supabase/Stripe simulados em loopback; typecheck; build de produção com backend isolado; lint sem erros e com os mesmos 11 avisos preexistentes; git diff --check. PDFs nos três idiomas, primeira/última página de um recibo extenso e capturas móveis foram inspecionados visualmente. O encerramento automático dos servidores da suíte travou no Windows; somente os processos criados pela suíte foram encerrados, e o runner concluiu com 27 passed e código 0.
+- As referências pessoais/Dev Brain e docs/maestri/Guia.md continuam indisponíveis neste computador. Não houve testes em serviços reais, alteração de credenciais, migração, publicação, push ou merge. Trabalho na branch feat/product-cover-payment-receipts.
+
 Implementado localmente em 08/11/2026. Após uma compra de teste, o cliente pode abrir **Meus pedidos diretamente no header**. No celular, o mesmo acesso aparece como ícone ao lado do carrinho. O menu da conta não é necessário para navegar até o histórico.
 
 ## Comportamento

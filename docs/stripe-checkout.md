@@ -1,5 +1,35 @@
 # Checkout Stripe local — Payments e Tax
 
+## Atualização de 29/11/2026: endereço de faturamento
+
+Correção após teste do usuário: a consulta de diagnóstico somente leitura a Customers com a chave local retornou **403 `more_permissions_required`**, confirmando que a chave atual não tem acesso a Clientes. A criação opcional de Customer agora trata especificamente esse código/status: continua com a sessão de Checkout sem `customer`/`customer_update`, mantendo o e-mail verificado, o endereço fixo de entrega, serviço e valor recalculado. O formulário hospedado coleta o faturamento manualmente nesse caso. Não se alteraram permissões nem credenciais externas. A tentativa de preenchimento automático ainda depende de Customers: Write e da validação visual descrita abaixo. Outros erros de Customer e erros da criação de Checkout continuam interrompendo a tentativa. Validação da correção: 156 testes unitários, nove cenários de checkout com backend isolado, typecheck, build e lint sem erros (11 avisos anteriores). O aviso de segurança do Next permanece pendente.
+
+No fluxo Canada Post, a criação do checkout agora envia o endereço completo validado do frete como `Customer.address` (logradouro, complemento, cidade, província, código postal normalizado e país CA). Usa o nome do comprador autenticado, com o destinatário como fallback, e o e-mail da identidade verificada. O Customer de teste é associado à sessão por `customer`; `customer_email` não é enviado junto. `billing_address_collection=required` permite revisar/corrigir o faturamento e `customer_update.address/name=auto` recebe a informação confirmada pela Stripe. O destino do frete continua no snapshot separado e não muda por uma correção de faturamento.
+
+O Customer é específico da tentativa e do comprador, sem procurar pessoas pelo e-mail nem aceitar um ID de Customer enviado pelo navegador. A chave de idempotência inclui identidade, tentativa e dados validados. Não se atualiza um cadastro compartilhado por outras abas/tentativas e não se habilita salvamento de cartão. Respostas inesperadas e falhas diferentes da permissão ausente interrompem a criação da sessão. Para enviar os dados por Customer, a chave restrita precisa também de **Customers: Write** (inclui leitura), além das permissões existentes de Checkout.
+
+Validação: 154 testes unitários em 30 arquivos, nove cenários de checkout no Chrome com backend isolado, typecheck, build e lint sem erros (11 avisos anteriores). O cenário de navegador verifica os dados de endereço no provedor sintético associado à sessão. Não foi criada compra/cliente no backend Stripe da empresa para esta validação, nem foi confirmado visualmente o preenchimento da página hospedada real. A documentação oficial descreve o preenchimento de dados de cobrança a partir de cartões salvos; o envio de `Customer.address` foi implementado, mas o comportamento visual do formulário hospedado ainda precisa de confirmação. Sessões já abertas não recebem os novos parâmetros: é necessário iniciar uma nova tentativa. O aviso de segurança preexistente do Next continua pendente.
+
+## Atualização de 29/11/2026: Canada Post
+
+O checkout local agora pode consultar fretes da Canada Post por endereço, peso e dimensões do carrinho, apresentar os serviços e exigir a escolha antes do pagamento. O servidor recalcula a cotação antes de criar a sessão e recusa valores alterados. O destino cotado fica fixado no PaymentIntent e nos detalhes do pedido. A integração está em Test, sem etiquetas ou envios reais. Configuração, validação oficial e limites estão em [canada-post.md](canada-post.md).
+
+## Atualização de 29/11/2026: remoção dos itens comprados do carrinho
+
+- A sessão criada pela Server Action é marcada neste navegador antes do redirecionamento à Stripe. O marcador contém apenas o identificador da sessão e o estado pending/done, separado das linhas do carrinho; não armazena credenciais, preços ou dados do comprador.
+- No retorno, o servidor verifica identidade, titularidade, origem, CAD, modo de teste e confirmação do pagamento. Somente depois lê as linhas da compra e valida os IDs de produto/cor e quantidades com o esquema do carrinho. O catálogo atual não substitui o registro da compra.
+- O navegador desconta somente as quantidades pagas da combinação produto + cor. Outros produtos, outras cores e unidades extras adicionadas enquanto o checkout estava aberto são preservados. O contador acompanha a alteração.
+- Cancelamento, expiração, retorno inválido e pagamento pendente mantêm o carrinho. Uma atualização da página de confirmação depois da aprovação de um pagamento assíncrono aplica a remoção. Falha na leitura dos itens ou metadados incompletos preserva o carrinho sem esconder a confirmação do pagamento.
+- O marcador done impede repetir a remoção após atualizar, voltar ou abrir a mesma confirmação em outra aba. Quando disponível, Web Locks serializa retornos simultâneos. Sem armazenamento persistente, a proteção funciona somente na memória da página. Abrir recibos antigos sem uma tentativa de checkout marcada neste navegador não remove itens atuais.
+- Validação isolada: 139 testes de lógica em 26 arquivos; oito cenários de checkout no Chrome com Stripe/Supabase simulados; typecheck; build; lint sem erros, com os mesmos 11 avisos existentes; git diff --check. O teste de atualização de pagamento aguarda o contador do carrinho hidratar antes de interagir com o botão.
+- O Next 16.4.3 interrompeu a primeira inicialização/build para alertar sobre vulnerabilidades conhecidas; a repetição dos comandos concluiu. O npm audit confirmou avisos moderados na versão atual e indicou 16.4.6 como correção disponível. Atualização de dependências de segurança permanece pendente, fora deste ajuste. Não houve testes ativos em serviços reais, alteração de chave, publicação, commit, push ou merge.
+
+## Atualização de 29/11/2026: sem cobrança de impostos
+
+Novas sessões têm automatic_tax.enabled=false e não recebem tax_rates. A variável antiga STRIPE_TAX_ENABLED é ignorada, inclusive se continuar true no ambiente. Não há consultas às APIs Tax nem exigência de cadastro fiscal para criar a sessão. O checkout mostra subtotal, frete e total, sem uma linha de impostos. Os trechos antigos deste documento sobre ativar Tax descrevem o comportamento anterior e foram substituídos por esta decisão.
+
+O modo de teste e os demais controles de autorização permanecem. O recibo em PDF disponível após pagamento está documentado em orders.md. Compras anteriores mantêm os valores efetivamente registrados.
+
 Implementação em 08/11/2026. Escopo: desenvolver e testar o checkout local; sem publicar, fazer push ou ativar pagamentos reais.
 
 Atualização: o acompanhamento das compras de teste foi implementado em [orders.md](orders.md). Meus pedidos fica diretamente no header; a confirmação também abre os detalhes da compra. Os registros de teste persistem na Stripe, e os status de produção/entrega podem ser atualizados no painel administrativo. As seções abaixo sobre pedidos duráveis em banco e fulfillment continuam descrevendo os requisitos para uma futura operação de vendas reais.

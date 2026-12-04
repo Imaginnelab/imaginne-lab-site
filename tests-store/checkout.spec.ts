@@ -1,7 +1,16 @@
-import { expect, test, type BrowserContext } from '@playwright/test';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 const id = '10000000-0000-4000-8000-000000000001';
 const colorId = '30000000-0000-4000-8000-000000000001';
+
+async function chooseShipping(page: Page) {
+  await page.getByLabel('Nome do destinatário', { exact: true }).fill('Test Recipient');
+  await page.getByLabel('Endereço', { exact: true }).fill('123 Test Street');
+  await page.getByLabel('Cidade', { exact: true }).fill('Vancouver');
+  await page.getByLabel('Código postal', { exact: true }).fill('V6B 1A1');
+  await page.getByRole('button', { name: 'Calcular frete', exact: true }).click();
+  await page.getByRole('radio', { name: /Expedited Parcel/ }).check();
+}
 
 async function signInLocally(context: BrowserContext) {
   const userId = '20000000-0000-4000-8000-000000000001';
@@ -13,7 +22,7 @@ async function signInLocally(context: BrowserContext) {
   await context.addCookies([{ name: 'sb-127-auth-token', value: 'base64-' + Buffer.from(JSON.stringify(session)).toString('base64url'), domain: 'localhost', path: '/', httpOnly: true, sameSite: 'Lax' }]);
 }
 
-test('cart checkout reviews current items and completes a simulated Stripe payment', async ({ page, context }) => {
+test('cart checkout reviews current items and completes a simulated Stripe payment', async ({ page, context, request }) => {
   await signInLocally(context);
   await page.goto('/pt/products/' + id + '/');
   await page.getByRole('radio', { name: 'Rosa', exact: true }).check();
@@ -21,17 +30,27 @@ test('cart checkout reviews current items and completes a simulated Stripe payme
   await page.getByRole('dialog', { name: /Meu carrinho/ }).getByRole('link', { name: 'Finalizar compra', exact: true }).click();
   await expect(page).toHaveURL(/\/pt\/checkout\/$/);
   await expect(page.locator('.checkout-item-info')).toContainText('Rosa');
+  await chooseShipping(page);
   await expect(page.locator('.checkout-total')).toContainText('54,90');
+  await expect(page.locator('.checkout-summary')).not.toContainText('Impostos');
   await page.getByRole('button', { name: 'Continuar para pagamento de teste' }).click();
   await expect(page).toHaveURL(/localhost:4312\/checkout\/cs_test_/);
+  const checkoutId = new URL(page.url()).pathname.split('/').at(-1);
+  const session = await (await request.get('http://127.0.0.1:4312/v1/checkout/sessions/' + checkoutId)).json();
+  expect(session.customer).toMatch(/^cus_isolated/);
+  expect(session.customer_details.address).toEqual({ line1: '123 Test Street', line2: '', city: 'Vancouver', state: 'BC', postal_code: 'V6B1A1', country: 'CA' });
   await page.getByRole('button', { name: 'Complete test payment' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pagamento de teste confirmado');
-  await expect(page.locator('.checkout-total')).toContainText('62,04');
+  await expect(page.locator('.checkout-total')).toContainText('54,90');
   await expect(page.locator('.checkout-test-notice')).toContainText('Nenhum pagamento real');
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('imaginne-cart-v1')!))).toHaveLength(1);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('imaginne-cart-v1')!))).toEqual([]);
+  await expect(page.getByRole('button', { name: 'Abrir carrinho', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Ver detalhes do pedido', exact: true }).click();
   await expect(page.locator('.order-progress h2')).toHaveText('Pagamento confirmado');
   await expect(page.locator('.order-items')).toContainText('Vaso escultural');
+  await expect(page.locator('.order-address')).toContainText('Test Recipient');
+  await expect(page.locator('.order-address')).toContainText('V6B1A1');
+  await expect(page.locator('.order-summary')).toContainText('Canada Post · Expedited Parcel');
 });
 
 test('buy now requires colour selection and opens review without opening the drawer', async ({ page, context }) => {
@@ -52,13 +71,16 @@ test('cancellation keeps the cart and an unpaid return never claims payment succ
     if (!localStorage.getItem('imaginne-cart-v1')) localStorage.setItem('imaginne-cart-v1', JSON.stringify([{ id, colorId, quantity: 1 }]));
   }, { id, colorId });
   await page.goto('/pt/checkout/');
+  await chooseShipping(page);
   await page.getByRole('button', { name: 'Continuar para pagamento de teste' }).click();
   await page.getByRole('link', { name: 'Cancel test payment' }).click();
   await expect(page.locator('.checkout-summary')).toContainText('O pagamento foi cancelado');
   await expect(page.locator('.checkout-item-info')).toContainText('Vaso escultural');
+  await chooseShipping(page);
   await page.getByRole('button', { name: 'Continuar para pagamento de teste' }).click();
   await page.getByRole('button', { name: 'Simulate delayed payment' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Aguardando confirmação do pagamento');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('imaginne-cart-v1')!))).toEqual([{ id, colorId, quantity: 1 }]);
 });
 
 test('requires sign-in and blocks aggregate stock excess across colour variants', async ({ page, context }) => {
@@ -93,8 +115,83 @@ test('checkout fits mobile and the existing dark theme', async ({ page, context 
   }, { id, colorId });
   await page.goto('/pt/checkout/');
   await expect(page.locator('.checkout-item-info')).toContainText('Vaso escultural');
+  await chooseShipping(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: 'test-results/store-checkout-mobile.png', fullPage: true });
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.screenshot({ path: 'test-results/store-checkout-desktop.png', fullPage: true });
+});
+
+test('shipping service, destination and cart changes require a fresh valid quote', async ({ page, context }) => {
+  await signInLocally(context);
+  await page.addInitScript(({ id, colorId }) => localStorage.setItem('imaginne-cart-v1', JSON.stringify([{ id, colorId, quantity: 1 }])), { id, colorId });
+  await page.goto('/pt/checkout/');
+  const pay = page.getByRole('button', { name: 'Continuar para pagamento de teste' });
+  await expect(pay).toBeDisabled();
+  await chooseShipping(page);
+  await page.getByRole('radio', { name: /Xpresspost/ }).check();
+  await expect(page.locator('.checkout-total')).toContainText('62,85');
+  await page.locator('.checkout-item input').fill('2');
+  await expect(pay).toBeDisabled();
+  await expect(page.getByRole('radio', { name: /Xpresspost/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Calcular frete', exact: true }).click();
+  await page.getByRole('radio', { name: /Expedited Parcel/ }).check();
+  await expect(page.locator('.checkout-total')).toContainText('104,80');
+  await page.getByLabel('Código postal', { exact: true }).fill('K1A0B1');
+  await expect(pay).toBeDisabled();
+  await page.getByRole('button', { name: 'Calcular frete', exact: true }).click();
+  await expect(page.locator('.checkout-shipping [role="alert"]')).toContainText('província');
+  await page.getByRole('combobox', { name: 'Província ou território', exact: true }).selectOption('NU');
+  await page.getByLabel('Código postal', { exact: true }).fill('X0A0H0');
+  await page.getByRole('button', { name: 'Calcular frete', exact: true }).click();
+  await expect(page.locator('.checkout-shipping [role="alert"]')).toContainText('Nenhum serviço');
+  await expect(pay).toBeDisabled();
+});
+
+
+test('paid checkout removes only bought quantities and colours, once across refresh and tabs', async ({ page, context }) => {
+  await signInLocally(context);
+  await page.goto('/pt/products/');
+  await page.evaluate(({ id, colorId }) => localStorage.setItem('imaginne-cart-v1', JSON.stringify([{ id, colorId, quantity: 1 }])), { id, colorId });
+  await page.goto('/pt/checkout/');
+  await chooseShipping(page);
+  await page.getByRole('button', { name: 'Continuar para pagamento de teste' }).click();
+  await expect(page).toHaveURL(/localhost:4312\/checkout\/cs_test_/);
+  // Changes in another tab while the hosted payment is open must survive its return.
+  const otherTab = await context.newPage();
+  await otherTab.goto('/pt/products/');
+  const laterCart = [{ id, colorId, quantity: 3 }, { id, colorId: '30000000-0000-4000-8000-000000000002', quantity: 1 },
+    { id: '10000000-0000-4000-8000-000000000002', quantity: 2 }];
+  await otherTab.evaluate((lines) => localStorage.setItem('imaginne-cart-v1', JSON.stringify(lines)), laterCart);
+  await page.getByRole('button', { name: 'Complete test payment' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pagamento de teste confirmado');
+  const remaining = [{ id, colorId, quantity: 2 }, laterCart[1], laterCart[2]];
+  const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('imaginne-cart-v1')!));
+  await expect.poll(stored).toEqual(remaining);
+  await expect(page.getByRole('button', { name: 'Abrir carrinho (5)', exact: true })).toBeVisible();
+  await page.reload(); await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pagamento de teste confirmado');
+  expect(await stored()).toEqual(remaining);
+  await otherTab.goto(page.url());
+  await expect(otherTab.getByRole('heading', { level: 1 })).toHaveText('Pagamento de teste confirmado');
+  expect(await stored()).toEqual(remaining);
+  await otherTab.close();
+});
+
+test('delayed payment keeps the cart until a verified refresh confirms it', async ({ page, context, request }) => {
+  await signInLocally(context);
+  await page.goto('/pt/products/');
+  await page.evaluate(({ id, colorId }) => localStorage.setItem('imaginne-cart-v1', JSON.stringify([{ id, colorId, quantity: 1 }])), { id, colorId });
+  await page.goto('/pt/checkout/');
+  await chooseShipping(page);
+  await page.getByRole('button', { name: 'Continuar para pagamento de teste' }).click();
+  await page.getByRole('button', { name: 'Simulate delayed payment' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Aguardando confirmação do pagamento');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('imaginne-cart-v1')!))).toEqual([{ id, colorId, quantity: 1 }]);
+  const sessionId = new URL(page.url()).searchParams.get('session_id');
+  await expect(page.getByRole('button', { name: 'Abrir carrinho (1)', exact: true })).toBeVisible();
+  const completed = await request.get('http://127.0.0.1:4312/checkout/' + sessionId + '/complete', { maxRedirects: 0 });
+  expect(completed.status()).toBe(303);
+  await page.locator('.checkout-summary button').click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pagamento de teste confirmado');
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('imaginne-cart-v1')!))).toEqual([]);
 });
