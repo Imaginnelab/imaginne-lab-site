@@ -42,8 +42,8 @@ async function accessToken(settings: NonNullable<ReturnType<typeof canadaPostSet
   const promise = (async () => {
     const response = await fetch(endpoint('/cpc-api-native-oauth-provider/oauth2/token'), {
       method: 'POST', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(12_000),
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json', 'X-IBM-Client-Id': settings.clientId, 'X-IBM-Client-Secret': settings.clientSecret },
-      body: new URLSearchParams({ grant_type: 'client_credentials', scope: 'merchant' }),
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+      body: new URLSearchParams({ grant_type: 'client_credentials', scope: 'merchant', client_id: settings.clientId, client_secret: settings.clientSecret }),
     });
     const token = tokenSchema.parse(await readJson(response));
     cachedToken = { key, token: token.access_token, expires: Date.now() + Math.max(0, token.expires_in - 60) * 1000 };

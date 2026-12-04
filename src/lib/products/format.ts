@@ -17,6 +17,13 @@ const field = (value: unknown, key: string): unknown =>
   value !== null && typeof value === 'object' ? (value as Record<string, unknown>)[key] : undefined;
 const localeOf = (lang: unknown): string => (typeof lang === 'string' && LOCALES[lang]) || LOCALES.en;
 
+// Cards show a complete introductory sentence; details retain the full description.
+export function productSummary(description: string, lang: string): string {
+  const text = description.trim();
+  const sentences = new Intl.Segmenter(localeOf(lang), { granularity: 'sentence' });
+  return sentences.segment(text)[Symbol.iterator]().next().value?.segment.trim() ?? '';
+}
+
 // Price of a product in cents, or null when it is "on request".
 export function priceCents(product: unknown): number | null {
   const cents = field(product, 'price_cad_cents');

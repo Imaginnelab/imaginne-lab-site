@@ -245,3 +245,30 @@ test('clicking the product photo opens it centred and a click outside closes it'
   await page.keyboard.press('Escape');
   await expect(zoom).toHaveCount(0);
 });
+
+
+test('admin selects a featured photo and can reorder it without losing any gallery photos', async ({ page, context }) => {
+  await signInLocally(context);
+  await page.goto('/pt/admin/');
+  await page.getByRole('button', { name: 'Editar Vaso escultural', exact: true }).click();
+  const dialog = page.locator('#product-dialog');
+  const photos = dialog.locator('#product-photos .photo-item');
+  await expect(photos).toHaveCount(2);
+  const initial = await photos.locator('img').evaluateAll((images: HTMLImageElement[]) => images.map((image) => image.src));
+  await dialog.getByRole('button', { name: 'Usar a foto 2 como destaque', exact: true }).click();
+  await expect(photos.first()).toContainText('Foto de destaque');
+  await expect(photos.first().locator('img')).toHaveAttribute('src', initial[1]);
+  await expect(photos.nth(1).locator('img')).toHaveAttribute('src', initial[0]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await dialog.locator('#product-media-section').scrollIntoViewIfNeeded();
+  expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  await page.screenshot({ path: 'test-results/featured-photo-mobile.png', animations: 'disabled' });
+});
+
+test('cards show only the introductory sentence without cutting into the next sentence', async ({ page }) => {
+  await page.goto('/products/');
+  const description = page.locator('.products-card').first().locator('.products-description');
+  await expect(description).toHaveText('A sculptural piece for your space.');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(description).toHaveCSS('-webkit-line-clamp', 'none');
+});

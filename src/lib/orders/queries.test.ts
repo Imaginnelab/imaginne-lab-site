@@ -2,11 +2,11 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import type Stripe from 'stripe';
 
 const state = vi.hoisted(() => ({ user: { id: 'owner', email: 'owner@isolated.test' } as { id: string; email: string } | null,
-  admin: false, retrieve: vi.fn(), list: vi.fn(), items: vi.fn(), configured: true }));
+  admin: false, retrieve: vi.fn(), list: vi.fn(), items: vi.fn(), configured: true, intent: vi.fn() }));
 vi.mock('@/lib/dal', () => ({ getCurrentUser: async () => state.user, getAdmin: async () => state.admin ? state.user : null }));
 vi.mock('@/lib/checkout/stripe', () => ({ checkoutSettings: () => state.configured ? { key: 'isolated-cursor-key' } : null,
-  stripeClient: () => ({ checkout: { sessions: { retrieve: state.retrieve, list: state.list, listLineItems: state.items } } }) }));
-import { listMyOrders, getMyOrder, listAdminOrders, getAdminOrder } from './queries';
+  stripeClient: () => ({ checkout: { sessions: { retrieve: state.retrieve, list: state.list, listLineItems: state.items } }, paymentIntents: { retrieve: state.intent } }) }));
+import { listMyOrders, getMyOrder, listAdminOrders, getAdminOrder, getMyOrderReceipt } from './queries';
 import { decodeOrderCursor } from './cursor';
 const session = { id: 'cs_test_order', created: 1794000000, livemode: false, mode: 'payment', currency: 'cad', status: 'complete', payment_status: 'paid', client_reference_id: 'owner',
   amount_subtotal: 4990, amount_total: 6204, total_details: { amount_shipping: 500, amount_tax: 714 }, metadata: { source: 'imaginne-lab-test', order_preview: 'Vaso', order_quantity: '1' } } as unknown as Stripe.Checkout.Session;
@@ -61,6 +61,13 @@ test('provider failures are recoverable and private error details stay on the se
   expect(await listMyOrders()).toEqual({ ok: false, error: 'unavailable' });
   state.configured = false;
   expect(await getMyOrder(session.id)).toMatchObject({ error: 'configuration' });
+});
+
+test('Canada Post orders display the quoted shipping address rather than a billing or legacy address', async () => {
+  state.retrieve.mockResolvedValue({ ...session, metadata: { ...session.metadata, shipping_carrier: 'canada-post',
+    shipping_to_name: 'Test Recipient', shipping_line1: '123 Test Street', shipping_line2: 'Unit 4', shipping_city: 'Vancouver',
+    shipping_province: 'BC', shipping_postal_code: 'V6B1A1' } });
+  expect(await getMyOrder(session.id)).toMatchObject({ ok: true, order: { recipient: { name: 'Test Recipient', line1: '123 Test Street', line2: 'Unit 4', province: 'BC', postalCode: 'V6B1A1', country: 'CA' } } });
 });
 
 test('pagination does not skip matching purchases and survives an account email change', async () => {
@@ -125,4 +132,27 @@ test('admin pagination retains filtered results and refuses a cursor reused with
   state.list.mockClear();
   expect(await listAdminOrders(first.next, { status: 'confirmed' })).toMatchObject({ error: 'notFound' });
   expect(state.list).not.toHaveBeenCalled();
+});
+
+
+test('receipt is restricted to the owner and confirmed payments, before item or payment-method reads', async () => {
+  state.user = null;
+  expect(await getMyOrderReceipt(session.id)).toMatchObject({ error: 'signIn' });
+  expect(state.retrieve).not.toHaveBeenCalled();
+  state.user = { id: 'other', email: 'owner@isolated.test' };
+  expect(await getMyOrderReceipt(session.id)).toMatchObject({ error: 'notFound' });
+  state.user = { id: 'owner', email: 'owner@isolated.test' };
+  state.retrieve.mockResolvedValue({ ...session, payment_status: 'unpaid' });
+  expect(await getMyOrderReceipt(session.id)).toMatchObject({ error: 'notFound' });
+  expect(state.items).not.toHaveBeenCalled(); expect(state.intent).not.toHaveBeenCalled();
+});
+
+test('receipt uses the purchase customer and actual method, with a safe fallback for old records', async () => {
+  state.retrieve.mockResolvedValue({ ...session, customer_details: { name: 'Customer at purchase' }, payment_intent: 'pi_purchase' });
+  state.intent.mockResolvedValue({ payment_method: { type: 'card' } });
+  expect(await getMyOrderReceipt(session.id)).toMatchObject({ ok: true, order: { paymentConfirmed: true, customerName: 'Customer at purchase', paymentMethod: 'card' } });
+  state.intent.mockRejectedValue(new Error('Restricted key'));
+  expect(await getMyOrderReceipt(session.id)).toMatchObject({ ok: true, order: { paymentConfirmed: true, paymentMethod: null } });
+  state.retrieve.mockResolvedValue({ ...session, livemode: true });
+  expect(await getMyOrderReceipt(session.id)).toMatchObject({ error: 'notFound' });
 });

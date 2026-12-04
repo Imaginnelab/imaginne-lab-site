@@ -88,14 +88,16 @@ export function MediaPicker({ locale, copy, photos, setPhotos, model, setModel, 
   return <div className="product-media">
     <div className="product-photo">
       <p className="field-label" id="product-photos-label">{copy.photos}</p>
+      <p className="field-hint">{copy.coverHint}</p>
       <ul id="product-photos" className="photo-list" aria-labelledby="product-photos-label" hidden={!photos.length}>
         {photos.map((item, index) => <li className={'photo-item' + (!index ? ' is-cover' : '')} key={item.id}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="photo-thumb" src={item.url} alt={fill(copy.photoThumbAlt, { n: index + 1 })} width={56} height={56} decoding="async" />
           <div className="photo-info"><p className="photo-name">{item.kind === 'saved' ? copy.savedPhoto : item.kind === 'copy' ? copy.copiedPhoto : item.name}</p>
+            {!index ? <p className="photo-cover-label">{copy.cover}</p> : null}
             <p className="photo-meta">{item.optimizing ? copy.optimizing : item.blob ? (item.sourceBytes && item.blob.size < item.sourceBytes ? formatFileSize(item.sourceBytes, locale) + ' → ' : '') + formatFileSize(item.blob.size, locale) : ''}</p></div>
           <div className="photo-actions">
-            <button className="photo-btn" type="button" disabled={lock || !index} aria-label={fill(copy.makeCoverLabel, { n: index + 1 })} onClick={() => reorder(item.id, 0)}>{index ? copy.makeCover : copy.cover}</button>
+            {index ? <button className="photo-btn" type="button" disabled={lock} aria-label={fill(copy.makeCoverLabel, { n: index + 1 })} onClick={() => reorder(item.id, 0)}>{copy.makeCover}</button> : null}
             <button className="photo-btn photo-btn-icon" type="button" disabled={lock || !index} aria-label={fill(copy.moveUpLabel, { n: index + 1 })} onClick={() => reorder(item.id, index - 1)}><Icon kind="up" /></button>
             <button className="photo-btn photo-btn-icon" type="button" disabled={lock || index === photos.length - 1} aria-label={fill(copy.moveDownLabel, { n: index + 1 })} onClick={() => reorder(item.id, index + 1)}><Icon kind="down" /></button>
             <button className="photo-btn photo-btn-icon photo-btn-remove" type="button" disabled={lock} aria-label={fill(copy.removeLabel, { n: index + 1 })} onClick={() => setPhotos((items) => items.filter((photo) => photo.id !== item.id))}><Icon kind="remove" /></button>

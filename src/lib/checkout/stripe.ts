@@ -15,7 +15,7 @@ export function checkoutSettings() {
     if (!(url.protocol === 'https:' || (local && url.protocol === 'http:')) || url.username || url.password || url.pathname !== '/' || url.search || url.hash) return null;
     const shippingCents = Number(process.env.STRIPE_TEST_SHIPPING_CENTS ?? '0');
     if (!Number.isSafeInteger(shippingCents) || shippingCents < 0 || shippingCents > 100_000) return null;
-    return { key, origin: url.origin, shippingCents, taxEnabled: process.env.STRIPE_TAX_ENABLED === 'true' };
+    return { key, origin: url.origin, shippingCents };
   } catch { return null; }
 }
 

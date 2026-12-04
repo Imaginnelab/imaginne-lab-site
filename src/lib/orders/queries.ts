@@ -8,6 +8,7 @@ import { SUPABASE_URL } from '@/lib/env';
 import { isStoreOrder, orderStatus, orderRevision, fulfillmentStatuses, type OrderSummary, type OrderDetailResult, type OrderListResult } from './model';
 import { decodeOrderCursor, encodeOrderCursor } from './cursor';
 import { adminOrderFiltersSchema, defaultOrderFilters, matchesOrderFilters, orderCreatedRange, type AdminOrderFilters } from './filters';
+import { shippingAddressSchema } from '@/lib/shipping/schema';
 
 function safeImage(url: unknown): string | null {
   return typeof url === 'string' && url.startsWith(SUPABASE_URL + '/storage/v1/object/public/product-images/') && url.length <= 1000 ? url : null;
@@ -76,7 +77,7 @@ export async function listAdminOrders(after?: unknown, filters?: unknown): Promi
   return parsed.success ? listOrders(admin, true, after, parsed.data) : { ok: false, error: 'filters' };
 }
 
-async function readOrder(id: unknown, user: CurrentUser, admin: boolean): Promise<OrderDetailResult> {
+async function readOrder(id: unknown, user: CurrentUser, admin: boolean, receipt = false): Promise<OrderDetailResult> {
   const parsed = sessionIdSchema.safeParse(id);
   if (!parsed.success) return { ok: false, error: 'notFound' };
   const settings = checkoutSettings();
@@ -85,15 +86,32 @@ async function readOrder(id: unknown, user: CurrentUser, admin: boolean): Promis
     const stripe = stripeClient(settings);
     const session = await stripe.checkout.sessions.retrieve(parsed.data);
     if (!isStoreOrder(session) || (!admin && session.client_reference_id !== user.id)) return { ok: false, error: 'notFound' };
+    const paymentConfirmed = session.payment_status === 'paid';
+    if (receipt && !paymentConfirmed) return { ok: false, error: 'notFound' };
+    let paymentMethod: string | null = null;
+    if (receipt && session.payment_intent) {
+      try {
+        // Inspect the method actually used, never the list of methods offered by Checkout.
+        const intent = typeof session.payment_intent === 'string'
+          ? await stripe.paymentIntents.retrieve(session.payment_intent, { expand: ['payment_method'] }) : session.payment_intent;
+        const method = intent.payment_method;
+        if (method && typeof method !== 'string') paymentMethod = method.type;
+      } catch { /* Older/restricted records can still be downloaded with an unknown method. */ }
+    }
     const lineItems = await stripe.checkout.sessions.listLineItems(session.id, { limit: 100, expand: ['data.price.product'] });
     if (lineItems.has_more) return { ok: false, error: 'unavailable' };
     const shipping = session.collected_information?.shipping_details;
     const address = shipping?.address;
+    const quotedAddress = session.metadata?.shipping_carrier === 'canada-post' ? shippingAddressSchema.safeParse({
+      name: session.metadata.shipping_to_name, line1: session.metadata.shipping_line1, line2: session.metadata.shipping_line2 ?? '',
+      city: session.metadata.shipping_city, province: session.metadata.shipping_province, postalCode: session.metadata.shipping_postal_code,
+    }) : null;
     const trackingNumber = /^[A-Za-z0-9 -]{1,50}$/.test(session.metadata?.order_tracking ?? '') ? session.metadata!.order_tracking : '';
     const timeline = Object.fromEntries(fulfillmentStatuses.flatMap((status) => {
       const at = date(session.metadata?.['order_at_' + status]); return at ? [[status, at]] : [];
     }));
     return { ok: true, order: { ...summary(session),
+      paymentConfirmed, customerName: session.customer_details?.name || (quotedAddress?.success ? quotedAddress.data.name : shipping?.name) || '', paymentMethod,
       items: lineItems.data.map((line) => {
         const product = line.price?.product;
         const expanded = typeof product === 'object' && product && !product.deleted ? product : null;
@@ -102,7 +120,8 @@ async function readOrder(id: unknown, user: CurrentUser, admin: boolean): Promis
           image: safeImage(expanded?.images?.[0]) ?? safeImage(expanded?.metadata?.product_image), productId: productId.success ? productId.data : null };
       }),
       subtotalCents: session.amount_subtotal ?? 0, shippingCents: session.total_details?.amount_shipping ?? 0, taxCents: session.total_details?.amount_tax ?? 0,
-      recipient: shipping && address ? { name: shipping.name, line1: address.line1 ?? '', line2: address.line2 ?? '', city: address.city ?? '',
+      shippingService: session.metadata?.shipping_carrier === 'canada-post' ? (session.metadata.shipping_name ?? '').slice(0, 200) || null : null,
+      recipient: quotedAddress?.success ? { ...quotedAddress.data, country: 'CA' } : shipping && address ? { name: shipping.name, line1: address.line1 ?? '', line2: address.line2 ?? '', city: address.city ?? '',
         province: address.state ?? '', postalCode: address.postal_code ?? '', country: address.country ?? '' } : null,
       trackingNumber, trackingUrl: trackingNumber ? 'https://www.canadapost-postescanada.ca/track-reperage/en#/search?searchFor=' + encodeURIComponent(trackingNumber) : null,
       revision: orderRevision(session), timeline,
@@ -112,6 +131,10 @@ async function readOrder(id: unknown, user: CurrentUser, admin: boolean): Promis
 export async function getMyOrder(id: unknown): Promise<OrderDetailResult> {
   const user = await getCurrentUser();
   return user ? readOrder(id, user, false) : { ok: false, error: 'signIn' };
+}
+export async function getMyOrderReceipt(id: unknown): Promise<OrderDetailResult> {
+  const user = await getCurrentUser();
+  return user ? readOrder(id, user, false, true) : { ok: false, error: 'signIn' };
 }
 export async function getAdminOrder(id: unknown): Promise<OrderDetailResult> {
   const admin = await getAdmin();
