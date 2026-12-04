@@ -4,11 +4,14 @@ O site é uma aplicação Next.js e a produção sai da `main`. A versão estát
 
 ## Fluxo de alterações e deploy
 
+- Antes de começar qualquer tarefa: `git switch main && git pull --ff-only` e só então crie a branch. Branch criada de uma `main` velha gera conflito e esconde o que o outro já publicou.
 - Nunca commite nem faça push direto na `main`. Toda mudança vai numa branch, com PR para a `main`.
-- O PR precisa da aprovação da outra pessoa: se Gabriel (`GabrielFarinela`) abriu, Guilherme (`guifarinela`) aprova, e vice-versa. A aprovação vale para o último commit; um push depois dela exige nova aprovação. A conta `Imaginnelab` é só de administração: não abre nem aprova PR.
+- **Só chega à produção o que passa por PR mergeada na `main`.** Branch com push mas sem PR não aparece no site. Ao terminar uma tarefa, faça commit, push e abra o PR; se o trabalho ainda não deve ir para o ar, abra como rascunho (`gh pr create --draft`) para que o outro veja que ele existe.
+- Quem abriu o PR pode mergear sozinho: a `main` exige 0 aprovações, mas o check `Checks` precisa passar. A conta `Imaginnelab` é só de administração: não abre PR.
 - Todo PR roda typecheck, lint, testes e build (`.github/workflows/ci.yml`).
-- Depois do merge, `.github/workflows/deploy.yml` só prepara o deploy se o commit veio de PR aprovado com checks passando. O deploy é criado na Vercel (time Imaginnelab) **sem ir para o ar**. Publicar é manual: Vercel → imaginne-lab-site → Deployments → **Promote**.
-- O repositório é público e a `main` tem uma regra no GitHub (ruleset): push direto, force push e exclusão são recusados para todos, inclusive admin; o merge exige o check `Checks` e aprovação de um code owner (`.github/CODEOWNERS`) que não seja quem fez o último push. A trava do deploy continua como segunda camada.
+- Depois do merge, `.github/workflows/deploy.yml` só prepara o deploy se o commit veio de PR mergeado com checks passando. O deploy é criado na Vercel (time Imaginnelab) **sem ir para o ar**. Publicar é manual: Vercel → imaginne-lab-site → Deployments → **Promote**. O link do build aparece no resumo da Action ("Ready to promote").
+- Funcionalidade que depende de variável de ambiente (ex.: `CANADA_POST_*`) só funciona em produção se a variável estiver cadastrada na Vercel. Cite no PR as variáveis novas e se o código se desliga na Vercel.
+- O repositório é público e a `main` tem uma regra no GitHub (ruleset): push direto, force push e exclusão são recusados para todos, inclusive admin; o merge exige o check `Checks`. A trava do deploy continua como segunda camada.
 - Repositório público: nunca commite segredo, senha, token ou dado de cliente. O GitHub recusa push com segredo conhecido, mas não confie só nisso.
 
 ## Stack
