@@ -240,7 +240,37 @@ try {
   await db.exec("set test.uid='30000000-0000-4000-8000-000000000001'; set role authenticated");
   assert.equal(await slot('checkout'), true, 'the window slides');
   await db.exec('reset role');
-  console.log('French and contact migrations passed: French columns/colours with Spanish preserved, admin-only writes, contact inbox RLS, field checks, per-sender limit, the server token gate and per-account provider limits.');
+
+  // 20261212_login_limits: failed sign-ins per (e-mail + address) pair and per address, server only.
+  await db.exec('create or replace function public.rls_auto_enable() returns event_trigger language plpgsql security definer as $$ begin end $$');
+  await db.exec('grant execute on function public.rls_auto_enable() to anon, authenticated');
+  await db.exec(await readMigration('20261212_login_limits'));
+  const h = (n) => n.toString(16).padStart(64, '0');
+  const allowed = (pair, ip, token = 'server-token') => db.query('select public.login_allowed($1,$2,$3) as ok', [pair, ip, token]).then((r) => r.rows[0].ok);
+  const fail = (pair, ip, token = 'server-token') => db.query('select public.note_login_failure($1,$2,$3)', [pair, ip, token]);
+  await db.exec('set role anon');
+  await assert.rejects(allowed(h(1), h(2), 'wrong'), { code: '42501' }, 'without the server token nothing is read');
+  await assert.rejects(fail(h(1), h(2), null), { code: '42501' }, 'nor written');
+  await assert.rejects(db.query('select * from public.login_failures'), { code: '42501' });
+  await assert.rejects(db.query('select public.login_gate_ok($1)', ['server-token']), { code: '42501' });
+  await assert.rejects(allowed('not-hex', h(2)), { code: '22023' });
+  assert.equal(await allowed(h(1), h(2)), true);
+  for (let i = 0; i < 5; i += 1) await fail(h(1), h(2));
+  assert.equal(await allowed(h(1), h(2)), false, 'five failures lock this pair');
+  assert.equal(await allowed(h(3), h(2)), true, 'another e-mail from the same address still may try');
+  // The pair hash already contains the address: the same e-mail elsewhere is another pair.
+  assert.equal(await allowed(h(6), h(4)), true, 'the same e-mail from another address is not locked out');
+  for (let i = 0; i < 25; i += 1) await fail(h(100 + i), h(2));
+  assert.equal(await allowed(h(5), h(2)), false, 'thirty failures lock the address');
+  await db.query('select public.clear_login_failures($1,$2)', [h(1), 'server-token']);
+  await db.exec('reset role');
+  assert.equal((await db.query('select count(*)::int n from public.login_failures where pair_hash=$1', [h(1)])).rows[0].n, 0);
+  await db.query("update public.login_failures set at = now() - interval '16 minutes'");
+  await db.exec('set role anon');
+  assert.equal(await allowed(h(5), h(2)), true, 'the window slides');
+  await db.exec('reset role');
+  assert.equal((await db.query("select has_function_privilege('anon', 'public.rls_auto_enable()', 'execute') as x")).rows[0].x, false);
+  console.log('French and contact migrations passed: French columns/colours with Spanish preserved, admin-only writes, contact inbox RLS, field checks, per-sender limit, the server token gate and per-account provider limits and server-only login throttling.');
 } catch (error) {
   console.error(error.stack, { code: error.code, message: error.message, detail: error.detail, position: error.position, where: error.where });
   process.exitCode = 1;

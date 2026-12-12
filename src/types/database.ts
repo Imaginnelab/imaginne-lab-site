@@ -334,6 +334,9 @@ export type Database = {
         Returns: string
       }
       take_action_slot: { Args: { p_action: string }; Returns: boolean }
+      login_allowed: { Args: { p_pair: string; p_ip: string; p_token?: string }; Returns: boolean }
+      note_login_failure: { Args: { p_pair: string; p_ip: string; p_token?: string }; Returns: undefined }
+      clear_login_failures: { Args: { p_pair: string; p_token?: string }; Returns: undefined }
       track_product_view: { Args: { product_id: string }; Returns: undefined }
     }
     Enums: {

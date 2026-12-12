@@ -4,6 +4,7 @@ import { refresh } from 'next/cache';
 import { headers } from 'next/headers';
 import { isLocale, localePath } from '@/i18n/config';
 import { createClient } from '@/lib/supabase/server';
+import { clearLoginFailures, loginAllowed, loginKey, noteLoginFailure } from './throttle';
 import {
   type AccountState, isExistingAccount, signInFailure, signInSchema, signUpFailure, signUpProblem, signUpSchema,
 } from './rules';
@@ -23,9 +24,18 @@ export async function signIn(form: FormData): Promise<AccountState> {
   // A malformed address gets the same answer as a wrong password.
   if (!parsed.success) return { ok: false, message: 'credentials', email };
   try {
+    // Too many failures for this e-mail from this address, or from this address overall: the
+    // password is not even tried (audit 2026-12-12, SEC-001).
+    const key = await loginKey(parsed.data.email);
+    if (!(await loginAllowed(key))) return { ok: false, message: 'rate', email };
     const supabase = await createClient();
     const { error } = await supabase.auth.signInWithPassword(parsed.data);
-    if (error) return { ok: false, message: signInFailure(error.code), email };
+    if (error) {
+      const message = signInFailure(error.code);
+      if (message === 'credentials') await noteLoginFailure(key);
+      return { ok: false, message, email };
+    }
+    await clearLoginFailures(key);
   } catch {
     return { ok: false, message: 'unavailable', email };
   }
