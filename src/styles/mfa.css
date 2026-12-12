@@ -13,3 +13,5 @@
 .mfa-code input[aria-invalid="true"] { border-color: #b3261e; }
 .mfa-step .btn { justify-self: start; }
 .mfa-loading { margin-top: 1.5rem; }
+.mfa-optional { margin-top: 1rem; color: var(--ink-soft); line-height: 1.5; }
+.mfa-optional a { color: var(--ink); font-weight: 600; }

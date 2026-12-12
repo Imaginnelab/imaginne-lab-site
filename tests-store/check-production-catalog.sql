@@ -50,10 +50,22 @@ violations(check_name, detail) as (
   cross join unnest(array['public.login_gate_ok(text)', 'public.rls_auto_enable()', 'public.imaginelab_sync_auth_user()', 'public.store_items(jsonb)']) f
   where to_regprocedure(f) is not null and has_function_privilege(r, f, 'EXECUTE')
   union all
-  -- SEC-008 / SEC-134: administrator checks require the second factor (aal2).
-  select 'SEC-008 is_admin() does not require aal2', 'public.is_admin()'
+  -- SEC-008 / SEC-134: administrator checks require the second factor (aal2) whenever the
+  -- admin_mfa_required setting is on (and when it cannot be read); it changes only through
+  -- set_admin_mfa_required, which is audited and closed to visitors.
+  select 'SEC-008 is_admin() does not honour the aal2 setting', 'public.is_admin()'
   where to_regprocedure('public.is_admin()') is null
      or pg_get_functiondef('public.is_admin()'::regprocedure) not like '%aal2%'
+     or pg_get_functiondef('public.is_admin()'::regprocedure) not like '%admin_mfa_required%'
+  union all
+  select 'SEC-008 admin_mfa_required writable by ' || r, 'public.site_settings.admin_mfa_required'
+  from unnest(array['anon', 'authenticated']) r
+  where has_column_privilege(r, 'public.site_settings', 'admin_mfa_required', 'UPDATE')
+     or has_column_privilege(r, 'public.site_settings', 'admin_mfa_required', 'INSERT')
+  union all
+  select 'SEC-008 set_admin_mfa_required missing or executable by anon', 'public.set_admin_mfa_required(boolean)'
+  where to_regprocedure('public.set_admin_mfa_required(boolean)') is null
+     or has_function_privilege('anon', 'public.set_admin_mfa_required(boolean)', 'EXECUTE')
   union all
   -- SEC-058 / SEC-089 / SEC-093 / SEC-099: public buckets hold only product media, with a
   -- positive type list (no SVG, HTML or scripts) and a size limit of at most 15 MB.

@@ -32,14 +32,12 @@ test('the dashboard counts recent alerts and the security page lists them and th
   await expect(audit.locator('b')).toHaveCount(0);
 });
 
-test('visitors, customers and administrators without the second factor never see the security page', async ({ page, context }) => {
+// The first factor alone, in both modes of the authenticator setting, is covered in admin-mfa.spec.ts.
+test('visitors and customers never see the security page', async ({ page, context }) => {
   await page.goto('/pt/admin/security/');
   await expect(page).toHaveURL(/\/pt\/$/);
   await signIn(context, '20000000-0000-4000-8000-000000000002', 'aal2');
   await page.goto('/pt/admin/security/');
   await expect(page).toHaveURL(/\/pt\/$/);
-  await signIn(context, '20000000-0000-4000-8000-000000000001', 'aal1');
-  await page.goto('/pt/admin/security/');
-  await expect(page).toHaveURL(/\/pt\/admin-verify\/$/);
   await expect(page.getByText('Pagamento não confere')).toHaveCount(0);
 });

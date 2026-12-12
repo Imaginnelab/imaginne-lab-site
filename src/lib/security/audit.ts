@@ -2,7 +2,7 @@ import 'server-only';
 import { createClient } from '@/lib/supabase/server';
 
 export type AdminAction = 'product_create' | 'product_update' | 'product_active' | 'product_delete' | 'coupon_create' | 'coupon_update'
-  | 'coupon_active' | 'coupon_delete' | 'maintenance' | 'order_status' | 'message_handled' | 'message_delete' | 'mfa_enrolled';
+  | 'coupon_active' | 'coupon_delete' | 'maintenance' | 'order_status' | 'message_handled' | 'message_delete' | 'mfa_enrolled' | 'mfa_policy';
 
 // Append-only trail of what an administrator changed. The database writes the acting account
 // from the session itself (log_admin_action), so it cannot be written in someone else's name,

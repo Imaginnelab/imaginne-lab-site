@@ -308,7 +308,9 @@
     "rate": "Muitas tentativas. Aguarde 10 minutos e tente de novo.",
     "error": "Não foi possível continuar agora. Tente de novo.",
     "start": "Começar",
-    "loading": "Preparando…"
+    "loading": "Preparando…",
+    "optionalIntro": "O autenticador é opcional enquanto ninguém exigir. Configurar agora deixa sua conta pronta para quando a segunda etapa for ligada.",
+    "skip": "Agora não, voltar ao painel"
   },
   "security": {
     "title": "Segurança",
@@ -347,7 +349,17 @@
       "order_status": "Status do pedido alterado",
       "message_handled": "Mensagem marcada",
       "message_delete": "Mensagem excluída",
-      "mfa_enrolled": "Autenticador adicionado"
-    }
+      "mfa_enrolled": "Autenticador adicionado",
+      "mfa_policy": "Exigência do autenticador alterada"
+    },
+    "mfaTitle": "Autenticador de 2 etapas",
+    "mfaHelp": "Quando ligado, todo administrador precisa do código de 6 dígitos do app autenticador para abrir o painel.",
+    "mfaOn": "Exigido para administradores",
+    "mfaOff": "Opcional",
+    "mfaSaving": "Salvando…",
+    "mfaNeedsFactor": "Para ligar, configure e confirme o seu autenticador nesta sessão.",
+    "mfaSetup": "Configurar ou confirmar meu autenticador",
+    "mfaVerified": "Seu autenticador foi confirmado nesta sessão.",
+    "mfaError": "Não foi possível salvar. Tente de novo."
   }
 }

@@ -28,6 +28,9 @@ const rpcCalls = [];
 const mfaFactors = [];
 // The database answers this buyer that the last unit is already held by someone else.
 const SOLD_OUT_BUYER = '20000000-0000-4000-8000-000000000009';
+// Whether administrators must pass the second factor (site_settings.admin_mfa_required). Off by default.
+let adminMfaRequired = false;
+const claimsOf = (request) => { try { return JSON.parse(Buffer.from(request.headers.authorization.slice(7).split('.')[1], 'base64url').toString()); } catch { return {}; } };
 // Contact messages sent through the RPC, as the database would keep them.
 const contactMessages = [];
 const checkoutSessions = new Map();
@@ -193,6 +196,19 @@ createServer(async (request, response) => {
     }
     response.writeHead(status, { 'Content-Type': 'application/json' }); response.end(JSON.stringify(answer)); return;
   }
+  // The switch of admin → Security, with the database's rules: administrators only, aal2 to turn it on
+  // (and, while it is on, to do anything as an administrator).
+  if (request.method === 'POST' && url.pathname === '/rest/v1/rpc/set_admin_mfa_required') {
+    const body = await readBody(request);
+    const claims = claimsOf(request);
+    const admin = request.headers.authorization?.endsWith('.isolated') && claims.sub === user.id && (claims.aal === 'aal2' || !adminMfaRequired);
+    if (!admin || typeof body.p_on !== 'boolean' || (body.p_on && claims.aal !== 'aal2')) {
+      response.writeHead(403, { 'Content-Type': 'application/json' }); response.end('{"code":"42501","message":"Not allowed"}'); return;
+    }
+    adminMfaRequired = body.p_on;
+    rpcCalls.push({ name: 'set_admin_mfa_required', body });
+    response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify(adminMfaRequired)); return;
+  }
   // Store-integrity RPCs (stock holds, fulfillment, order lease, audit and security events).
   // The isolated backend records each call so specs can check what the server asked for.
   const integrity = url.pathname.match(/^\/rest\/v1\/rpc\/(reserve_stock|extend_reservation|release_reservation|fulfill_checkout|record_refund|take_order_lock|release_order_lock|log_admin_action|note_security_event)$/);
@@ -245,7 +261,7 @@ createServer(async (request, response) => {
     // Only an administrator session at the second factor may read these (RLS is_admin()).
     let claims = {};
     try { claims = JSON.parse(Buffer.from(request.headers.authorization.slice(7).split('.')[1], 'base64url').toString()); } catch { /* anonymous */ }
-    const admin = request.headers.authorization?.endsWith('.isolated') && claims.sub === user.id && claims.aal === 'aal2';
+    const admin = request.headers.authorization?.endsWith('.isolated') && claims.sub === user.id && (claims.aal === 'aal2' || !adminMfaRequired);
     data = !admin ? [] : url.pathname.endsWith('security_events')
       ? [{ id: 2, at: new Date().toISOString(), kind: 'payment_mismatch', details: { session_id: 'cs_test_isolated_mismatch', amount_total: 100 } },
         { id: 1, at: new Date().toISOString(), kind: 'login_throttled', details: {} }]
@@ -264,7 +280,7 @@ createServer(async (request, response) => {
     response.setHeader('Content-Range', (rows.length ? '0-' + (rows.length - 1) : '*') + '/' + rows.length);
     data = request.method === 'HEAD' ? undefined : rows;
   }
-  else if (url.pathname === '/rest/v1/site_settings') data = { maintenance_mode: false };
+  else if (url.pathname === '/rest/v1/site_settings') data = { maintenance_mode: false, admin_mfa_required: adminMfaRequired };
   else if (url.pathname === '/rest/v1/products') {
     const legacy = url.searchParams.get('id')?.includes('10000000-0000-4000-8000-000000000005');
     if (legacy && url.searchParams.get('select')?.includes('category_pt')) {

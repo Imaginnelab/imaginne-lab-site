@@ -2,9 +2,12 @@ import 'server-only';
 import { cache } from 'react';
 import { createClient } from '@/lib/supabase/server';
 
-// isAdmin is the profile flag; mfa says whether this session passed the second factor (aal2).
-// Only both together make an administrator (getAdmin); the database applies the same rule.
-export type CurrentUser = { id: string; email: string | null; fullName: string | null; isAdmin: boolean; mfa: boolean };
+// isAdmin is the profile flag; mfa says whether this session passed the second factor (aal2);
+// mfaRequired is the site setting that makes the second factor mandatory for administrators
+// (off by default, switched on in admin → Security). admin is the decision: the profile flag,
+// plus the second factor when it is required. The database applies the same rule (is_admin()).
+export type CurrentUser = { id: string; email: string | null; fullName: string | null; isAdmin: boolean; mfa: boolean;
+  mfaRequired: boolean; admin: boolean };
 
 // The signed-in user, verified with the auth server (never trusted from the cookie alone),
 // with the profile row that says whether they are an administrator. One lookup per request.
@@ -20,14 +23,18 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     .select('full_name, is_admin')
     .eq('id', data.user.id)
     .maybeSingle();
+  const isAdmin = profile?.is_admin === true;
+  const mfaRequired = isAdmin ? await adminMfaRequired(supabase) : false;
   return {
     id: data.user.id,
     email: data.user.email ?? null,
     // Display only: the name typed at sign-up is the fallback. It is editable by the user, so
     // it never takes part in any permission decision.
     fullName: profile?.full_name ?? metadataName(data.user.user_metadata) ?? null,
-    isAdmin: profile?.is_admin === true,
+    isAdmin,
     mfa,
+    mfaRequired,
+    admin: isAdmin && (mfa || !mfaRequired),
   };
 });
 
@@ -38,14 +45,24 @@ function metadataName(metadata: unknown): string | null {
   return typeof value === 'string' && value.trim() ? value.trim().slice(0, 100) : null;
 }
 
-// For Server Actions and admin pages: the administrator who passed MFA, or null. Callers must
-// stop on null (audit 2026-12-12, SEC-008).
-export async function getAdmin(): Promise<CurrentUser | null> {
-  const user = await getCurrentUser();
-  return user?.isAdmin && user.mfa ? user : null;
+// Whether administrators must pass the second factor. A failed read counts as "required": the
+// administrator is then sent to the authenticator step instead of being let in on a guess.
+async function adminMfaRequired(supabase: Awaited<ReturnType<typeof createClient>>): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.from('site_settings').select('admin_mfa_required').eq('id', true).maybeSingle();
+    return error || !data ? true : data.admin_mfa_required === true;
+  } catch { return true; }
 }
 
-// An administrator account still at the first factor: may only open the MFA step.
+// For Server Actions and admin pages: the administrator, with the second factor when the site
+// requires it, or null. Callers must stop on null (audit 2026-12-12, SEC-008).
+export async function getAdmin(): Promise<CurrentUser | null> {
+  const user = await getCurrentUser();
+  return user?.admin ? user : null;
+}
+
+// An administrator account whose session has not passed the second factor: may open the
+// authenticator step (to set it up, or because the site requires it).
 export async function getPendingAdmin(): Promise<CurrentUser | null> {
   const user = await getCurrentUser();
   return user?.isAdmin && !user.mfa ? user : null;

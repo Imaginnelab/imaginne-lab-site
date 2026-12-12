@@ -79,3 +79,6 @@
 .security-details { color: var(--ink-soft); word-break: break-word; min-width: 12rem; }
 .admin-alert-count { display: inline-grid; place-items: center; min-width: 1.4em; height: 1.4em; margin-inline-start: .4rem; padding: 0 .35em;
   border-radius: var(--radius-pill); background: #b3261e; color: #fff; font-size: .75rem; font-weight: 700; }
+.security-mfa { margin-top: 1.5rem; }
+.security-mfa-note { color: var(--ink-soft); }
+.security-mfa-note a { color: var(--ink); font-weight: 600; }
