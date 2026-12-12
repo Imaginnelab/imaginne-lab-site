@@ -187,11 +187,14 @@ export function fitWithin(width: unknown, height: unknown, max: number = MAX_PHO
 
 type Upload = { type?: unknown; size?: unknown } | null | undefined;
 
-// Which file to upload: the optimised WebP only when it really exists and is smaller.
-// Anything else (no WebP support, an error, a result that grew) keeps the original, so the
-// optimisation can never stand between the administrator and saving a product.
+// Which file to upload: the re-encoded WebP whenever it really exists and fits the 5 MB limit,
+// even when it is not smaller, because re-encoding drops the photo's metadata such as the GPS
+// position in EXIF (audit 2026-12-12, SEC-098). Anything else (no WebP support, an error, an
+// empty or oversized result) keeps the original, so the optimisation can never stand between the
+// administrator and saving a product.
+const MAX_OPTIMIZED_BYTES = 5 * 1024 * 1024;
 export function chooseUpload(original: Upload, optimized: Upload): 'optimized' | 'original' {
   const size = (file: Upload) => (typeof file?.size === 'number' ? file.size : NaN);
-  const ok = !!optimized && optimized.type === 'image/webp' && size(optimized) > 0 && size(optimized) < size(original);
+  const ok = !!original && !!optimized && optimized.type === 'image/webp' && size(optimized) > 0 && size(optimized) <= MAX_OPTIMIZED_BYTES;
   return ok ? 'optimized' : 'original';
 }
