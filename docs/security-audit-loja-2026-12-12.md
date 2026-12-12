@@ -433,6 +433,30 @@ depende do `this`, e a mutação volta a falhar.
   - sem `charge.refunded` o reembolso não é registrado;
   - sem `expired` a reserva acaba pelo horário mesmo assim.
 
+### Em produção (13/12)
+
+1. **Merge e deploy.** O PR #18 foi mergeado; o deploy `dpl_2oP7ufgVu5VquikoemYsrRME1zxE` foi
+   promovido logo depois da migração `20261213_store_integrity`. Antes de aplicar, a definição
+   anterior de `is_admin()` foi guardada para um rollback rápido.
+2. **Catálogo de produção** (`check-production-catalog.sql`): antes da migração havia 1 violação
+   (SEC-008); depois, **0**. As 10 funções novas estão presentes e a constraint inclui `mfa_verify`.
+3. **Chamadas diretas com a chave publicável:**
+   - `reserve_stock`, `fulfill_checkout` e `note_security_event` dão 401 "Server token required";
+   - `log_admin_action`, `take_order_lock` e `store_items` dão 401 por falta de permissão;
+   - as 5 tabelas novas dão 401.
+4. **`probe-production.mjs`:** 31 de 33 passam. Os 2 que falham são SPF e DMARC (SEC-135,
+   pendente). `/assets/js/auth.js` agora dá 404.
+5. **`tests-e2e`:** 18 de 18 de visitante e 12 de 12 de admin (em série), com um admin temporário
+   que cadastrou e verificou TOTP real.
+   - Criar, editar e apagar produto e cupom funcionou com `is_admin()` exigindo `aal2`.
+   - A trilha `admin_audit` registrou ao vivo cada ação (`product_*`, `coupon_*` e `mfa_enrolled`).
+   - Em paralelo, a busca de produtos falhou 1 vez porque outro teste criou um produto ao mesmo
+     tempo; em série, passou.
+   - A conta temporária foi apagada junto com seus fatores. Sobraram 0 contas, 0 produtos e
+     0 cupons de teste, e há 2 admins.
+   - O build local não tem o token do servidor, então não grava `security_events` (o banco
+     recusa, como deve). Produção tem o token configurado.
+
 ### Ainda manual
 
 1. **DNS (SEC-135, SEC-068).** Criar os 2 TXT acima na Porkbun, ou fornecer uma chave de API com

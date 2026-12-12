@@ -19,9 +19,14 @@ setup('sign in as the test administrator', async ({ page }) => {
   await expect(dialog).toBeHidden();
   // Signed in, at the first factor: the dashboard asks for the authenticator (SEC-008/SEC-134).
   // The temporary account enrolls here; its factor is deleted together with the account.
+  // The sign-in reloads the page behind the brand animation; wait for that before moving on.
+  await expect(page.locator('#page-transition.is-visible')).toBeHidden({ timeout: 20_000 });
+  await page.waitForLoadState('networkidle');
   await page.goto('/pt/admin/');
   await expect(page).toHaveURL(/\/pt\/admin-verify\/$/, { timeout: 20_000 });
   await expect(page.locator('#product-new')).toHaveCount(0);
+  // A fresh temporary account enrolls; one that already has a factor (a second run before it
+  // was deleted) shows no key, and the run stops here: delete the account and create it again.
   const secret = (await page.locator('.mfa-secret code').textContent({ timeout: 20_000 }))?.replace(/\s/g, '') ?? '';
   expect(secret).toMatch(/^[A-Z2-7]{16,}$/);
   const code = page.getByLabel('Código de 6 dígitos');
