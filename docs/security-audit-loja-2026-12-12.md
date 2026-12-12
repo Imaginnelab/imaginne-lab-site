@@ -457,6 +457,20 @@ depende do `this`, e a mutação volta a falhar.
    - O build local não tem o token do servidor, então não grava `security_events` (o banco
      recusa, como deve). Produção tem o token configurado.
 
+### MFA opcional em produção (13/12)
+
+1. O PR #20 foi mergeado. A migração `20261214_admin_mfa_optional` foi aplicada antes da
+   promoção, e o deploy `dpl_FmGqkbUZUZDFoQc3VEpRK64WMzxa` (commit `19b2bf5`) foi promovido.
+2. `check-production-catalog.sql`, já com as 3 checagens novas do SEC-008, deu **0** violações.
+   `admin_mfa_required` está `false` (opcional). `authenticated` só pode atualizar
+   `site_settings.maintenance_mode`.
+3. Com a chave publicável, `set_admin_mfa_required` dá 401 e a coluna pode ser lida (`false`).
+4. `probe-production.mjs`: 31 de 33 passam. Os mesmos 2 de antes falham: SPF e DMARC.
+5. Vercel: existe 1 token `automation-bypass`, criado em 04/12 e sem nota. O repositório e o CI
+   não o usam, e ele só abre os deploys de preview protegidos (o domínio próprio é público).
+   Não foi removido: fica a decisão de revogá-lo em Settings → Deployment Protection se nenhuma
+   ferramenta externa precisar dele.
+
 ### Ainda manual
 
 1. **DNS (SEC-135, SEC-068).** Criar os 2 TXT acima na Porkbun, ou fornecer uma chave de API com
