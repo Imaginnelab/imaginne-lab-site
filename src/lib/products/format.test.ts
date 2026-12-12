@@ -223,18 +223,20 @@ test('fitWithin shrinks to the longest side, keeps the proportion and never enla
   }
 });
 
-test('chooseUpload takes the optimised file only when it is a smaller WebP', () => {
+test('chooseUpload takes the re-encoded WebP whenever it fits, so photo metadata is dropped', () => {
   const original = { size: 1200000, type: 'image/jpeg' };
   assert.equal(chooseUpload(original, { size: 180000, type: 'image/webp' }), 'optimized');
-  // Not smaller, not WebP (the browser fell back to PNG), empty, or missing: keep the original.
-  assert.equal(chooseUpload(original, { size: 1200000, type: 'image/webp' }), 'original');
-  assert.equal(chooseUpload(original, { size: 1500000, type: 'image/webp' }), 'original');
+  // Not smaller is still taken: the original may carry the GPS position (SEC-098).
+  assert.equal(chooseUpload(original, { size: 1200000, type: 'image/webp' }), 'optimized');
+  assert.equal(chooseUpload(original, { size: 1500000, type: 'image/webp' }), 'optimized');
+  assert.equal(chooseUpload(original, { size: 5 * 1024 * 1024, type: 'image/webp' }), 'optimized');
+  // Over the limit, not WebP (the browser fell back to PNG), empty, or missing: keep the original.
+  assert.equal(chooseUpload(original, { size: 5 * 1024 * 1024 + 1, type: 'image/webp' }), 'original');
   assert.equal(chooseUpload(original, { size: 90000, type: 'image/png' }), 'original');
   assert.equal(chooseUpload(original, { size: 0, type: 'image/webp' }), 'original');
   assert.equal(chooseUpload(original, null), 'original');
   assert.equal(chooseUpload(original, undefined), 'original');
   assert.equal(chooseUpload(null, { size: 10, type: 'image/webp' }), 'original');
-  // A WebP original is still replaced when the new one is smaller.
   assert.equal(chooseUpload({ size: 900000, type: 'image/webp' }, { size: 200000, type: 'image/webp' }), 'optimized');
 });
 

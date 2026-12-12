@@ -1,5 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-const state = vi.hoisted(() => ({ user: true, configured: true, products: vi.fn(), rates: vi.fn() }));
+const state = vi.hoisted(() => ({ user: true, configured: true, allowed: true, products: vi.fn(), rates: vi.fn(), slots: vi.fn() }));
+vi.mock('@/lib/rate-limit', () => ({ takeActionSlot: async (action: string) => { state.slots(action); return state.allowed; } }));
 vi.mock('@/lib/dal', () => ({ getCurrentUser: async () => state.user ? { id: 'isolated-user' } : null }));
 vi.mock('@/lib/products/queries', () => ({ getCartProducts: (...args: unknown[]) => state.products(...args) }));
 vi.mock('./config', () => ({ canadaPostSettings: () => state.configured ? { paddingCm: 2, packagingGrams: 100 } : null }));
@@ -9,7 +10,7 @@ const id = '10000000-0000-4000-8000-000000000001';
 const product = { id, name: 'Test item', priceCents: 4990, colors: [], stockQuantity: 8, photos: [], widthCm: 10, heightCm: 20, depthCm: 5, weightGrams: 180 };
 const input = { locale: 'pt', lines: [{ id, quantity: 2 }], postalCode: 'v6b 1a1' };
 beforeEach(() => {
-  vi.clearAllMocks(); state.user = true; state.configured = true;
+  vi.clearAllMocks(); state.user = true; state.configured = true; state.allowed = true;
   state.products.mockResolvedValue({ ok: true, products: [product] });
   state.rates.mockResolvedValue([{ serviceCode: 'DOM.EP', name: 'Expedited Parcel', amountCents: 1295, transitDays: 3 }]);
 });
@@ -39,4 +40,16 @@ test('missing configuration, package data, no services and provider outages rema
   expect(await quoteShipping(input)).toMatchObject({ error: 'noServices' });
   state.rates.mockRejectedValueOnce(new Error('isolated-secret-provider-error'));
   expect(await quoteShipping(input)).toEqual({ ok: false, error: 'providerUnavailable' });
+});
+
+test('an account over its quote limit never reaches the carrier', async () => {
+  state.allowed = false;
+  expect(await quoteShipping(input)).toEqual({ ok: false, error: 'providerUnavailable' });
+  expect(state.slots).toHaveBeenCalledWith('shipping_quote');
+  expect(state.products).not.toHaveBeenCalled();
+  expect(state.rates).not.toHaveBeenCalled();
+  // Visitors are refused before a slot is even asked for.
+  state.user = false; state.slots.mockClear();
+  expect(await quoteShipping(input)).toMatchObject({ error: 'signIn' });
+  expect(state.slots).not.toHaveBeenCalled();
 });

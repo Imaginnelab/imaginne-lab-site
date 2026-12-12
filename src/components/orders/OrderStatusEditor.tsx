@@ -27,7 +27,7 @@ export function OrderStatusEditor({ order, copy, labels }: { order: Pick<OrderDe
     });
   }
   if (order.status === 'payment_pending') return null;
-  return <section className="order-section order-editor"><h2>{copy.edit}</h2><form onSubmit={submit}>
+  return <section className="order-section order-editor"><h2>{copy.edit}</h2><form method="post" onSubmit={submit}>
     <fieldset disabled={pending}><label>{copy.status}<select value={status} onChange={(event) => { setStatus(event.target.value as FulfillmentStatus); setMessage(''); }}>
       {fulfillmentStatuses.filter((value) => canTransition(order.status, value)).map((value) => <option key={value} value={value}>{labels[value]}</option>)}
     </select></label>

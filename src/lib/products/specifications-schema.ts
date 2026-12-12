@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 
 // Optional additions preserve existing products; the same limits are enforced by the migration.
 export const productSpecificationsSchema = z.object({

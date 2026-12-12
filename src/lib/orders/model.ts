@@ -1,5 +1,5 @@
 import type Stripe from 'stripe';
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { sessionIdSchema } from '@/lib/checkout/schema';
 import { CHECKOUT_SOURCE } from '@/lib/checkout/constants';
 

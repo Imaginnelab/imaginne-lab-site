@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import type { Locale } from '@/i18n/config';
 
 export const MAX_PRODUCT_COLORS = 20;

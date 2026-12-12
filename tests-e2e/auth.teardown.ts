@@ -16,7 +16,8 @@ teardown('sign the test administrator out', async ({ browser }) => {
     await page.goto('/');
     await page.locator('[data-auth-open].is-authenticated').click();
     await page.locator('#account-menu .account-item-leave').click();
-    await expect(page.locator('[data-auth-open]:not(.is-authenticated)')).toBeVisible({ timeout: 20_000 });
+    // Signed out: the header offers sign-in again (or, under maintenance, the maintenance screen does).
+    await expect(page.locator('[data-auth-open]:not(.is-authenticated), .maintenance-login').first()).toBeVisible({ timeout: 20_000 });
     await context.close();
   } finally {
     rmSync(ADMIN_STATE, { force: true });

@@ -201,6 +201,7 @@ export function AccountMenu({ user, t, locale, adminHref, variant = 'nav', label
           </button>
         </div>
         <form
+          method="post"
           ref={form}
           className={`auth-form${registration ? ' is-registration' : ''}`}
           hidden={!!user}

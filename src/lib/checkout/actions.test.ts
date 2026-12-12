@@ -6,7 +6,9 @@ const state = vi.hoisted(() => ({
   settings: vi.fn(), registrations: vi.fn(),
   quote: vi.fn(),
   customers: vi.fn(),
+  allowed: true, slots: vi.fn(),
 }));
+vi.mock('@/lib/rate-limit', () => ({ takeActionSlot: async (action: string) => { state.slots(action); return state.allowed; } }));
 vi.mock('@/lib/dal', () => ({ getCurrentUser: async () => state.user }));
 vi.mock('@/lib/shipping/service', () => ({ quoteCartShipping: (...args: unknown[]) => state.quote(...args) }));
 vi.mock('@/lib/products/queries', () => ({ getCartProducts: (...args: unknown[]) => {
@@ -24,7 +26,7 @@ const input = { locale: 'pt', lines: [{ id: '10000000-0000-4000-8000-00000000000
 
 beforeEach(() => {
   vi.stubEnv('CANADA_POST_ENABLED', 'false');
-  Object.assign(state, { user: { id: 'user', email: 'user@isolated.test' }, configured: true, taxEnabled: false, price: 4990 });
+  Object.assign(state, { user: { id: 'user', email: 'user@isolated.test' }, configured: true, taxEnabled: false, price: 4990, allowed: true });
   vi.clearAllMocks();
   state.creates.mockResolvedValue({ id: 'cs_test_checkout', livemode: false, url: 'https://checkout.stripe.com/test' });
   state.customers.mockResolvedValue({ id: 'cus_isolated', livemode: false });
@@ -156,4 +158,33 @@ test('configuration, Stripe errors, live responses and untrusted URLs never expo
   for (const session of [{ livemode: true, url: 'https://checkout.stripe.com/test' }, { livemode: false, url: 'https://attacker.test' }]) {
     state.creates.mockResolvedValueOnce(session); expect(await createCheckout(input)).toMatchObject({ error: 'unavailable' });
   }
+});
+
+test('the browser cannot add coupons, discounts, amounts, currencies or another buyer to the payment', async () => {
+  const forged = [
+    { ...input, coupon: 'FREE100' }, { ...input, discounts: [{ coupon: 'x' }] }, { ...input, allow_promotion_codes: true },
+    { ...input, currency: 'usd' }, { ...input, userId: 'someone-else' }, { ...input, amountCents: 1 },
+    { ...input, lines: [{ ...input.lines[0], priceCents: 1 }] }, { ...input, lines: [{ ...input.lines[0], quantity: -1 }] },
+    { ...input, lines: [{ ...input.lines[0], quantity: 1.5 }] }, { ...input, lines: [{ ...input.lines[0], quantity: 100 }] },
+    { ...input, subtotalCents: 0 }, { ...input, requestId: 'not-a-uuid' }, { ...input, lines: [] },
+  ];
+  for (const attempt of forged) expect(await createCheckout(attempt), JSON.stringify(attempt).slice(0, 80)).toMatchObject({ ok: false, error: 'invalid' });
+  expect(state.reads).not.toHaveBeenCalled();
+  expect(state.creates).not.toHaveBeenCalled();
+  // A genuine checkout never opens promotion codes or discounts, and always charges the catalogue price in CAD.
+  expect((await createCheckout(input)).ok).toBe(true);
+  const params = state.creates.mock.calls[0][0];
+  expect(params).not.toHaveProperty('allow_promotion_codes');
+  expect(params).not.toHaveProperty('discounts');
+  expect(params.client_reference_id).toBe('user');
+  expect(params.line_items).toEqual([expect.objectContaining({ quantity: 2, price_data: expect.objectContaining({ currency: 'cad', unit_amount: 4990 }) })]);
+});
+
+test('an account over its checkout limit creates nothing at Stripe', async () => {
+  state.allowed = false;
+  expect(await createCheckout(input)).toEqual({ ok: false, error: 'unavailable' });
+  expect(state.slots).toHaveBeenCalledWith('checkout');
+  expect(state.reads).not.toHaveBeenCalled();
+  expect(state.customers).not.toHaveBeenCalled();
+  expect(state.creates).not.toHaveBeenCalled();
 });

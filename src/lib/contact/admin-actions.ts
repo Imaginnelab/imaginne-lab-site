@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { getAdmin } from '@/lib/dal';
 import { createClient } from '@/lib/supabase/server';
 import type { AdminResult } from '@/lib/admin/schemas';

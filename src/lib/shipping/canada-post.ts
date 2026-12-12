@@ -1,6 +1,6 @@
 import 'server-only';
 import { createHash } from 'node:crypto';
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { isolatedCheckoutBackend } from '@/lib/checkout/stripe';
 import { canadaPostSettings } from './config';
 import type { Parcel, ShippingRate } from './schema';

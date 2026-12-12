@@ -155,20 +155,3 @@ export async function getProductPage(input: unknown): Promise<PageResult> {
     } };
   } catch { return { ok: false }; }
 }
-
-// The product a home page button leads to, found by a word in its name (e.g. "frame"), so the
-// link survives the product being recreated. Null when there is none or the catalogue is closed:
-// the caller then links to the catalogue.
-export const findProductIdByName = cache(async (words: readonly string[]): Promise<string | null> => {
-  try {
-    if (!words.length || !(await catalogueAllowed())) return null;
-    const filter = searchFilter(words[0], ['name_en', 'name_pt']);
-    if (!filter) return null;
-    const supabase = await createClient();
-    const { data, error } = await supabase.from('products').select('id').eq('is_active', true).or(filter.slice(1, -1))
-      .order('sort_order', { ascending: true }).order('id', { ascending: true }).limit(1).abortSignal(AbortSignal.timeout(8_000));
-    const id = error ? null : data?.[0]?.id ?? null;
-    if (id && productIdSchema.safeParse(id).success) return id;
-    return words.length > 1 ? findProductIdByName(words.slice(1)) : null;
-  } catch { return null; }
-});

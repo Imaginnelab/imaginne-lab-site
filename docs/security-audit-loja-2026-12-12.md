@@ -1,0 +1,320 @@
+# Auditoria de segurança da loja, 12/12/2026 (SEC-001 a SEC-142)
+
+Branch `fix/order-now-produtos` (PR #17). Complementa `docs/security-audit-2026-12-12.md`, cujos
+achados internos SEC-101 a SEC-104 usam outra numeração e aparecem aqui como R-101 a R-104.
+
+Esta auditoria não prova ausência de falhas. Ela registra o que foi lido, testado e corrigido, e
+o que depende de acesso ou decisão que não houve.
+
+## Limites de acesso e cobertura
+
+- **Testado ativamente só em ambiente isolado.** Isso cobre o servidor local com backend sintético
+  (`tests-store`, ZAP ativo) e o build de produção local contra o Supabase real, usando uma conta
+  admin temporária que já foi apagada. O Stripe ficou em modo teste e o Canada Post no app de teste.
+- **Em produção, só leituras.** Foram feitas requisições GET/HEAD/POST sem credencial, o ZAP
+  passivo, consultas somente leitura ao banco e a leitura da configuração de Auth. Não houve
+  varredura ativa, carga, conta real nem cobrança.
+- **Sem acesso:** painel do Stripe (Radar, chaves restritas, logs), registrador e Cloudflare do
+  domínio, conta Gmail de contato, painel de billing e equipe do Vercel, e configuração de backups
+  do Supabase.
+- **Ferramentas usadas:**
+  - Gitleaks 8.30.1 (histórico e diretório);
+  - ZAP 2.17.1 (ativo local, passivo em produção);
+  - CodeQL 2.27.6 (`javascript-security-extended` e `actions-security-extended`);
+  - Semgrep (revisão anterior), `npm audit` e Supabase Security Advisor;
+  - PGlite para as migrações;
+  - Vitest, Playwright `tests-store` e Playwright `tests-e2e`.
+
+## Inventário e superfície exposta
+
+| Componente | Exposição | Controle principal |
+|---|---|---|
+| Next.js 16.4.6 / React 19.3.1 no Vercel (`www.imaginnelab.com`) | Público | Proxy com locale, CSP com nonce e headers de segurança; modo manutenção ligado |
+| Server Actions: login/cadastro, checkout, cotação de frete, contato, ações admin, status de pedido | Público, POST com Origin checado pelo Next | Zod estrito, RLS, limites por conta/IP |
+| `POST /api/stripe/webhook` | Público | Assinatura `whsec_`, só eventos de teste, limite de 256 KB |
+| `GET /api/orders/[id]/receipt` | Exige sessão | Titularidade via `client_reference_id` |
+| Supabase (PostgREST, Auth e Storage) do projeto `xdinubduvlxattlpjrvu` | Público com chave publicável | RLS em todas as tabelas `public`, grants por coluna, RPCs security definer com `search_path=''` |
+| Buckets `product-images` e `product-models` | Leitura pública; escrita só admin | Lista de MIME, limite de tamanho, validação GLB no servidor |
+| Stripe Checkout (teste) | Hospedado pelo Stripe | Preço montado no servidor; status lido do Stripe |
+| Canada Post Rating | Saída do servidor | Host fixo, OAuth, timeout |
+| GitHub Actions (`ci.yml`, `deploy.yml`) | Repositório público | Actions fixadas por SHA, `permissions` mínimas |
+
+## Matriz
+
+Legenda de status: **C** confirmado, **NI** não identificado, **NA** não aplicável, **NV** não
+verificável. A severidade só se aplica a C ou NV. "Pendente" quer dizer que depende de
+confirmação ou acesso do dono.
+
+### Autenticação e sessão (SEC-001 a SEC-010)
+
+| ID | Status | Sev. | Evidência | Correção ou ação | Teste e resultado |
+|---|---|---|---|---|---|
+| SEC-001 Brute force | C | Média | `signIn` não tinha limite próprio, só o limite global do Auth por IP | Corrigido em código: `src/lib/auth/throttle.ts` com no máximo 5 falhas por e-mail+IP e 30 por IP em 15 min, guardando só hashes com salt. A trava por e-mail+IP evita bloqueio abusivo da conta. Migração `20261212_login_limits.sql` **pendente de aplicação** | `src/lib/auth/actions.test.ts` (7 testes) e bloco PGlite em `check-contact-french-migrations.mjs`: passa |
+| SEC-002 Credential stuffing | C | Média | Auth com `password_hibp_enabled=false`, sem MFA e sem captcha | Limite do SEC-001. **Pendente:** ativar a proteção contra senhas vazadas, que pode exigir plano Pro, e decidir sobre MFA (SEC-008) | Leitura de `v1GetAuthServiceConfig` |
+| SEC-003 Enumeração de contas | NI | | Login inválido e e-mail malformado têm a mesma resposta; cadastro repetido responde como novo (`isExistingAccount`); não existe fluxo de recuperação | — | Testes de `src/lib/auth/rules` e `actions`: passam |
+| SEC-004 Reset poisoning | NA | | O app não tem recuperação de senha. Observação: `site_url` do Auth é `http://localhost:3000` e `uri_allow_list` está vazio | **Pendente:** trocar para `https://www.imaginnelab.com` antes de qualquer e-mail do Auth | Leitura da config |
+| SEC-005 Session hijacking | C | Baixa | Cookies de sessão sem `Secure` (padrão do `@supabase/ssr`) e sem `HttpOnly`, porque o cliente do navegador os lê | Corrigido: `Secure` em produção nos três clientes (`src/lib/supabase/cookies.ts`). Sem HttpOnly é risco aceito, mitigado pela CSP com nonce. Rotação de refresh token já está ativa | `cookies.test.ts` e `clients.test.ts` (4 testes) falham no código antigo e passam no novo; o e2e `session-cookie.admin.spec.ts` passa num login real |
+| SEC-006 Session fixation | NI | | A sessão é emitida pelo Supabase no login; não existe sessão anônima prévia que seja promovida | — | Revisão |
+| SEC-007 Validação de JWT | NI | | `getClaims()` valida assinatura e expiração no proxy; o PostgREST valida de novo em cada consulta (RLS) | — | Revisão; e2e de admin 25/25 |
+| SEC-008 Bypass de MFA | C | Média | MFA não existe no app, nem para admin | **Pendente (decisão de produto):** TOTP obrigatório para admins (`aal2` nas políticas admin) | — |
+| SEC-009 Replay de refresh token | NI | | `refresh_token_rotation_enabled=true`, intervalo de reuso de 10 s | — | Leitura da config |
+| SEC-010 OAuth | NA | | Só e-mail e senha estão ativos | — | Leitura da config |
+
+### Pagamento, pedido e regras de negócio (SEC-011 a SEC-026)
+
+| ID | Status | Sev. | Evidência | Correção ou ação | Teste e resultado |
+|---|---|---|---|---|---|
+| SEC-011 Preço adulterado | NI | | `createCheckout` relê preço e estoque no banco; os campos do cliente aceitos são só id, cor e quantidade (`.strict()`) | Testes negativos adicionados para cupom, desconto, `amountCents`, `priceCents` e moeda forjados | `checkout/actions.test.ts`: passa; `tests-store` "forged browser prices": passa |
+| SEC-012 Bypass de pagamento | NI | | O status vem de `payment_status` da sessão Stripe (`checkout/status.ts`); a página de sucesso não muda nada | **Antes do lançamento:** fulfillment idempotente pelo webhook | `webhook.test.ts` e `status` tests: passam |
+| SEC-013 Quantidade | NI | | Inteiro de 1 a 99, soma de cores limitada pelo estoque | Testes negativos para negativa, fracionária e 100 | `checkout/actions.test.ts`: passa |
+| SEC-014 Abuso de cupom | NA | | Cupons existem só no admin; o checkout nunca envia `discounts` nem `allow_promotion_codes`; anon não lê `coupons` (grants e RLS verificados) | Teste garantindo isso | `checkout/actions.test.ts`: passa |
+| SEC-015 Acúmulo de cupons | NA | | Mesmo motivo do SEC-014 | — | idem |
+| SEC-016 Condição de corrida | C | Baixa | `withOrderLock` é em memória por instância; a mudança de status usa revisão e idempotency key no Stripe | Aceito para o modo teste; a revisão impede gravação cega | `orders/actions.test.ts`: passa |
+| SEC-017 Abuso de reembolso | NA | | O app não faz reembolso; só pelo painel Stripe | NV no painel: quem tem acesso | — |
+| SEC-018 Frete | NI | | Frete recotado no servidor e comparado com a opção escolhida; limite de 40 cotações por 10 min por conta | Limite novo (`take_action_slot`) | `shipping/actions.test.ts`: passa |
+| SEC-019 Moeda | NI | | CAD fixo no servidor; moeda enviada pelo cliente é rejeitada | Teste negativo | `checkout/actions.test.ts`: passa |
+| SEC-020 Webhook forjado | NI | | `constructEvent` com `whsec_`; POST sem assinatura em produção devolve 400 | — | `webhook.test.ts`: passa; sonda em produção: 400 |
+| SEC-021 Replay de webhook | NI | | O webhook só confirma recebimento, sem efeito colateral | **Antes do lançamento:** deduplicar por `event.id` | `webhook.test.ts`: passa |
+| SEC-022 Carrinho | NI | | Carrinho local só guarda id, cor e quantidade (`parseCart`); o servidor recalcula tudo | — | `cart.test.ts`; `tests-store`: passa |
+| SEC-023 Gift card | NA | | Não existe | — | — |
+| SEC-024 Estoque | C | Média (no lançamento) | Sem reserva nem decremento após o pagamento | **Pendente antes de vendas reais:** decremento atômico no fulfillment | — |
+| SEC-025 Pontos de fidelidade | NA | | Não existe | — | — |
+| SEC-026 Card testing | C | Média | Checkout sem limite por conta | Corrigido: 20 checkouts por 10 min por conta, falhando fechado. **NV:** Radar no painel Stripe | `rate-limit.test.ts`, `checkout/actions.test.ts`: passam; função conferida em produção (md5) |
+
+### Injeção e execução (SEC-027 a SEC-041)
+
+| ID | Status | Sev. | Evidência | Correção ou ação | Teste e resultado |
+|---|---|---|---|---|---|
+| SEC-027 SQL injection | NI | | Acesso via supabase-js (PostgREST parametrizado); as RPCs usam parâmetros tipados; a busca passa por `filters.ts` com escape | — | `filters.test.ts`: passa; ZAP ativo sem alerta |
+| SEC-028 NoSQL injection | NA | | Sem banco NoSQL; filtros PostgREST montados com valores escapados | — | idem |
+| SEC-029 XSS armazenado | NI | | React escapa a saída; não há HTML vindo do usuário; o único `dangerouslySetInnerHTML` é JSON-LD com `<` escapado | — | Semgrep e CodeQL; ZAP sem alerta |
+| SEC-030 XSS refletido | NI | | Busca `?q=` renderizada como texto | — | ZAP ativo sem alerta |
+| SEC-031 DOM XSS | NI | | Nenhum `innerHTML`, `eval` ou `document.write` no código do app | — | grep e CodeQL |
+| SEC-032 CSRF | NI | | Server Actions checam Origin contra Host; cookies `SameSite=Lax` | Teste novo de replay com Origin forjado | `tests-store/feedback.spec.ts` "CSRF": passa (≥400, nada gravado) |
+| SEC-033 SSRF | NI | | Saídas para host fixo (Canada Post) ou URL montada a partir de `SUPABASE_URL` e caminho validado | — | `admin/storage.test.ts`: passa |
+| SEC-034 RCE | C | Baixa | O Zod usava `Function()` (JIT); o otimizador 3D do admin usa `Function()` via ndarray | Corrigido: Zod em modo `jitless` (`src/lib/zod.ts`); `unsafe-eval` só em `/admin` | `csp.test.ts`, `proxy.test.ts`: passam; build de produção sem violação de CSP |
+| SEC-035 Command injection | NA | | Nenhum `child_process` no app | — | grep |
+| SEC-036 Path traversal | NI | | Caminhos de storage validados por regex no schema admin; sem acesso a arquivos locais | — | `admin/schemas.test.ts`: passa |
+| SEC-037 Desserialização | NI | | Só `JSON.parse` com schema Zod; cursor AES-GCM autenticado | — | `cursor.test.ts`: passa |
+| SEC-038 SSTI | NA | | Sem motor de template | — | — |
+| SEC-039 XXE | NA | | Sem XML; o Canada Post é usado via JSON | — | — |
+| SEC-040 LDAP | NA | | Sem LDAP | — | — |
+| SEC-041 Prototype pollution | NI | | Sem merge profundo de dados externos; Zod `.strict()` descarta chaves desconhecidas | — | CodeQL |
+
+### Autorização e API (SEC-042 a SEC-053)
+
+| ID | Status | Sev. | Evidência | Correção ou ação | Teste e resultado |
+|---|---|---|---|---|---|
+| SEC-042 IDOR | NI | | O recibo e a lista de pedidos filtram por `client_reference_id = user.id` | — | `receipt.test.ts`, `queries.test.ts`: passam; recibo sem sessão em produção: 401 |
+| SEC-043 BOLA | NI | | RLS por objeto em todas as tabelas; nenhuma tabela `public` sem RLS (consulta em produção) | — | Advisor e consulta |
+| SEC-044 BFLA | NI | | Ações admin checam `is_admin` no servidor; a RLS repete a checagem | — | `admin/actions.test.ts`; e2e admin 25/25 |
+| SEC-045 BOPLA | NI | | Grants por coluna: `users.is_admin` não é atualizável; `contact_messages.sender_hash` não é legível | — | consulta `has_column_privilege` em produção |
+| SEC-046 Mass assignment | NI | | Schemas Zod estritos e grants de insert/update só nas colunas permitidas | — | `admin/schemas.test.ts`: passa |
+| SEC-047 Escalada de privilégio | NI | | `is_admin` sem grant de update; funções internas executáveis por anon | Corrigido na migração `login_limits`: revoga execute de `rls_auto_enable` e `imaginelab_sync_auth_user` (**pendente de aplicação**) | Bloco PGlite: passa |
+| SEC-048 Exposição de dados | NI | | O catálogo usa colunas públicas; o admin não lê o hash do remetente (R-103) | — | testes de queries |
+| SEC-049 Falta de rate limit | C | Média | Checkout, frete e login sem limite por conta | Corrigido (SEC-001, SEC-018, SEC-026); o contato já tinha limite (R-101) | testes citados |
+| SEC-050 Shadow APIs | NI | | Inventário acima; `public/assets/js/auth-config.js` é legado e só traz a chave publicável | Recomendado: remover o legado | Gitleaks |
+| SEC-051 Versionamento de API | NA | | Sem API versionada | — | — |
+| SEC-052 Exaustão GraphQL | NA | | `pg_graphql` não é usado pelo app | NV se está ativo no projeto | — |
+| SEC-053 Autorização GraphQL | NA | | Se ativo, a mesma RLS vale | — | — |
+
+### Infraestrutura e configuração (SEC-054 a SEC-073)
+
+| ID | Status | Sev. | Evidência | Correção ou ação | Teste e resultado |
+|---|---|---|---|---|---|
+| SEC-054 Banco público | NI | | Banco gerenciado; o acesso público é só PostgREST com RLS | NV: restrição de rede do Postgres direto | Advisor |
+| SEC-055 Portas expostas | NV | | Hospedagem gerenciada (Vercel e Supabase); sem varredura externa, por regra | — | — |
+| SEC-056 Credenciais padrão | NI | | Sem usuário padrão; admins individuais (2) | — | consulta |
+| SEC-057 Servidores desatualizados | NI | | Next 16.4.6 tem as correções de nov/2026 (≥16.4.5); `npm audit`: 0 | — | `npm audit` |
+| SEC-058 Buckets públicos | NI | | Os buckets públicos só têm fotos e modelos de produto, conteúdo público por natureza; escrita só admin | — | consulta das policies |
+| SEC-059 `.env` exposto | NI | | `/.env` e `/.env.local` dão 404 em produção; `.env*` no `.gitignore` | — | sondas e Gitleaks |
+| SEC-060 `.git` exposto | NI | | `/.git/config` redireciona e dá 404 | — | sonda |
+| SEC-061 Backups públicos | NV | | Backups gerenciados pelo Supabase; sem acesso ao painel | Confirmar o plano e o PITR | — |
+| SEC-062 Ambiente de dev exposto | NI | | Previews do Vercel; produção com manutenção | NV: proteção de deploy de preview | — |
+| SEC-063 Debug em produção | NI | | Build de produção; os erros são mensagens genéricas traduzidas | — | ZAP |
+| SEC-064 CORS | NI | | Sem `Access-Control-Allow-Origin` para Origin estranha em `/` e no recibo | — | sonda |
+| SEC-065 HTTPS | NI | | HTTP → 308 HTTPS; HSTS de 2 anos | — | sonda |
+| SEC-066 TLS | NI | | TLS do Vercel (gerenciado) | — | — |
+| SEC-067 IAM cloud | NV | | Sem acesso à equipe do Vercel nem aos membros do Supabase | Revisar membros e tokens | — |
+| SEC-068 DNS takeover | NV | | NS do Porkbun e Cloudflare; sem acesso à conta | Confirmar 2FA no registrador | `nslookup` |
+| SEC-069 Subdomain takeover | NI | | `www` aponta para o Vercel ativo; sem outros registros visíveis | — | `nslookup` |
+| SEC-070 Container escape | NA | | Sem containers próprios | — | — |
+| SEC-071 Docker/K8s | NA | | idem | — | — |
+| SEC-072 Segmentação | NI | | Admin separado por papel e RLS; sem rede própria | — | — |
+| SEC-073 DDoS | NV | | Borda do Vercel; firewall não lido em detalhe | Confirmar o Attack Challenge Mode no painel | — |
+
+### Front-end e navegador (SEC-074 a SEC-088)
+
+| ID | Status | Sev. | Evidência | Correção ou ação | Teste e resultado |
+|---|---|---|---|---|---|
+| SEC-074 Segredos no JS | NI | | Só a chave publicável no cliente; Stripe e Canada Post são `server-only` | — | Gitleaks: só falsos positivos |
+| SEC-075 Validação só no front | NI | | Toda ação revalida com Zod no servidor | — | testes de ação |
+| SEC-076 Cookies inseguros | C | Baixa | Mesmo do SEC-005 | Corrigido (`Secure` em produção) | `clients.test.ts`: passa |
+| SEC-077 Sem CSP | C | Média | `script-src` aceitava inline | Corrigido: nonce por requisição e `strict` fora do admin | `csp.test.ts`, `proxy.test.ts`, `feedback.spec.ts` (script injetado não roda): passam |
+| SEC-078 Clickjacking | NI | | `frame-ancestors 'none'` e `X-Frame-Options: DENY` | — | sonda |
+| SEC-079 Open redirect | NI | | Sem parâmetro de retorno; os redirecionamentos são internos (`localePath`) | — | grep |
+| SEC-080 DOM clobbering | NI | | Sem leitura de globais derivadas de id | — | revisão |
+| SEC-081 XS-Leaks | NI | | `Cache-Control: private, no-store`; `frame-ancestors 'none'` | — | sonda |
+| SEC-082 Source maps | NI | | Chunks sem `sourceMappingURL`; `.map` dá 403 | — | sonda |
+| SEC-083 postMessage | NA | | Não é usado | — | grep |
+| SEC-084 Web Storage | NI | | Só tema, carrinho (ids) e flags de UI | — | grep |
+| SEC-085 Service worker | NA | | Não existe | — | — |
+| SEC-086 Dependências maliciosas | NI | | Lockfile fixado; `npm audit`: 0 | — | `npm audit` |
+| SEC-087 E-skimming | NI | | O cartão é digitado na página do Stripe; não há script de terceiro | — | CSP |
+| SEC-088 Scripts de terceiros | NI | | Nenhum; a CSP bloqueia origens externas | — | `feedback.spec.ts` |
+
+### Upload e arquivos (SEC-089 a SEC-099)
+
+| ID | Status | Sev. | Evidência | Correção ou ação | Teste e resultado |
+|---|---|---|---|---|---|
+| SEC-089 Executáveis | NI | | O bucket só aceita `image/jpeg`, `png`, `webp` e `model/gltf-binary` | — | consulta dos buckets |
+| SEC-090 Extensões | NI | | Lista positiva nos schemas admin | — | `admin/schemas.test.ts` |
+| SEC-091 MIME incorreto | NI | | O servidor confere o `content-type` real e o cabeçalho GLB (`isGlb`) | — | `admin/storage.test.ts` |
+| SEC-092 Diretório executável | NI | | Storage separado do app | — | — |
+| SEC-093 SVG malicioso | NI | | SVG não é aceito | — | consulta |
+| SEC-094 Poliglotas | NI | | O GLB tem a estrutura validada; as fotos são redesenhadas em canvas e regravadas em WebP no navegador do admin; o servidor confere o tipo servido | — | `admin/storage.test.ts`, `format.test.ts` |
+| SEC-095 Zip slip | NA | | Sem extração de arquivos | — | — |
+| SEC-096 Zip bomb | NI | | Sem descompactação; JSON do GLB limitado a 4 MB | — | idem |
+| SEC-097 Processamento de imagem | NI | | O processamento roda no navegador do admin; o servidor não decodifica imagens | — | — |
+| SEC-098 Metadados de imagem | C | Baixa | `chooseUpload` mantinha a foto original, com EXIF e possível GPS, sempre que a WebP regravada não ficava menor | Corrigido: a WebP regravada é usada sempre que existe e cabe em 5 MB; o original só fica quando o navegador não gera WebP | `format.test.ts` falha no código antigo e passa no novo |
+| SEC-099 Limites | NI | | 5 MB por imagem e 15 MB por modelo, no bucket e no schema | — | consulta |
+
+### HTTP e lógica de baixo nível (SEC-100 a SEC-121)
+
+| ID | Status | Sev. | Evidência | Correção ou ação | Teste e resultado |
+|---|---|---|---|---|---|
+| SEC-100 Request smuggling | NV | | Borda gerenciada do Vercel | — | — |
+| SEC-101 Response splitting | NI | | Os headers são definidos por APIs que rejeitam CR/LF | — | — |
+| SEC-102 Cache poisoning | NI | | Páginas com `private, no-store`; o locale vem do caminho | — | sonda |
+| SEC-103 Cache deception | NI | | Recibo e páginas autenticadas com `no-store` | — | sonda |
+| SEC-104 Host header | NI | | URLs canônicas vêm da configuração, não do Host | — | revisão |
+| SEC-105 DNS rebinding | NA | | Sem servidor local exposto | — | — |
+| SEC-106 CRLF | NI | | Igual ao SEC-101 | — | — |
+| SEC-107 Parameter pollution | NI | | Só `?q=` é lido, com `get` (primeiro valor) | — | revisão |
+| SEC-108 HTTP/2 desync | NV | | Borda gerenciada | — | — |
+| SEC-109 ReDoS | NI | | Regex simples e ancoradas; entradas limitadas por Zod antes | — | CodeQL `security-extended` |
+| SEC-110 TOCTOU | C | Baixa | Estoque lido antes do pagamento, sem reserva (ver SEC-024); status com revisão | Pendente com o SEC-024 | — |
+| SEC-111 Timing | NI | | Token do contato comparado por hash no banco; assinatura via SDK do Stripe | — | — |
+| SEC-112 Unicode | NI | | E-mail normalizado (`trim`, `lower`) antes de hash e limite | — | `throttle` tests |
+| SEC-113 Cache key | NI | | Sem cache compartilhado de conteúdo autenticado | — | — |
+| SEC-114 SQL de segunda ordem | NI | | As RPCs usam variáveis, não SQL dinâmico | — | revisão das migrações |
+| SEC-115 WebSocket | NA | | Realtime não é usado | — | — |
+| SEC-116 Padding oracle | NI | | AES-GCM com tag de 16 bytes (R-102) e erro uniforme | — | `cursor.test.ts` |
+| SEC-117 Dependency confusion | NI | | Sem escopos privados; só o registry público | — | — |
+| SEC-118 Supply chain | NI | | Lockfile e Actions fixadas por SHA | — | — |
+| SEC-119 Pipeline poisoning | NI | | Sem `pull_request_target`; o segredo `VERCEL_TOKEN` só existe no deploy de `main` | NV: proteção da branch no GitHub | leitura dos workflows |
+| SEC-120 Integer overflow | NI | | Centavos limitados por `MAX_CHECKOUT_CENTS`; colunas com `check` | — | testes de checkout |
+| SEC-121 Type confusion | NI | | Zod estrito em toda entrada | — | testes |
+
+### Dados, segredos e pessoas (SEC-122 a SEC-142)
+
+| ID | Status | Sev. | Evidência | Correção ou ação | Teste e resultado |
+|---|---|---|---|---|---|
+| SEC-122 Hash de senha | NI | | Senhas no Supabase Auth (bcrypt); `password_min_length=6` no Auth, 8 no app | **Pendente:** subir para 8 no Auth, porque a API direta aceita 6 | leitura da config |
+| SEC-123 Dados pessoais | NI | | O contato guarda só o necessário; leitura só admin; hashes com salt | — | testes RLS PGlite |
+| SEC-124 Dados sensíveis em logs | NI | | Não há log de credenciais ou dados de cartão; o throttle não grava e-mail nem IP | — | revisão |
+| SEC-125 Erros informativos | NI | | Códigos de erro genéricos e traduzidos | — | ZAP |
+| SEC-126 CPF, endereço e telefone | NI | | Endereço fica no Stripe; telefone do contato só para admin | — | consulta de grants |
+| SEC-127 Cartão armazenado | NI | | O cartão é tratado só pelo Stripe Checkout | — | — |
+| SEC-128 Notas fiscais | NI | | Recibo só para o dono (401 sem sessão) | — | `receipt.test.ts` |
+| SEC-129 Links privados | NI | | Não há links privados; buckets públicos por natureza | — | — |
+| SEC-130 Backups | NV | | Ver SEC-061 | — | — |
+| SEC-131 Chaves hardcoded | NI | | Gitleaks: só placeholders de teste e a chave publicável | — | Gitleaks |
+| SEC-132 Rotação | NV | | Sem acesso aos painéis | Definir o processo; os segredos do contato foram gerados agora | — |
+| SEC-133 Tokens em URL | C | Baixa | Formulário enviado antes da hidratação fazia GET com a senha na URL (ZAP) | Corrigido: `method="post"` em todos os formulários | `feedback.spec.ts` "every form posts": passa |
+| SEC-134 Phishing de admin | C | Média | Sem MFA para admin | Ver SEC-008 | — |
+| SEC-135 E-mail comprometido | C | Baixa | `imaginnelab.com` sem SPF e DMARC, o que permite falsificar o remetente | **Pendente (DNS):** `v=spf1 -all` e `_dmarc` com `p=reject` enquanto o domínio não enviar e-mail | `nslookup` |
+| SEC-136 Fraude no suporte | NV | | Processo humano | Orientar a verificação de identidade | — |
+| SEC-137 Contas admin compartilhadas | NV | | 2 admins; não é possível saber se são pessoas distintas | Confirmar | consulta |
+| SEC-138 Permissões excessivas | NV | | Revisão periódica é processo | — | — |
+| SEC-139 Auditoria | C | Baixa | A mudança de status grava a data no Stripe, mas não o admin que fez | Recomendado: gravar `order_by_<status>` | — |
+| SEC-140 Alertas | C | Baixa | Nenhum alerta configurado no app | **Pendente:** alertas do Stripe e do Vercel | — |
+| SEC-141 Fornecedores | NV | | Stripe, Canada Post, Supabase e Vercel; sem acesso aos painéis | Revisar tokens e membros | — |
+| SEC-142 Dados bancários | NA | | O app não altera dados bancários; só o painel do Stripe | — | — |
+
+## Resultados das verificações automáticas
+
+| Verificação | Resultado |
+|---|---|
+| `tsc --noEmit` | Sem erros |
+| ESLint | 0 erros e 11 avisos, já existentes |
+| Vitest | 38 arquivos e 195 testes passam |
+| `tests-store` (Playwright, backend sintético) | 51/51 |
+| `tests-e2e` (build de produção com Supabase real e admin temporário, apagado depois de cada rodada) | 25/25 antes da correção dos cookies e 25/25 depois. O teste novo `session-cookie.admin.spec.ts` confirmou num login real o cookie `secure=true` e `sameSite=Lax` |
+| PGlite (`check-contact-french-migrations.mjs`) | Passa, incluindo `action_limits` e `login_limits` |
+| `npm audit` (com e sem dev) | 0 vulnerabilidades |
+| Gitleaks (histórico de 132 commits e diretório) | 4 e 30 ocorrências, todas falsos positivos ou arquivos ignorados |
+| ZAP ativo local | Nenhum alto. Médios: `style-src 'unsafe-inline'` (aceito) e SRI ausente em scripts da mesma origem. Informativo de token em URL corrigido |
+| ZAP passivo em produção | Achados de CSP, corrigidos nesta branch (ainda não publicada) |
+| CodeQL | 0 achados reais em `src`; 3 falsos positivos verificados (ver a seção "CodeQL" abaixo) |
+| Supabase Security Advisor | Ver os itens SEC-002, SEC-047 e SEC-122 |
+
+## CodeQL
+
+Suíte `javascript-security-extended` (CodeQL 2.27.6), com 109 resultados no total:
+
+- **106 estão fora do código do app.** Saem de pastas de build ignoradas pelo git (`.next`,
+  `.next-store`), de bibliotecas (Next, Stripe, three.js) e de um script de dev num worktree
+  ignorado (`.claude/worktrees/`). Nenhum deles vai para produção como código do app.
+- **3 estão em `src`, e todos são falsos positivos verificados:**
+  - `js/double-escaping` em `src/lib/search.ts:18`: são duas camadas intencionais, a do `LIKE` e
+    a das aspas do PostgREST, cobertas por `search.test.ts` (`'100%_*'`);
+  - `js/insufficient-password-hash` em `src/lib/shipping/canada-post.ts:38`: o SHA-256 é só a
+    chave do cache do token OAuth, não guarda senha;
+  - `js/remote-property-injection` em `src/lib/admin/actions.ts:74`: as chaves vêm de
+    `productColumns()`, um objeto montado no servidor com chaves fixas, e não da entrada do usuário.
+
+A suíte `actions-security-extended` não rodou, porque o banco foi criado só para JS/TS. Os dois
+workflows foram revisados à mão (SEC-119).
+
+## Riscos residuais e ações manuais
+
+1. **Confirmação necessária (não foi feito):**
+   - aplicar `20261212_login_limits.sql` em produção;
+   - fazer merge e promover o deploy.
+2. **Supabase Auth:**
+   - `password_min_length=8`;
+   - proteção contra senhas vazadas;
+   - `site_url` com o domínio real;
+   - `uri_allow_list`;
+   - confirmação de e-mail, que exige SMTP.
+3. **MFA obrigatório para admins** (SEC-008 e SEC-134).
+4. **Antes de vendas reais:**
+   - fulfillment idempotente no webhook, com deduplicação por `event.id`;
+   - conciliação de valor, moeda e ambiente;
+   - decremento atômico de estoque;
+   - tratamento de reembolso parcial.
+5. **DNS:** SPF e DMARC no domínio, e 2FA no registrador.
+6. **Painéis sem acesso:**
+   - Stripe Radar e membros;
+   - equipe do Vercel e proteção de previews;
+   - backups e PITR do Supabase;
+   - proteção da branch `main`.
+7. **`action_limits` já está aplicada em produção.** Foi aplicada antes da regra de confirmação; é
+   aditiva e só passa a valer quando este código for publicado.
+
+## Resumo final
+
+Os 142 itens foram classificados:
+
+| Classificação | Itens |
+|---|---|
+| Confirmados (C) | 18 |
+| Não identificados (NI) | 88 |
+| Não aplicáveis (NA) | 23 |
+| Não verificáveis (NV) | 13 |
+
+**Corrigidos nesta branch, com teste que falha antes e passa depois, ou teste novo de regressão (9):**
+SEC-001, SEC-005, SEC-026, SEC-034, SEC-049, SEC-076, SEC-077, SEC-098 e SEC-133. No SEC-001 o
+código está pronto, mas a migração `login_limits` ainda precisa ser aplicada. Até lá o login falha
+aberto e continua funcionando.
+
+**Confirmados que ficam pendentes de decisão, acesso ou lançamento (9):**
+
+- SEC-002: proteção contra senhas vazadas no Auth;
+- SEC-008 e SEC-134: MFA para admins;
+- SEC-016: trava em memória por instância, aceita no modo teste;
+- SEC-024 e SEC-110: estoque sem reserva nem decremento;
+- SEC-135: SPF e DMARC no DNS;
+- SEC-139: falta registrar o admin que muda o status;
+- SEC-140: sem alertas configurados.

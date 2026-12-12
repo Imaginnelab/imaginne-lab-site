@@ -55,7 +55,7 @@ export function ContactForm({ locale, copy }: { locale: Locale; copy: Copy }) {
   const error = (name: ContactField) => invalid.includes(name)
     ? <p className="contact-field-error" id={'contact-' + name + '-error'}>{copy.fieldErrors[name]}</p> : null;
   return (
-    <form ref={form} className="contact-form" noValidate onSubmit={submit} aria-labelledby="contact-form-title">
+    <form ref={form} method="post" className="contact-form" noValidate onSubmit={submit} aria-labelledby="contact-form-title">
       <h3 id="contact-form-title" className="contact-form-title">{copy.title}</h3>
       <div className="contact-form-row">
         <div className="contact-field">

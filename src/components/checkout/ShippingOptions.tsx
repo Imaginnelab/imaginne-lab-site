@@ -44,7 +44,7 @@ export function ShippingOptions({ locale, copy, lines, cartKey, disabled, choice
   return <section className="checkout-shipping" aria-labelledby="shipping-title" aria-busy={pending}>
     <h2 id="shipping-title">{copy.title}</h2>
     <p>{copy.note}</p>
-    <form onSubmit={calculate}>
+    <form method="post" onSubmit={calculate}>
       <fieldset disabled={disabled || pending}>
         {(['name', 'line1', 'line2', 'city'] as const).map((field) => <label key={field} htmlFor={'shipping-' + field}>
           {copy[field]}<input id={'shipping-' + field} name={field} value={address[field]} required={field !== 'line2'}

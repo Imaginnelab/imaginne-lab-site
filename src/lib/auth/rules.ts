@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 
 // Shared by the Server Actions (the real check) and by their tests. No server-only import here.
 
