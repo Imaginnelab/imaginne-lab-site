@@ -308,7 +308,9 @@
     "rate": "Too many attempts. Wait 10 minutes and try again.",
     "error": "Unable to continue right now. Please try again.",
     "start": "Start",
-    "loading": "Preparing…"
+    "loading": "Preparing…",
+    "optionalIntro": "The authenticator is optional until someone requires it. Setting it up now gets your account ready for when the second step is switched on.",
+    "skip": "Not now, back to the dashboard"
   },
   "security": {
     "title": "Security",
@@ -347,7 +349,17 @@
       "order_status": "Order status changed",
       "message_handled": "Message marked",
       "message_delete": "Message deleted",
-      "mfa_enrolled": "Authenticator added"
-    }
+      "mfa_enrolled": "Authenticator added",
+      "mfa_policy": "Authenticator requirement changed"
+    },
+    "mfaTitle": "Two-step authenticator",
+    "mfaHelp": "When on, every administrator needs the 6-digit code from an authenticator app to open the dashboard.",
+    "mfaOn": "Required for administrators",
+    "mfaOff": "Optional",
+    "mfaSaving": "Saving…",
+    "mfaNeedsFactor": "To turn it on, set up and confirm your own authenticator in this session.",
+    "mfaSetup": "Set up or confirm my authenticator",
+    "mfaVerified": "Your authenticator was confirmed in this session.",
+    "mfaError": "Could not save. Try again."
   }
 }

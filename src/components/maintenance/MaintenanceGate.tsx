@@ -16,7 +16,7 @@ export async function MaintenanceGate({ locale, children }: { locale: Locale; ch
   const adminHref = `/admin/?lang=${locale}`;
 
   // An administrator who has not passed the second factor yet is still outside: the link takes them to it.
-  if (user?.isAdmin && user.mfa) {
+  if (user?.admin) {
     return (
       <>
         {children}

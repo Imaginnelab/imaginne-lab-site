@@ -290,6 +290,7 @@ export type Database = {
         Row: {
           id: boolean
           maintenance_mode: boolean
+          admin_mfa_required: boolean
           updated_at: string
           updated_by: string | null
         }
@@ -361,6 +362,7 @@ export type Database = {
       fulfill_checkout: { Args: { p_session: string; p_user: string | null; p_amount: number; p_currency: string; p_items: Json; p_token?: string }; Returns: string }
       record_refund: { Args: { p_session: string; p_refunded_cents: number; p_token?: string }; Returns: string }
       take_order_lock: { Args: { p_order: string }; Returns: string | null }
+      set_admin_mfa_required: { Args: { p_on: boolean }; Returns: boolean }
       release_order_lock: { Args: { p_order: string; p_holder: string }; Returns: undefined }
       login_allowed: { Args: { p_pair: string; p_ip: string; p_token?: string }; Returns: boolean }
       note_login_failure: { Args: { p_pair: string; p_ip: string; p_token?: string }; Returns: undefined }

@@ -308,7 +308,9 @@
     "rate": "Trop de tentatives. Attendez 10 minutes et réessayez.",
     "error": "Impossible de continuer pour le moment. Veuillez réessayer.",
     "start": "Commencer",
-    "loading": "Préparation…"
+    "loading": "Préparation…",
+    "optionalIntro": "L’application d’authentification est facultative tant que personne ne l’exige. La configurer maintenant prépare votre compte pour le jour où la deuxième étape sera activée.",
+    "skip": "Pas maintenant, retour au tableau de bord"
   },
   "security": {
     "title": "Sécurité",
@@ -347,7 +349,17 @@
       "order_status": "Statut de commande modifié",
       "message_handled": "Message marqué",
       "message_delete": "Message supprimé",
-      "mfa_enrolled": "Authentificateur ajouté"
-    }
+      "mfa_enrolled": "Authentificateur ajouté",
+      "mfa_policy": "Exigence de l’application d’authentification modifiée"
+    },
+    "mfaTitle": "Authentification en deux étapes",
+    "mfaHelp": "Une fois activée, chaque administrateur doit saisir le code à 6 chiffres de son application d’authentification pour ouvrir le tableau de bord.",
+    "mfaOn": "Exigée pour les administrateurs",
+    "mfaOff": "Facultative",
+    "mfaSaving": "Enregistrement…",
+    "mfaNeedsFactor": "Pour l’activer, configurez et confirmez votre propre application d’authentification dans cette session.",
+    "mfaSetup": "Configurer ou confirmer mon application",
+    "mfaVerified": "Votre application d’authentification a été confirmée dans cette session.",
+    "mfaError": "Impossible d’enregistrer. Réessayez."
   }
 }

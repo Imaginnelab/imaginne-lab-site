@@ -5,6 +5,7 @@ import { getAdminDictionary } from '@/i18n/admin-dictionaries';
 import { requireAdminPage } from '@/lib/admin/guard';
 import { describeDetails, readSecurityLog } from '@/lib/security/admin-log';
 import { BackLink } from '@/components/navigation/BackLink';
+import { MfaPolicyCard } from '@/components/admin/security/MfaPolicyCard';
 import { fill } from '@/lib/admin/client/text';
 import '@/styles/orders.css';
 
@@ -18,7 +19,7 @@ export default async function AdminSecurityPage({ params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   // The layout already refuses visitors; a page must not depend on that alone.
-  await requireAdminPage(locale);
+  const admin = await requireAdminPage(locale);
   const [t, log] = await Promise.all([getAdminDictionary(locale), readSecurityLog()]);
   if (!log.ok && log.error === 'signIn') redirect(localePath(locale));
   const copy = t.security;
@@ -30,6 +31,7 @@ export default async function AdminSecurityPage({ params }: Props) {
     <BackLink href={localePath(locale, '/admin')} label={copy.back} />
     <h1>{copy.title}</h1>
     <p className="orders-intro">{copy.intro}{log.ok ? <> · <strong>{fill(copy.recent, { n: log.recent })}</strong></> : null}</p>
+    <MfaPolicyCard required={admin.mfaRequired} verified={admin.mfa} setupHref={localePath(locale, '/admin-verify')} copy={copy} />
     {!log.ok ? <p className="inbox-notice" role="alert">{copy.loadError}</p> : <>
       <section aria-labelledby="security-alerts">
         <h2 id="security-alerts">{copy.alerts}</h2>
