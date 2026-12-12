@@ -1,0 +1,45 @@
+import { expect, test, type BrowserContext } from '@playwright/test';
+
+// Admin Security page (SEC-139/SEC-140) against the isolated backend: alerts and the activity
+// of administrators are shown only to an administrator at the second factor.
+async function signIn(context: BrowserContext, id: string, aal: 'aal1' | 'aal2') {
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  const jwt = [Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url'),
+    Buffer.from(JSON.stringify({ sub: id, aud: 'authenticated', role: 'authenticated', aal, exp, iat: exp - 3600 })).toString('base64url'), 'isolated'].join('.');
+  const session = { access_token: jwt, refresh_token: 'isolated-refresh', expires_in: 3600, expires_at: exp, token_type: 'bearer',
+    user: { id, email: 'security@isolated.test', aud: 'authenticated', app_metadata: { provider: 'email' }, user_metadata: {} } };
+  await context.addCookies([{ name: 'sb-127-auth-token', value: 'base64-' + Buffer.from(JSON.stringify(session)).toString('base64url'),
+    domain: 'localhost', path: '/', httpOnly: true, sameSite: 'Lax' }]);
+}
+
+test('the dashboard counts recent alerts and the security page lists them and the admin activity', async ({ page, context }) => {
+  await signIn(context, '20000000-0000-4000-8000-000000000001', 'aal2');
+  await page.goto('/pt/admin/');
+  const link = page.locator('#admin-security-link');
+  await expect(link).toHaveAttribute('aria-label', 'Segurança · 2 nas últimas 24 horas');
+  await link.click();
+  await expect(page).toHaveURL(/\/pt\/admin\/security\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Segurança');
+  const alerts = page.getByRole('region', { name: 'Alertas' });
+  await expect(alerts.getByRole('row')).toHaveCount(3);
+  await expect(alerts).toContainText('Pagamento não confere com o pedido');
+  await expect(alerts).toContainText('session_id: cs_test_isolated_mismatch');
+  await expect(alerts).toContainText('Login bloqueado após falhas repetidas');
+  const audit = page.getByRole('region', { name: 'Atividade dos administradores' });
+  await expect(audit).toContainText('Produto editado');
+  // Stored text is shown as text, never as markup.
+  await expect(audit).toContainText('name: <b>Vaso</b>');
+  await expect(audit.locator('b')).toHaveCount(0);
+});
+
+test('visitors, customers and administrators without the second factor never see the security page', async ({ page, context }) => {
+  await page.goto('/pt/admin/security/');
+  await expect(page).toHaveURL(/\/pt\/$/);
+  await signIn(context, '20000000-0000-4000-8000-000000000002', 'aal2');
+  await page.goto('/pt/admin/security/');
+  await expect(page).toHaveURL(/\/pt\/$/);
+  await signIn(context, '20000000-0000-4000-8000-000000000001', 'aal1');
+  await page.goto('/pt/admin/security/');
+  await expect(page).toHaveURL(/\/pt\/admin-verify\/$/);
+  await expect(page.getByText('Pagamento não confere')).toHaveCount(0);
+});

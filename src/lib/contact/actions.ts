@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto';
 import { headers } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
+import { serverToken } from '@/lib/security/server-token';
 import { contactSchema, type ContactField, type ContactResult } from './schema';
 
 // The sender's network address, never stored: only a salted hash, used to limit how many
@@ -32,7 +33,7 @@ export async function sendContactMessage(input: unknown): Promise<ContactResult>
       p_name: message.name, p_email: message.email, p_phone: message.phone,
       p_message: message.message, p_locale: message.locale, p_sender_hash: await senderHash(),
       // Proves to the database that the call comes from this server (see contact_gate).
-      ...(process.env.CONTACT_SUBMIT_TOKEN ? { p_token: process.env.CONTACT_SUBMIT_TOKEN } : {}),
+      ...serverToken(),
     });
     if (!error) return { ok: true };
     if (error.code === '54000') return { ok: false, error: 'rateLimited' };

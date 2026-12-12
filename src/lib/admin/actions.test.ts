@@ -13,7 +13,11 @@ const state = vi.hoisted(() => ({
   removed: [] as { photos: string[]; models: string[] }[],
   revalidated: [] as string[],
   colorCalls: [] as unknown[],
+  audit: [] as unknown[][],
 }));
+
+// The audit trail is its own module (tested with the database in check-store-integrity-migration).
+vi.mock('@/lib/security/audit', () => ({ logAdminAction: async (...args: unknown[]) => { state.audit.push(args); return true; } }));
 
 vi.mock('next/cache', () => ({ revalidatePath: (path: string) => { state.revalidated.push(path); } }));
 vi.mock('@/lib/dal', () => ({ getAdmin: async () => state.admin }));
@@ -69,7 +73,7 @@ const writes = () => state.calls.filter((call) => call.op !== 'select');
 const keys = (value: unknown) => Object.keys(value as object).sort();
 
 beforeEach(() => {
-  Object.assign(state, { admin: { id: 'admin' }, clients: 0, calls: [], answers: {}, files: { modelBytes: 777 }, inspected: [], removed: [], revalidated: [], colorCalls: [] });
+  Object.assign(state, { admin: { id: 'admin' }, clients: 0, calls: [], answers: {}, files: { modelBytes: 777 }, inspected: [], removed: [], revalidated: [], colorCalls: [], audit: [] });
 });
 
 test('every action stops before touching the database when the caller is not an administrator', async () => {
@@ -284,4 +288,28 @@ test('other refusals of the save are not retried', async () => {
   state.answers['products.save'] = { data: null, error: { code: '22023', message: 'Too many colours' }, status: 400 };
   assert.deepEqual(await createProduct(product), { ok: false, code: 'invalid' });
   assert.equal(writes().length, 1);
+});
+
+test('every successful admin change is written to the audit trail, refusals and failures never are', async () => {
+  state.admin = null;
+  await Promise.all([createProduct(product), setProductActive(ID, false), deleteCoupon(ID), setMaintenance(true)]);
+  assert.deepEqual(state.audit, [], 'nothing audited for a non-administrator');
+  state.admin = { id: 'admin' };
+  state.answers['products.update'] = { error: { code: '42501' }, status: 403 };
+  await setProductActive(ID, false);
+  assert.deepEqual(state.audit, [], 'nothing audited for a refused write');
+  state.answers['products.update'] = { data: [{ id: ID }] };
+  state.answers['coupons.update'] = { data: [{ id: ID }] };
+  state.answers['coupons.delete'] = { data: [{ id: ID }] };
+  state.answers['site_settings.update'] = { data: [{ id: true }] };
+  await setProductActive(ID, false);
+  await setCouponActive(ID, true);
+  await deleteCoupon(ID);
+  await setMaintenance(true);
+  assert.deepEqual(state.audit, [
+    ['product_active', ID, { active: false }],
+    ['coupon_active', ID, { active: true }],
+    ['coupon_delete', ID],
+    ['maintenance', 'site', { on: true }],
+  ]);
 });

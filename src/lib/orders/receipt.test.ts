@@ -9,7 +9,7 @@ import fr from '../../../messages/orders/fr.json';
 
 const order: OrderDetail = {
   id: 'cs_test_receipt', number: 'RECEIPT001', createdAt: '2026-11-23T15:00:00.000Z', status: 'confirmed', paymentConfirmed: true,
-  customerName: 'João Álvarez', paymentMethod: 'card', amountCents: 4989, subtotalCents: 4989, shippingCents: 0, taxCents: 0,
+  customerName: 'João Álvarez', paymentMethod: 'card', amountCents: 4989, subtotalCents: 4989, shippingCents: 0, taxCents: 0, refundedCents: 0,
   items: [{ name: 'Personalized LED Photo Frame · Mocha Brown', quantity: 1, amountCents: 4989, image: null, productId: null }],
   preview: '', quantity: 1, image: null, estimatedDelivery: null, recipient: null, trackingNumber: '', trackingUrl: null, revision: 0, timeline: {},
 };
@@ -54,4 +54,12 @@ test('long receipts paginate without losing items, and keep historic taxes and t
 
 test('an unpaid order cannot be rendered as a paid receipt', async () => {
   await expect(createReceiptPdf({ ...order, paymentConfirmed: false }, 'en', en.receipt)).rejects.toThrow('Payment not confirmed');
+});
+
+test('a refunded order shows the refunded amount on the receipt, an unrefunded one does not', async () => {
+  const refunded = (await read(await createReceiptPdf({ ...order, refundedCents: 1500 }, 'en', en.receipt))).join(' ');
+  expect(refunded).toContain(en.receipt.refunded);
+  expect(refunded).toContain('15.00');
+  const plain = (await read(await createReceiptPdf(order, 'en', en.receipt))).join(' ');
+  expect(plain).not.toContain(en.receipt.refunded);
 });

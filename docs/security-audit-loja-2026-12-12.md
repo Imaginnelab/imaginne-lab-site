@@ -3,6 +3,10 @@
 Branch `fix/order-now-produtos` (PR #17). Complementa `docs/security-audit-2026-12-12.md`, cujos
 achados internos SEC-101 a SEC-104 usam outra numeração e aparecem aqui como R-101 a R-104.
 
+> **Atualização de 13/12/2026:** a seção "Revalidação de 13/12" no fim deste documento substitui
+> os itens "Pendente" da matriz e as seções "Riscos residuais" e "Resumo final". Ali cada item NI
+> e C tem o teste automático que o mantém.
+
 Esta auditoria não prova ausência de falhas. Ela registra o que foi lido, testado e corrigido, e
 o que depende de acesso ou decisão que não houve.
 
@@ -318,3 +322,123 @@ aberto e continua funcionando.
 - SEC-135: SPF e DMARC no DNS;
 - SEC-139: falta registrar o admin que muda o status;
 - SEC-140: sem alertas configurados.
+
+## Revalidação de 13/12 (branch `feat/seguranca-pendencias`)
+
+Pedido do dono: corrigir os 9 confirmados pendentes, executar as ações que dependiam de acesso e
+dar a cada item NI um teste automático. Nenhum item fica só com "revisão". Isso não prova ausência
+de falhas: prova que cada controle listado tem um teste que quebra se o controle sumir.
+
+### Onde estão os testes
+
+| Suíte | O que cobre | Como rodar |
+|---|---|---|
+| `src/security/invariants.test.ts` (Vitest, roda no CI) | Invariantes do repositório inteiro: HTML injetado, eval, postMessage, Web Storage, segredos no cliente, `server-only`, Server Actions só com `unknown`/`FormData` e schema, redirects, `fetch` só para hosts fixos, console, headers, CSP, `.env`, chaves vazadas, lockfile, workflows, SQL dinâmico e `search_path` | `npm test` |
+| `src/security/behaviour.test.ts` (Vitest) | Prototype pollution, overflow de valores, Unicode em e-mail, CR/LF, ReDoS | `npm test` |
+| `src/lib/**` (Vitest) | Testes por módulo: auth, MFA, HIBP, checkout, fulfillment, estoque, reembolso, pedidos, admin, contato, auditoria e eventos | `npm test` |
+| `tests-store/*.spec.ts` (Playwright, backend sintético) | Fluxos no navegador e superfície HTTP: MFA, página de Segurança, reserva e webhook assinado, CORS, `.env`/`.git`, traversal, redirect aberto, XSS refletido, cache, CR/LF | `npx playwright test -c playwright.store.config.ts` |
+| `tests-e2e/security-surface.spec.ts` (build de produção com Supabase real) | Cookie de sessão forjado (alg none, assinatura falsa), páginas de erro sem detalhes internos, bundles sem source map nem segredo | `npx playwright test --project=chromium` |
+| `tests-e2e/auth.setup.ts` | Login real do admin temporário com cadastro e verificação TOTP (RFC 6238; gerador testado com os vetores do RFC) | `npx playwright test` com `.env.e2e.local` |
+| `tests-store/check-store-integrity-migration.mjs` (PGlite) | `is_admin()` com `aal2`, eventos, auditoria só de inserção, reservas, fulfillment, oversell, reembolsos e lease de pedido, com mutações que precisam falhar | `node tests-store/check-store-integrity-migration.mjs <prefixo pglite>` |
+| `tests-store/check-store-integrity-concurrency.mjs` (PostgreSQL real, embedded) | 20 reservas paralelas da última unidade, 20 vendas contra estoque 5, 10 entregas do mesmo evento e 10 leases simultâneos | `node tests-store/check-store-integrity-concurrency.mjs <prefixo embedded-postgres>` |
+| `tests-store/check-production-catalog.sql` | Invariantes do banco em produção: RLS em toda tabela, grants por coluna, funções internas, `search_path`, buckets e políticas de storage, `is_admin()` com `aal2`. Só leitura: cada linha devolvida é uma violação | Editor SQL do Supabase ou API de query com `read_only` |
+| `scripts/security/probe-production.mjs` | Sondas só de leitura no site ao vivo: HTTPS/HSTS, headers, CSP, `.env`/`.git`, legado, CORS, recibo, webhook sem assinatura, redirects, bundles, SPF/DMARC | `node scripts/security/probe-production.mjs` |
+
+### Os 9 confirmados que estavam pendentes
+
+| Item | Correção | Evidência |
+|---|---|---|
+| SEC-002 Credential stuffing | O cadastro recusa senhas vazadas pela API de faixa do Have I Been Pwned. Só os 5 primeiros caracteres do SHA-1 saem do servidor, com padding; se a API cair, o cadastro segue (falha aberta). A opção do Auth exige o plano Pro (a API respondeu 402). Mínimo de 8 caracteres no Auth aplicado e testado ao vivo (422 `weak_password` com 7) | `pwned.test.ts`, `signup.test.ts`. Mutações: sem a checagem, ou contando o padding, os testes falham |
+| SEC-008 e SEC-134 MFA de admin | TOTP obrigatório. `getAdmin()` exige `aal2`; páginas admin mandam o admin em `aal1` para `/admin-verify` (cadastro por QR na primeira vez); no banco `is_admin()` exige `aal2`, o que fecha todas as políticas, storage e RPCs admin. Verificação limitada a 10 tentativas em 10 min por conta. Na manutenção, o admin sem o 2º fator vê a cortina com o aviso | `mfa.test.ts`, `admin-mfa.spec.ts` (3), `admin-security.spec.ts`, PGlite (matriz de aal e mutação), e2e com TOTP real |
+| SEC-016 Condição de corrida | Trava em memória trocada por lease no banco (`take_order_lock`, 30 s, só admin) | `orders/actions.test.ts`, PGlite, concorrência (1 de 10 leases) |
+| SEC-024 e SEC-110 Estoque | A sessão de checkout reserva o estoque no banco antes de ir ao Stripe (`reserve_stock`, com `for update`). Sem reserva, a sessão é expirada na hora e o comprador vê "estoque". A reserva acaba com a sessão; o fulfillment baixa o estoque e marca oversell | `inventory.test.ts`, `checkout/actions.test.ts`, `checkout.spec.ts` (reserva e esgotado), PGlite, concorrência (1 de 20 reservas, estoque nunca negativo) |
+| SEC-135 SPF e DMARC | **Ainda pendente.** O DNS é da Porkbun e a chave de API não foi fornecida (pedido expirou). Registros prontos: `TXT @ "v=spf1 -all"` e `TXT _dmarc "v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s"`. O domínio não envia e-mail (Auth sem SMTP próprio) | `probe-production.mjs` checa e hoje falha nesses 2 itens |
+| SEC-139 Auditoria | Tabela `admin_audit` só de inserção, gravada por `log_admin_action` com o ator vindo da sessão; as 13 ações admin gravam. O status do pedido grava também `order_by_<status>` no Stripe. Página `/admin/security` lista as últimas 50 | `records.test.ts`, `admin/actions.test.ts`, `orders/actions.test.ts`, `admin-log.test.ts`, `admin-security.spec.ts`, PGlite (sem update/delete) |
+| SEC-140 Alertas | Tabela `security_events`: login bloqueado, webhook recusado, pagamento divergente, oversell, reembolso, checkout sem estoque e autenticador novo. Contador de 24 h no painel e lista em `/admin/security`. Alertas do Stripe e do Vercel continuam nos painéis | Mesmos testes do SEC-139, `webhook.test.ts`, `fulfillment.test.ts` |
+
+Também corrigidos nesta rodada: o fulfillment no webhook (SEC-012, SEC-021) agora relê a sessão no
+Stripe, concilia valor, moeda, ambiente e itens e grava uma vez por sessão (`fulfill_checkout`); os
+reembolsos parciais (SEC-017) são registrados de forma monotônica e aparecem no pedido e no recibo.
+Um bug real apareceu nos testes de navegador e foi corrigido: as chamadas de estoque perdiam o
+`this` do cliente Supabase e todo checkout falhava. O teste unitário agora usa um cliente que
+depende do `this`, e a mutação volta a falhar.
+
+### Itens NI e o teste que mantém cada um
+
+| Itens | Teste |
+|---|---|
+| SEC-003 enumeração | `auth/actions.test.ts`, `rules.test.ts` |
+| SEC-006 fixation, SEC-007 JWT, SEC-044 BFLA | `tests-e2e/security-surface.spec.ts` (cookie forjado contra o Auth real), `admin-mfa.spec.ts`, `admin/actions.test.ts` |
+| SEC-009 replay de refresh | Config lida pela API de gestão: `refresh_token_rotation_enabled=true` (sem teste automático possível no app; é do Auth) |
+| SEC-011, 013, 019, 120 preço, quantidade, moeda, overflow | `checkout/actions.test.ts`, `behaviour.test.ts` |
+| SEC-012, 021 pagamento e replay de webhook | `fulfillment.test.ts`, `webhook.test.ts`, `checkout.spec.ts` (webhook assinado entregue 2 vezes; assinatura adulterada dá 400), concorrência (1 de 10) |
+| SEC-018 frete | `shipping/actions.test.ts`, `checkout.spec.ts` |
+| SEC-020 webhook forjado | `webhook.test.ts`, `checkout.spec.ts`, `probe-production.mjs` |
+| SEC-022 carrinho | `cart.test.ts`, `state.test.ts`, `behaviour.test.ts` |
+| SEC-027, 114 SQL | `filters`/`search.test.ts`, `invariants.test.ts` (sem SQL dinâmico em funções, `format` só com `%I`/`%L`) |
+| SEC-029, 030, 031, 080 XSS e DOM | `invariants.test.ts`, `security-surface.spec.ts` (payload em `?q=`), `admin-security.spec.ts` (texto salvo aparece como texto) |
+| SEC-032 CSRF | `feedback.spec.ts` "CSRF" |
+| SEC-033 SSRF | `invariants.test.ts` (`fetch` só nos módulos com host fixo), `admin/storage.test.ts`, `pwned.test.ts` |
+| SEC-036 traversal | `security-surface.spec.ts`, `admin/schemas.test.ts` |
+| SEC-037, 116 desserialização e padding oracle | `cursor.test.ts` |
+| SEC-041 prototype pollution | `behaviour.test.ts`, `invariants.test.ts` |
+| SEC-042, 128 IDOR e notas | `receipt.test.ts`, `queries.test.ts`, `security-surface.spec.ts` (e2e), `probe-production.mjs` |
+| SEC-043, 045, 046, 047, 048, 054, 056, 058, 089, 093, 099, 123, 126 dados e banco | `check-production-catalog.sql` (rodado em produção: só a violação SEC-008 antes da migração; ver abaixo), testes PGlite |
+| SEC-050 shadow API | `public/assets/js/auth.js` (legado sem uso) removido; `security-surface.spec.ts` e `probe-production.mjs` exigem 404 |
+| SEC-057, 086, 117, 118 dependências e cadeia | `invariants.test.ts` (lockfile só do registry com `sha512`, sem registry alternativo), `npm audit` |
+| SEC-059, 060 `.env` e `.git` | `invariants.test.ts`, `security-surface.spec.ts`, `probe-production.mjs` |
+| SEC-062 preview | API do Vercel: `ssoProtection = all_except_custom_domains` (previews exigem login do Vercel) |
+| SEC-063, 125 debug e erros | `tests-e2e/security-surface.spec.ts` (páginas de erro sem stack), `invariants.test.ts` (sem console) |
+| SEC-064 CORS | `security-surface.spec.ts`, `probe-production.mjs` |
+| SEC-065, 066 HTTPS e TLS | `probe-production.mjs` (308 para HTTPS, HSTS ≥ 1 ano) |
+| SEC-069 subdomain takeover | `probe-production.mjs` lê o DNS; só `www` (Vercel) e o apex existem |
+| SEC-072 segmentação | `admin-mfa.spec.ts`, `admin-security.spec.ts`, PGlite (RLS por papel e `aal`) |
+| SEC-074, 131 segredos | `invariants.test.ts` (variáveis públicas só do Supabase, chaves no repositório), `tests-e2e/security-surface.spec.ts` (bundles) |
+| SEC-075, 121 validação | `invariants.test.ts` (toda Server Action recebe `unknown`/`FormData` e passa por schema) |
+| SEC-078, 081, 087, 088 headers e terceiros | `invariants.test.ts`, `security-surface.spec.ts`, `probe-production.mjs`, `csp.test.ts` |
+| SEC-079 open redirect | `invariants.test.ts`, `security-surface.spec.ts`, `probe-production.mjs` |
+| SEC-082 source maps | `invariants.test.ts`, `tests-e2e/security-surface.spec.ts`, `probe-production.mjs` |
+| SEC-084 Web Storage | `invariants.test.ts` (lista fechada de chaves) |
+| SEC-090, 091, 092, 094, 096, 097 upload | `admin/schemas.test.ts`, `admin/storage.test.ts`, `format.test.ts`, catálogo SQL (tipos e tamanho dos buckets) |
+| SEC-101, 106 CRLF | `behaviour.test.ts`, `security-surface.spec.ts` |
+| SEC-102, 103, 113 cache | `security-surface.spec.ts`, `probe-production.mjs` |
+| SEC-104 Host header | `security-surface.spec.ts` (X-Forwarded-Host forjado não aparece), `uri_allow_list` do Auth com o domínio real |
+| SEC-107 parameter pollution | `security-surface.spec.ts`, `invariants.test.ts` (sem `getAll`) |
+| SEC-109 ReDoS | `behaviour.test.ts` (entradas de 100 mil caracteres em menos de 1 s) |
+| SEC-111 timing | `invariants.test.ts` (segredos nunca comparados com `===` no código) |
+| SEC-112 Unicode | `behaviour.test.ts` |
+| SEC-119 pipeline | `invariants.test.ts` (`permissions` só leitura, Actions por SHA, sem `pull_request_target`, segredos só no deploy da `main`); ruleset do GitHub lido pela API: sem deleção, sem force push, PR e check "Checks" obrigatórios |
+| SEC-122 hash de senha | Auth com mínimo 8 (testado ao vivo), `pwned.test.ts` |
+| SEC-124 logs | `invariants.test.ts` (sem console no app); eventos guardam só ids e valores |
+| SEC-127, 129 cartão e links | O cartão só é digitado no Stripe; `invariants.test.ts` (CSP sem script externo) |
+
+### Itens NV verificados pela API nesta rodada
+
+- **Vercel (SEC-062, 067, 073):**
+  - a equipe tem 1 membro, dono, com 2FA;
+  - previews estão protegidos por login;
+  - existe 1 token de bypass de proteção, que deve ser revisado;
+  - não há configuração de firewall própria (API devolve 404);
+  - a mitigação automática do Vercel desafiou as sondas em rajada (403 com `X-Vercel-Mitigated: challenge`), então a borda já reage a rajadas.
+- **GitHub (SEC-119):**
+  - o ruleset "main: só via PR com checks" está ativo;
+  - alertas do Dependabot e secret scanning **não puderam ser ligados**: a conta usada não é admin da organização (404).
+- **Supabase (SEC-061, 130):**
+  - a API lista **0 backups** e PITR desligado; no plano atual não há backup diário restaurável;
+  - **risco aberto:** decidir entre o plano Pro ou um `pg_dump` agendado com segredo próprio.
+- **Stripe (SEC-026, 141):**
+  - a conta conectada ao executor (`acct_1UZav…`, "Área restrita de Imaginne Lab") não tem webhooks nem sessões, então não é a conta de teste usada pelo site;
+  - a chave restrita do site não lê webhooks (403);
+  - **confirmar no painel:** o endpoint `https://www.imaginnelab.com/api/stripe/webhook/` assinando `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired` e `charge.refunded`;
+  - sem `charge.refunded` o reembolso não é registrado;
+  - sem `expired` a reserva acaba pelo horário mesmo assim.
+
+### Ainda manual
+
+1. **DNS (SEC-135, SEC-068).** Criar os 2 TXT acima na Porkbun, ou fornecer uma chave de API com
+   acesso liberado ao domínio, e confirmar o 2FA da conta.
+2. **Stripe.** Conferir os eventos do webhook (lista acima) e o Radar.
+3. **Backups do Supabase.** Precisa de decisão de plano.
+4. **GitHub.** Um admin da organização liga Dependabot alerts, secret scanning e push protection.
+5. **Os 2 admins reais.** No próximo acesso ao painel, cada um cadastra o autenticador. Sem ele,
+   o painel não abre.

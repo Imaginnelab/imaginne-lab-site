@@ -5,6 +5,7 @@ import { z } from '@/lib/zod';
 import { getAdmin } from '@/lib/dal';
 import { createClient } from '@/lib/supabase/server';
 import type { AdminResult } from '@/lib/admin/schemas';
+import { logAdminAction } from '@/lib/security/audit';
 
 // Changes to the admin inbox. Anyone can call a Server Action, so each one checks the caller
 // and the input; RLS remains the real authorization.
@@ -19,6 +20,7 @@ export async function setContactMessageHandled(id: unknown, handled: unknown): P
   const { data, error } = await supabase.from('contact_messages').update({ handled: parsedHandled.data }).eq('id', parsedId.data).select('id');
   if (error) return { ok: false, code: error.code === '42501' ? 'unauthorized' : 'failed' };
   if (!data?.length) return { ok: false, code: 'not_found' };
+  await logAdminAction('message_handled', parsedId.data, { handled: parsedHandled.data });
   refresh();
   return { ok: true };
 }
@@ -31,6 +33,7 @@ export async function deleteContactMessage(id: unknown): Promise<AdminResult> {
   const { data, error } = await supabase.from('contact_messages').delete().eq('id', parsedId.data).select('id');
   if (error) return { ok: false, code: error.code === '42501' ? 'unauthorized' : 'failed' };
   if (!data?.length) return { ok: false, code: 'not_found' };
+  await logAdminAction('message_delete', parsedId.data);
   refresh();
   return { ok: true };
 }

@@ -16,6 +16,25 @@ export type Database = {
   }
   public: {
     Tables: {
+      security_events: {
+        Row: { id: number; at: string; kind: string; details: Json }
+        Insert: { id?: never }
+        Update: { id?: never }
+        Relationships: []
+      }
+      admin_audit: {
+        Row: { id: number; at: string; actor: string; action: string; target: string; details: Json }
+        Insert: { id?: never }
+        Update: { id?: never }
+        Relationships: []
+      }
+      fulfilled_orders: {
+        Row: { session_id: string; user_id: string | null; amount_total: number; currency: string; items: Json; oversold: boolean;
+          refunded_cents: number; fulfilled_at: string; refunded_at: string | null }
+        Insert: { id?: never }
+        Update: { id?: never }
+        Relationships: []
+      }
       contact_messages: {
         Row: {
           created_at: string
@@ -334,6 +353,15 @@ export type Database = {
         Returns: string
       }
       take_action_slot: { Args: { p_action: string }; Returns: boolean }
+      note_security_event: { Args: { p_kind: string; p_details?: Json; p_token?: string }; Returns: undefined }
+      log_admin_action: { Args: { p_action: string; p_target?: string; p_details?: Json }; Returns: undefined }
+      reserve_stock: { Args: { p_session: string; p_items: Json; p_expires_at: string; p_token?: string }; Returns: boolean }
+      extend_reservation: { Args: { p_session: string; p_expires_at: string; p_token?: string }; Returns: undefined }
+      release_reservation: { Args: { p_session: string; p_token?: string }; Returns: undefined }
+      fulfill_checkout: { Args: { p_session: string; p_user: string | null; p_amount: number; p_currency: string; p_items: Json; p_token?: string }; Returns: string }
+      record_refund: { Args: { p_session: string; p_refunded_cents: number; p_token?: string }; Returns: string }
+      take_order_lock: { Args: { p_order: string }; Returns: string | null }
+      release_order_lock: { Args: { p_order: string; p_holder: string }; Returns: undefined }
       login_allowed: { Args: { p_pair: string; p_ip: string; p_token?: string }; Returns: boolean }
       note_login_failure: { Args: { p_pair: string; p_ip: string; p_token?: string }; Returns: undefined }
       clear_login_failures: { Args: { p_pair: string; p_token?: string }; Returns: undefined }

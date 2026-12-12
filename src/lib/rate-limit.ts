@@ -1,7 +1,7 @@
 import 'server-only';
 import { createClient } from '@/lib/supabase/server';
 
-export type LimitedAction = 'checkout' | 'shipping_quote';
+export type LimitedAction = 'checkout' | 'shipping_quote' | 'mfa_verify';
 
 // Asks the database whether the signed-in account may run one more provider call. The account
 // and the limits are decided there (see take_action_slot); any failure counts as "no".

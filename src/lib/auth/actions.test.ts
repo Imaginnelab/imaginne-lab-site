@@ -4,8 +4,9 @@ import { beforeEach, expect, test, vi } from 'vitest';
 const state = vi.hoisted(() => ({
   rpc: [] as { name: string; args: Record<string, unknown> }[],
   allowed: true as boolean, rpcError: null as unknown, rpcThrows: false,
-  signIn: vi.fn(), ip: '203.0.113.7',
+  signIn: vi.fn(), ip: '203.0.113.7', events: [] as unknown[][],
 }));
+vi.mock('@/lib/security/events', () => ({ noteSecurityEvent: async (...args: unknown[]) => { state.events.push(args); } }));
 vi.mock('server-only', () => ({}));
 vi.mock('next/cache', () => ({ refresh: () => {} }));
 vi.mock('next/headers', () => ({ headers: async () => ({ get: (name: string) => (name === 'x-real-ip' ? state.ip : null) }) }));
@@ -25,7 +26,7 @@ const form = (email: string, password: string) => { const data = new FormData();
 const names = () => state.rpc.map((call) => call.name);
 
 beforeEach(() => {
-  Object.assign(state, { rpc: [], allowed: true, rpcError: null, rpcThrows: false, ip: '203.0.113.7' });
+  Object.assign(state, { rpc: [], allowed: true, rpcError: null, rpcThrows: false, ip: '203.0.113.7', events: [] });
   state.signIn.mockReset().mockResolvedValue({ error: null });
 });
 
@@ -43,6 +44,7 @@ test('a wrong password is counted, with the same answer as an unknown e-mail', a
   state.signIn.mockResolvedValue({ error: { code: 'invalid_credentials' } });
   expect(await signIn(form('cliente@example.com', 'wrong'))).toMatchObject({ ok: false, message: 'credentials' });
   expect(names()).toEqual(['login_allowed', 'note_login_failure']);
+  expect(state.events).toEqual([]);
 });
 
 test('over the limit the password is never tried', async () => {
@@ -50,6 +52,8 @@ test('over the limit the password is never tried', async () => {
   expect(await signIn(form('cliente@example.com', 'any'))).toMatchObject({ ok: false, message: 'rate' });
   expect(state.signIn).not.toHaveBeenCalled();
   expect(names()).toEqual(['login_allowed']);
+  // The block is reported to administrators, without the e-mail or the address.
+  expect(state.events).toEqual([['login_throttled']]);
 });
 
 test('the same e-mail from another address has its own counter (no lockout by strangers)', async () => {

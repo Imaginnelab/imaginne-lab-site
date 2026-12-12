@@ -292,5 +292,62 @@
     "newest": "Most recent messages",
     "count": "{n} new",
     "countOne": "1 new"
+  },
+  "mfa": {
+    "title": "Confirm it is you",
+    "intro": "Administrator access needs a second step: a 6-digit code from an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password, Authy…).",
+    "enrollTitle": "Set up your authenticator",
+    "enrollHelp": "Scan the QR code with your authenticator app, or type the key below. Then enter the 6-digit code it shows.",
+    "qrAlt": "QR code to add Imaginne Lab to your authenticator app",
+    "secret": "Setup key",
+    "verifyHelp": "Open your authenticator app and enter the current 6-digit code for Imaginne Lab.",
+    "code": "6-digit code",
+    "submit": "Confirm",
+    "checking": "Checking…",
+    "invalid": "That code did not work. Check the time on your phone and try again.",
+    "rate": "Too many attempts. Wait 10 minutes and try again.",
+    "error": "Unable to continue right now. Please try again.",
+    "start": "Start",
+    "loading": "Preparing…"
+  },
+  "security": {
+    "title": "Security",
+    "intro": "Blocked sign-ins, payment alerts and every change made by an administrator.",
+    "open": "Security",
+    "back": "Back to dashboard",
+    "alerts": "Alerts",
+    "audit": "Administrator activity",
+    "emptyAlerts": "No alerts.",
+    "emptyAudit": "No activity yet.",
+    "loadError": "Unable to load. Please try again.",
+    "recent": "{n} in the last 24 hours",
+    "when": "When",
+    "what": "What",
+    "who": "Who",
+    "details": "Details",
+    "kinds": {
+      "login_throttled": "Sign-in blocked after repeated failures",
+      "webhook_rejected": "Payment event refused",
+      "payment_mismatch": "Payment did not match the order",
+      "oversold": "Sold more than the stock",
+      "refund": "Refund",
+      "reservation_failed": "Checkout refused: not enough stock",
+      "mfa_enrolled": "Authenticator added"
+    },
+    "actions": {
+      "product_create": "Product created",
+      "product_update": "Product edited",
+      "product_active": "Product shown/hidden",
+      "product_delete": "Product deleted",
+      "coupon_create": "Coupon created",
+      "coupon_update": "Coupon edited",
+      "coupon_active": "Coupon turned on/off",
+      "coupon_delete": "Coupon deleted",
+      "maintenance": "Maintenance mode changed",
+      "order_status": "Order status changed",
+      "message_handled": "Message marked",
+      "message_delete": "Message deleted",
+      "mfa_enrolled": "Authenticator added"
+    }
   }
 }

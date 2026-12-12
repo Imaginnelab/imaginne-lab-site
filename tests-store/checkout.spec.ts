@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 
 const id = '10000000-0000-4000-8000-000000000001';
@@ -12,11 +13,10 @@ async function chooseShipping(page: Page) {
   await page.getByRole('radio', { name: /Expedited Parcel/ }).check();
 }
 
-async function signInLocally(context: BrowserContext) {
-  const userId = '20000000-0000-4000-8000-000000000001';
+async function signInLocally(context: BrowserContext, userId = '20000000-0000-4000-8000-000000000001') {
   const exp = Math.floor(Date.now() / 1000) + 3600;
   const jwt = [Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url'),
-    Buffer.from(JSON.stringify({ sub: userId, aud: 'authenticated', role: 'authenticated', exp, iat: exp - 3600 })).toString('base64url'), 'isolated'].join('.');
+    Buffer.from(JSON.stringify({ sub: userId, aud: 'authenticated', role: 'authenticated', aal: 'aal2', exp, iat: exp - 3600 })).toString('base64url'), 'isolated'].join('.');
   const session = { access_token: jwt, refresh_token: 'isolated-refresh', expires_in: 3600, expires_at: exp, token_type: 'bearer',
     user: { id: userId, email: 'admin@isolated.test', aud: 'authenticated', app_metadata: { provider: 'email' }, user_metadata: {} } };
   await context.addCookies([{ name: 'sb-127-auth-token', value: 'base64-' + Buffer.from(JSON.stringify(session)).toString('base64url'), domain: 'localhost', path: '/', httpOnly: true, sameSite: 'Lax' }]);
@@ -194,4 +194,67 @@ test('delayed payment keeps the cart until a verified refresh confirms it', asyn
   await page.locator('.checkout-summary button').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pagamento de teste confirmado');
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('imaginne-cart-v1')!))).toEqual([]);
+});
+
+// Stripe's signature scheme (v1 = HMAC-SHA256 of "timestamp.payload") with the isolated secret.
+function signedEvent(event: Record<string, unknown>) {
+  const payload = JSON.stringify(event), timestamp = Math.floor(Date.now() / 1000);
+  const signature = createHmac('sha256', 'whsec_isolated').update(timestamp + '.' + payload).digest('hex');
+  return { data: payload, headers: { 'content-type': 'application/json', 'stripe-signature': `t=${timestamp},v1=${signature}` } };
+}
+
+test('a paid checkout holds the stock first and the signed webhook fulfils it once, from what Stripe charged', async ({ page, context, request }) => {
+  await signInLocally(context);
+  await page.goto('/pt/products/' + id + '/');
+  await page.getByRole('radio', { name: 'Rosa', exact: true }).check();
+  await page.getByRole('button', { name: 'Adicionar ao carrinho', exact: true }).click();
+  await page.goto('/pt/checkout/');
+  await chooseShipping(page);
+  await page.getByRole('button', { name: 'Continuar para pagamento de teste' }).click();
+  await expect(page).toHaveURL(/localhost:4312\/checkout\/cs_test_/);
+  const sessionId = new URL(page.url()).pathname.split('/').at(-1)!;
+  const rpc = async () => ((await (await request.get('http://127.0.0.1:4312/__rpc')).json()) as { name: string; body: Record<string, unknown> }[])
+    .filter((call) => call.body.p_session === sessionId);
+  const [hold] = await rpc();
+  expect(hold.name).toBe('reserve_stock');
+  expect(hold.body.p_items).toEqual([{ product_id: id, quantity: 1 }]);
+  const expiry = Date.parse(String(hold.body.p_expires_at)) - Date.now();
+  expect(expiry).toBeGreaterThan(29 * 60_000);
+  expect(expiry).toBeLessThan(36 * 60_000);
+
+  await page.getByRole('button', { name: 'Complete test payment' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pagamento de teste confirmado');
+  const event = { id: 'evt_isolated_paid', object: 'event', livemode: false, type: 'checkout.session.completed', data: { object: { id: sessionId, object: 'checkout.session' } } };
+  for (let delivery = 0; delivery < 2; delivery++) {
+    const answer = await request.post('/api/stripe/webhook/', signedEvent(event));
+    expect(answer.status()).toBe(200);
+    expect(await answer.json()).toMatchObject({ received: true, status: 'paid', fulfillment: 'fulfilled' });
+  }
+  const fulfilled = (await rpc()).filter((call) => call.name === 'fulfill_checkout');
+  expect(fulfilled).toHaveLength(2); // the database decides: the fixture always answers 'fulfilled'
+  const session = await (await request.get('http://127.0.0.1:4312/v1/checkout/sessions/' + sessionId)).json();
+  expect(fulfilled[0].body).toMatchObject({ p_user: '20000000-0000-4000-8000-000000000001', p_amount: session.amount_total, p_currency: 'cad',
+    p_items: [{ product_id: id, quantity: 1 }] });
+
+  // A forged signature changes nothing.
+  const forged = signedEvent(event);
+  const tampered = await request.post('/api/stripe/webhook/', { ...forged, headers: { ...forged.headers, 'stripe-signature': forged.headers['stripe-signature'].replace(/v1=./, 'v1=0') } });
+  expect(tampered.status()).toBe(400);
+  expect((await rpc()).filter((call) => call.name === 'fulfill_checkout')).toHaveLength(2);
+});
+
+test('when the last unit is already held, the new checkout is closed and the buyer is told about stock', async ({ page, context, request }) => {
+  await signInLocally(context, '20000000-0000-4000-8000-000000000009');
+  await page.goto('/pt/products/' + id + '/');
+  await page.getByRole('radio', { name: 'Rosa', exact: true }).check();
+  await page.getByRole('button', { name: 'Adicionar ao carrinho', exact: true }).click();
+  await page.goto('/pt/checkout/');
+  await chooseShipping(page);
+  await page.getByRole('button', { name: 'Continuar para pagamento de teste' }).click();
+  await expect(page.locator('.checkout-summary')).toContainText('ultrapassam o estoque');
+  await expect(page).toHaveURL(/\/pt\/checkout\/$/);
+  const sessions = (await (await request.get('http://127.0.0.1:4312/v1/checkout/sessions?limit=100')).json()).data as { status: string; client_reference_id: string }[];
+  const mine = sessions.filter((session) => session.client_reference_id === '20000000-0000-4000-8000-000000000009');
+  expect(mine.length).toBeGreaterThan(0);
+  expect(mine.every((session) => session.status === 'expired')).toBe(true);
 });

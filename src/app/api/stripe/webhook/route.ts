@@ -1,5 +1,6 @@
-import { checkoutSettings, stripeClient, CHECKOUT_SOURCE } from '@/lib/checkout/stripe';
-import { paymentStatus } from '@/lib/checkout/status';
+import { checkoutSettings, stripeClient } from '@/lib/checkout/stripe';
+import { handleStoreEvent } from '@/lib/checkout/fulfillment';
+import { noteSecurityEvent } from '@/lib/security/events';
 import type Stripe from 'stripe';
 
 export const runtime = 'nodejs';
@@ -22,18 +23,14 @@ export async function POST(request: Request): Promise<Response> {
     chunks.push(value);
   }
   let event: Stripe.Event;
-  try { event = stripeClient(settings).webhooks.constructEvent(Buffer.concat(chunks), signature, secret); }
+  const stripe = stripeClient(settings);
+  try { event = stripe.webhooks.constructEvent(Buffer.concat(chunks), signature, secret); }
   catch { return new Response('Invalid event', { status: 400 }); }
-  if (event.livemode) return new Response('Only test events are accepted', { status: 400 });
-  if (!['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.async_payment_failed', 'checkout.session.expired'].includes(event.type)) {
-    return Response.json({ received: true });
+  // Signed, but from the live account: this store only runs in test mode for now.
+  if (event.livemode) {
+    await noteSecurityEvent('webhook_rejected', { type: event.type.slice(0, 60), reason: 'livemode' });
+    return new Response('Only test events are accepted', { status: 400 });
   }
-  const session = event.data.object as Stripe.Checkout.Session;
-  if (session.livemode || !session.id.startsWith('cs_test_') || session.mode !== 'payment' || session.metadata?.source !== CHECKOUT_SOURCE) {
-    return Response.json({ received: true });
-  }
-  const status = event.type === 'checkout.session.async_payment_failed' ? 'failed' : paymentStatus(session);
-  // Test checkout has no shipping/inventory side effects. Replayed events are harmless.
-  // Before launch, replace this acknowledgment with durable, idempotent order processing.
-  return Response.json({ received: true, testOnly: true, status });
+  const answer = await handleStoreEvent(stripe, event);
+  return Response.json(answer.body, { status: answer.status });
 }

@@ -9,6 +9,7 @@ import { prepareCheckoutCart } from './cart';
 import { checkoutSettings, stripeClient, validCheckoutUrl, CHECKOUT_SOURCE, INTEGRATION_IDENTIFIER } from './stripe';
 import { quoteCartShipping } from '@/lib/shipping/service';
 import { takeActionSlot } from '@/lib/rate-limit';
+import { checkoutExpiry, reserveStock, stockItems } from './inventory';
 
 export async function createCheckout(input: unknown): Promise<CheckoutResult> {
   const parsed = checkoutSchema.safeParse(input);
@@ -67,8 +68,11 @@ export async function createCheckout(input: unknown): Promise<CheckoutResult> {
         if (!missingPermission) throw error;
       }
     }
+    const expiresAt = checkoutExpiry();
     const params = {
       mode: 'payment' as const,
+      // The stock held for this checkout is released when the session expires (SEC-024).
+      expires_at: Math.floor(expiresAt.getTime() / 1000),
       locale: { en: 'en' as const, pt: 'pt-BR' as const, fr: 'fr-CA' as const }[locale],
       client_reference_id: user.id,
       ...(billingCustomerId ? { customer: billingCustomerId, customer_update: { address: 'auto' as const, name: 'auto' as const } }
@@ -112,6 +116,13 @@ export async function createCheckout(input: unknown): Promise<CheckoutResult> {
     const digest = createHash('sha256').update(JSON.stringify({ user: user.id, requestId, params })).digest('hex');
     const session = await stripe.checkout.sessions.create(params, { idempotencyKey: 'checkout-test-' + digest });
     if (session.livemode || !sessionIdSchema.safeParse(session.id).success || !validCheckoutUrl(session.url)) return { ok: false, error: 'unavailable' };
+    // Holds the quantities until the session expires; two buyers cannot both get the last unit.
+    // Without a hold the session is closed at once, so it can never be paid.
+    const hold = await reserveStock(session.id, stockItems(cart.lines), expiresAt);
+    if (!hold.ok || !hold.value) {
+      await stripe.checkout.sessions.expire(session.id).catch(() => undefined);
+      return { ok: false, error: hold.ok ? 'stock' : 'unavailable' };
+    }
     return { ok: true, url: session.url, sessionId: session.id };
   } catch { return { ok: false, error: 'unavailable' }; }
 }

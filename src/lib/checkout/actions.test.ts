@@ -7,6 +7,13 @@ const state = vi.hoisted(() => ({
   quote: vi.fn(),
   customers: vi.fn(),
   allowed: true, slots: vi.fn(),
+  hold: { ok: true, value: true } as { ok: boolean; value?: boolean }, holds: vi.fn(), expires: vi.fn(),
+}));
+const EXPIRY = new Date('2026-12-13T12:35:00Z');
+vi.mock('./inventory', async (original) => ({
+  ...(await original<typeof import('./inventory')>()),
+  checkoutExpiry: () => EXPIRY,
+  reserveStock: async (...args: unknown[]) => { state.holds(...args); return state.hold; },
 }));
 vi.mock('@/lib/rate-limit', () => ({ takeActionSlot: async (action: string) => { state.slots(action); return state.allowed; } }));
 vi.mock('@/lib/dal', () => ({ getCurrentUser: async () => state.user }));
@@ -19,19 +26,20 @@ vi.mock('./stripe', () => ({
   CHECKOUT_SOURCE: 'imaginne-lab-test', INTEGRATION_IDENTIFIER: 'imaginne_checkout_ktxqnrva',
   checkoutSettings: () => state.configured ? { origin: 'http://localhost:3000', shippingCents: 0, taxEnabled: state.taxEnabled } : null,
   validCheckoutUrl: (url: string) => url === 'https://checkout.stripe.com/test',
-  stripeClient: () => ({ customers: { create: state.customers }, checkout: { sessions: { create: state.creates } }, tax: { settings: { retrieve: state.settings }, registrations: { list: state.registrations } } }),
+  stripeClient: () => ({ customers: { create: state.customers }, checkout: { sessions: { create: state.creates, expire: state.expires } }, tax: { settings: { retrieve: state.settings }, registrations: { list: state.registrations } } }),
 }));
 import { createCheckout } from './actions';
 const input = { locale: 'pt', lines: [{ id: '10000000-0000-4000-8000-000000000001', quantity: 2 }], subtotalCents: 9980, requestId: '40000000-0000-4000-8000-000000000001' };
 
 beforeEach(() => {
   vi.stubEnv('CANADA_POST_ENABLED', 'false');
-  Object.assign(state, { user: { id: 'user', email: 'user@isolated.test' }, configured: true, taxEnabled: false, price: 4990, allowed: true });
+  Object.assign(state, { user: { id: 'user', email: 'user@isolated.test' }, configured: true, taxEnabled: false, price: 4990, allowed: true, hold: { ok: true, value: true } });
   vi.clearAllMocks();
   state.creates.mockResolvedValue({ id: 'cs_test_checkout', livemode: false, url: 'https://checkout.stripe.com/test' });
   state.customers.mockResolvedValue({ id: 'cus_isolated', livemode: false });
   state.settings.mockResolvedValue({ status: 'active' });
   state.registrations.mockResolvedValue({ data: [{ country: 'CA', status: 'active' }] });
+  state.expires.mockResolvedValue({ status: 'expired' });
 });
 
 const shipping = { address: { name: 'Test Recipient', line1: '123 Test Street', line2: '', city: 'Vancouver', province: 'BC', postalCode: 'V6B 1A1' }, serviceCode: 'DOM.EP', amountCents: 1295 };
@@ -187,4 +195,28 @@ test('an account over its checkout limit creates nothing at Stripe', async () =>
   expect(state.reads).not.toHaveBeenCalled();
   expect(state.customers).not.toHaveBeenCalled();
   expect(state.creates).not.toHaveBeenCalled();
+});
+
+test('the checkout holds its stock until the Stripe session expires', async () => {
+  const result = await createCheckout(input);
+  expect(result).toEqual({ ok: true, url: 'https://checkout.stripe.com/test', sessionId: 'cs_test_checkout' });
+  expect(state.creates.mock.calls[0][0].expires_at).toBe(EXPIRY.getTime() / 1000);
+  // Held with the session's own expiry.
+  expect(state.holds).toHaveBeenCalledWith('cs_test_checkout', [{ product_id: input.lines[0].id, quantity: 2 }], EXPIRY);
+  expect(state.expires).not.toHaveBeenCalled();
+});
+
+test('without stock to hold, the new session is closed at once and can never be paid', async () => {
+  state.hold = { ok: true, value: false };
+  expect(await createCheckout(input)).toEqual({ ok: false, error: 'stock' });
+  expect(state.expires).toHaveBeenCalledWith('cs_test_checkout');
+  state.hold = { ok: false };
+  expect(await createCheckout(input)).toEqual({ ok: false, error: 'unavailable' });
+  expect(state.expires).toHaveBeenCalledTimes(2);
+});
+
+test('a failure to close the session still refuses the checkout', async () => {
+  state.hold = { ok: true, value: false };
+  state.expires.mockRejectedValueOnce(new Error('network'));
+  expect(await createCheckout(input)).toEqual({ ok: false, error: 'stock' });
 });

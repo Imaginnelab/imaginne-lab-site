@@ -24,6 +24,10 @@ const product = {
 const quote = { ...product, id: '10000000-0000-4000-8000-000000000002', price_cad_cents: null, model_path: null, model_bytes: null,
   name_en: 'Custom vase', name_pt: 'Vaso personalizado', name_fr: 'Vase personnalisé', name_es: 'Florero personalizado', extra_image_paths: [], stock_quantity: 0 };
 const writes = [];
+const rpcCalls = [];
+const mfaFactors = [];
+// The database answers this buyer that the last unit is already held by someone else.
+const SOLD_OUT_BUYER = '20000000-0000-4000-8000-000000000009';
 // Contact messages sent through the RPC, as the database would keep them.
 const contactMessages = [];
 const checkoutSessions = new Map();
@@ -86,7 +90,7 @@ createServer(async (request, response) => {
     for (let i = 0; form.has(`line_items[${i}][quantity]`); i++) {
       const quantity = Number(form.get(`line_items[${i}][quantity]`)), unitAmount = Number(form.get(`line_items[${i}][price_data][unit_amount]`));
       subtotal += quantity * unitAmount;
-      items.push({ id: 'li_' + id + i, object: 'item', quantity, description: form.get(`line_items[${i}][price_data][product_data][name]`),
+      items.push({ id: 'li_' + id + i, object: 'item', quantity, currency: 'cad', description: form.get(`line_items[${i}][price_data][product_data][name]`),
         amount_total: quantity * unitAmount, price: { unit_amount: unitAmount, product: { id: 'prod_' + id + i, object: 'product',
           images: [], metadata: { product_id: form.get(`line_items[${i}][price_data][product_data][metadata][product_id]`),
             color_id: form.get(`line_items[${i}][price_data][product_data][metadata][color_id]`),
@@ -101,7 +105,7 @@ createServer(async (request, response) => {
       created: request.headers['x-fixture-created'] ? Number(request.headers['x-fixture-created']) : Math.floor(Date.now() / 1000),
       customer: customer?.id ?? null, customer_details: { email: customer?.email ?? form.get('customer_email'), name: customer?.name ?? null, address: customer?.address ?? null },
       client_reference_id: form.get('client_reference_id'), metadata: Object.fromEntries([...form.entries()].filter(([key]) => /^metadata\[/.test(key)).map(([key, value]) => [key.slice(9, -1), value])),
-      amount_subtotal: subtotal, amount_total: subtotal + shipping + tax, total_details: { amount_tax: tax, amount_shipping: shipping, amount_discount: 0 },
+      amount_subtotal: subtotal, amount_total: subtotal + shipping + tax, shipping_cost: { amount_subtotal: shipping, amount_total: shipping, amount_tax: 0 }, total_details: { amount_tax: tax, amount_shipping: shipping, amount_discount: 0 },
       collected_information: { shipping_details: { name: 'Cliente Teste', address: { line1: '123 Test Street', line2: '', city: 'Vancouver', state: 'BC', postal_code: 'V6B1A1', country: 'CA' } } },
       url: `http://localhost:4312/checkout/${id}`, success_url: form.get('success_url').replace('{CHECKOUT_SESSION_ID}', id), cancel_url: form.get('cancel_url') };
     checkoutSessions.set(id, session); checkoutAttempts.set(idempotency, session);
@@ -140,7 +144,8 @@ createServer(async (request, response) => {
       const limit = Number(url.searchParams.get('limit') ?? 10);
       response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify({ object: 'list', data: items.slice(0, limit), has_more: items.length > limit })); return;
     }
-    if (session && request.method === 'POST') {
+    if (session && request.method === 'POST' && url.pathname.endsWith('/expire')) session.status = 'expired';
+    else if (session && request.method === 'POST') {
       let raw = ''; for await (const chunk of request) raw += chunk;
       for (const [key, value] of new URLSearchParams(raw)) if (/^metadata\[/.test(key)) {
         if (value) session.metadata[key.slice(9, -1)] = value; else delete session.metadata[key.slice(9, -1)];
@@ -162,6 +167,41 @@ createServer(async (request, response) => {
     }
     writes.push({ ...body.p_product, colors: body.p_colors, product_id: body.p_id });
     response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify(body.p_id ?? product.id)); return;
+  }
+  // Synthetic second factor (TOTP). The isolated code is 123456; the session it returns is at aal2.
+  const factorPath = url.pathname.match(/^\/auth\/v1\/factors(?:\/([0-9a-f-]{36})(?:\/(challenge|verify))?)?$/);
+  if (factorPath && ['POST', 'DELETE'].includes(request.method)) {
+    const [, factorId, step] = factorPath;
+    const body = request.method === 'POST' ? await readBody(request) : {};
+    let answer = {}, status = 200;
+    if (!factorId) {
+      const factor = { id: '60000000-0000-4000-8000-' + String(mfaFactors.length + 1).padStart(12, '0'), friendly_name: body.friendly_name,
+        factor_type: 'totp', status: 'unverified', created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+      mfaFactors.push(factor);
+      answer = { id: factor.id, type: 'totp', friendly_name: factor.friendly_name,
+        totp: { qr_code: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>', secret: 'ISOLATEDSECRET23', uri: 'otpauth://totp/isolated' } };
+    } else if (request.method === 'DELETE') {
+      mfaFactors.splice(mfaFactors.findIndex((factor) => factor.id === factorId), 1); answer = { id: factorId };
+    } else if (step === 'challenge') answer = { id: '70000000-0000-4000-8000-000000000001', type: 'totp', expires_at: Math.floor(Date.now() / 1000) + 300 };
+    else if (body.code !== '123456') { status = 422; answer = { code: 'mfa_verification_failed', msg: 'Invalid TOTP code entered' }; }
+    else {
+      mfaFactors.find((factor) => factor.id === factorId).status = 'verified';
+      const exp = Math.floor(Date.now() / 1000) + 3600;
+      const jwt = [Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url'),
+        Buffer.from(JSON.stringify({ sub: currentUserId, aud: 'authenticated', role: 'authenticated', aal: 'aal2', exp, iat: exp - 3600 })).toString('base64url'), 'isolated'].join('.');
+      answer = { access_token: jwt, refresh_token: 'isolated-refresh', expires_in: 3600, token_type: 'bearer', user: { ...user, factors: mfaFactors } };
+    }
+    response.writeHead(status, { 'Content-Type': 'application/json' }); response.end(JSON.stringify(answer)); return;
+  }
+  // Store-integrity RPCs (stock holds, fulfillment, order lease, audit and security events).
+  // The isolated backend records each call so specs can check what the server asked for.
+  const integrity = url.pathname.match(/^\/rest\/v1\/rpc\/(reserve_stock|extend_reservation|release_reservation|fulfill_checkout|record_refund|take_order_lock|release_order_lock|log_admin_action|note_security_event)$/);
+  if (request.method === 'POST' && integrity) {
+    const body = await readBody(request);
+    rpcCalls.push({ name: integrity[1], body });
+    const answers = { reserve_stock: currentUserId !== SOLD_OUT_BUYER, fulfill_checkout: 'fulfilled', record_refund: 'partial',
+      take_order_lock: '50000000-0000-4000-8000-000000000001', log_admin_action: true };
+    response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify(answers[integrity[1]] ?? null)); return;
   }
   if (request.method === 'POST' && url.pathname === '/rest/v1/rpc/take_action_slot') {
     // Per-account provider limits are checked in the database; the isolated backend always allows.
@@ -200,7 +240,19 @@ createServer(async (request, response) => {
   let data;
   if (url.pathname === '/health') data = { ok: true };
   else if (url.pathname === '/__writes') data = writes;
-  else if (url.pathname === '/auth/v1/user') data = { ...user, id: currentUserId, email: currentUserId === user.id ? user.email : 'customer-' + currentUserId.slice(-1) + '@isolated.test' };
+  else if (url.pathname === '/__rpc') data = rpcCalls;
+  else if (['/rest/v1/security_events', '/rest/v1/admin_audit'].includes(url.pathname)) {
+    // Only an administrator session at the second factor may read these (RLS is_admin()).
+    let claims = {};
+    try { claims = JSON.parse(Buffer.from(request.headers.authorization.slice(7).split('.')[1], 'base64url').toString()); } catch { /* anonymous */ }
+    const admin = request.headers.authorization?.endsWith('.isolated') && claims.sub === user.id && claims.aal === 'aal2';
+    data = !admin ? [] : url.pathname.endsWith('security_events')
+      ? [{ id: 2, at: new Date().toISOString(), kind: 'payment_mismatch', details: { session_id: 'cs_test_isolated_mismatch', amount_total: 100 } },
+        { id: 1, at: new Date().toISOString(), kind: 'login_throttled', details: {} }]
+      : [{ id: 1, at: new Date().toISOString(), actor: user.id, action: 'product_update', target: product.id, details: { name: '<b>Vaso</b>' } }];
+    response.setHeader('Content-Range', '0-' + Math.max(0, data.length - 1) + '/' + data.length);
+  }
+  else if (url.pathname === '/auth/v1/user') data = { ...user, factors: currentUserId === user.id ? mfaFactors : [], id: currentUserId, email: currentUserId === user.id ? user.email : 'customer-' + currentUserId.slice(-1) + '@isolated.test' };
   else if (url.pathname === '/rest/v1/users') data = { full_name: currentUserId === user.id ? 'Isolated Admin' : 'Cliente Teste', is_admin: currentUserId === user.id };
   else if (url.pathname === '/rest/v1/coupons') data = [];
   else if (url.pathname === '/__contact') data = contactMessages;

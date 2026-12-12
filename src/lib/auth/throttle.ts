@@ -2,12 +2,13 @@ import 'server-only';
 import { createHash } from 'node:crypto';
 import { headers } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
+import { serverToken } from '@/lib/security/server-token';
 
 // Failed sign-in throttling (see supabase/migrations/20261212_login_limits.sql). Only salted
 // hashes leave this file: the e-mail and the network address are never stored.
 const salt = () => process.env.CONTACT_HASH_SALT || 'imaginne-lab-contact';
 const hash = (...parts: string[]) => createHash('sha256').update([salt(), ...parts].join('\n')).digest('hex');
-const token = () => process.env.CONTACT_SUBMIT_TOKEN ? { p_token: process.env.CONTACT_SUBMIT_TOKEN } : {};
+const token = serverToken;
 
 export type LoginKey = { pair: string; ip: string };
 

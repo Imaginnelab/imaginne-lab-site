@@ -29,6 +29,7 @@
     "generic": "Unable to complete the request. Check your details and try again.",
     "credentials": "Incorrect email or password.",
     "weak": "This password does not meet the security requirements. Use a stronger password.",
+    "pwned": "This password has appeared in data breaches on other sites. Choose a different one.",
     "rate": "Too many attempts. Wait a few minutes and try again.",
     "emailRate": "The temporary email sending limit has been reached. Wait for the service limit to reset before trying to sign up again."
   },
@@ -38,6 +39,7 @@
     "text": "We are getting something new ready in the shop. The site will be back soon — thank you for your patience.",
     "login": "Sign in as administrator",
     "notAdmin": "This account has no access during maintenance.",
+    "verifyAdmin": "Confirm your authenticator code in the dashboard to enter.",
     "banner": "Maintenance mode is on: only administrators can see the site.",
     "bannerLink": "Open dashboard",
     "bannerLabel": "Maintenance notice"
