@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { getAdmin } from '@/lib/dal';
+import { logAdminAction } from '@/lib/security/audit';
 import { imagePaths } from '@/lib/products/format';
 import { productSpecificationsSchema } from '@/lib/products/specifications-schema';
 import { missingProductSpecifications } from '@/lib/products/schema-compatibility';
@@ -117,6 +118,7 @@ export async function createProduct(input: unknown): Promise<AdminResult> {
     await removeUnreferenced(supabase, uploaded.photos, uploaded.models);
     return error ? failure(error, status) : denied;
   }
+  await logAdminAction('product_create', typeof data === 'string' ? data : '', { name: product.name_pt.slice(0, 80) });
   refreshSite();
   return { ok: true };
 }
@@ -153,6 +155,7 @@ export async function updateProduct(id: unknown, input: unknown): Promise<AdminR
     before.photos.filter((path) => !after.photos.includes(path)),
     before.models.filter((path) => !after.models.includes(path)),
   );
+  await logAdminAction('product_update', parsedId.data, { name: product.name_pt.slice(0, 80) });
   refreshSite();
   return { ok: true };
 }
@@ -166,6 +169,7 @@ export async function setProductActive(id: unknown, active: unknown): Promise<Ad
   const { data, error, status } = await supabase.from('products').update({ is_active: parsedActive.data }).eq('id', parsedId.data).select('id');
   if (error) return failure(error, status);
   if (!data?.length) return fail('not_found');
+  await logAdminAction('product_active', parsedId.data, { active: parsedActive.data });
   refreshSite();
   return { ok: true };
 }
@@ -184,6 +188,7 @@ export async function deleteProduct(id: unknown): Promise<AdminResult> {
   // Only after the row is gone, so a refused delete never loses the files.
   const files = filesOf(current.data);
   await removeUnreferenced(supabase, files.photos, files.models);
+  await logAdminAction('product_delete', parsedId.data);
   refreshSite();
   return { ok: true };
 }
@@ -200,6 +205,7 @@ export async function createCoupon(input: unknown): Promise<AdminResult> {
   const { data, error, status } = await supabase.from('coupons').insert(couponColumns(parsed.data)).select('id');
   if (error) return failure(error, status);
   if (!data?.length) return denied;
+  await logAdminAction('coupon_create', String(data[0]?.id ?? ''), { code: parsed.data.code });
   refreshAdmin();
   return { ok: true };
 }
@@ -213,6 +219,7 @@ export async function updateCoupon(id: unknown, input: unknown): Promise<AdminRe
   const { data, error, status } = await supabase.from('coupons').update(couponColumns(parsed.data)).eq('id', parsedId.data).select('id');
   if (error) return failure(error, status);
   if (!data?.length) return fail('not_found');
+  await logAdminAction('coupon_update', parsedId.data, { code: parsed.data.code });
   refreshAdmin();
   return { ok: true };
 }
@@ -226,6 +233,7 @@ export async function setCouponActive(id: unknown, active: unknown): Promise<Adm
   const { data, error, status } = await supabase.from('coupons').update({ is_active: parsedActive.data }).eq('id', parsedId.data).select('id');
   if (error) return failure(error, status);
   if (!data?.length) return fail('not_found');
+  await logAdminAction('coupon_active', parsedId.data, { active: parsedActive.data });
   refreshAdmin();
   return { ok: true };
 }
@@ -238,6 +246,7 @@ export async function deleteCoupon(id: unknown): Promise<AdminResult> {
   const { data, error, status } = await supabase.from('coupons').delete().eq('id', parsedId.data).select('id');
   if (error) return failure(error, status);
   if (!data?.length) return fail('not_found');
+  await logAdminAction('coupon_delete', parsedId.data);
   refreshAdmin();
   return { ok: true };
 }
@@ -253,6 +262,7 @@ export async function setMaintenance(on: unknown): Promise<AdminResult> {
   const { data, error, status } = await supabase.from('site_settings').update({ maintenance_mode: parsed.data }).eq('id', true).select('id');
   if (error) return failure(error, status);
   if (!data?.length) return denied;
+  await logAdminAction('maintenance', 'site', { on: parsed.data });
   refreshSite();
   return { ok: true };
 }

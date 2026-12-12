@@ -68,3 +68,14 @@
 .orders-page .btn:disabled { opacity: .55; cursor: default; }
 @media (max-width: 760px) { .order-card-body { flex-wrap: wrap; } .order-card-body > .btn { width: 100%; } .order-card-head { gap: .75rem 1.5rem; } .order-card-head > p { width: 100%; margin: 0; } .order-detail-grid { grid-template-columns: minmax(0, 1fr); } .order-editor fieldset { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 500px) { .order-card-head, .order-card-body, .order-section, .order-progress { padding: 1rem; } .order-image { width: 64px; height: 64px; } .order-timeline { grid-template-columns: minmax(0, 1fr); gap: 1rem; } .order-timeline li { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: center; text-align: left; padding: 0; } .order-timeline li:not(:last-child)::after { top: 36px; left: 17px; right: auto; width: 2px; height: 100%; } .order-timeline small { grid-column: 2; } }
+
+/* Admin Security page: alerts and the administrators' activity. */
+.security-page section { margin-top: 2rem; }
+.security-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.security-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.security-table th, .security-table td { padding: .6rem .8rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); }
+.security-table th { color: var(--ink-soft); font-weight: 600; background: var(--bg-sunken); }
+.security-table tr:last-child td { border-bottom: 0; }
+.security-details { color: var(--ink-soft); word-break: break-word; min-width: 12rem; }
+.admin-alert-count { display: inline-grid; place-items: center; min-width: 1.4em; height: 1.4em; margin-inline-start: .4rem; padding: 0 .35em;
+  border-radius: var(--radius-pill); background: #b3261e; color: #fff; font-size: .75rem; font-weight: 700; }

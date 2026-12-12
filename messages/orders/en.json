@@ -5,7 +5,7 @@
   "signIn": "Sign in at the top of the page to see your orders.", "configuration": "Order history is not configured in this environment yet.", "unavailable": "We could not load your orders. Please try again.",
   "retry": "Try again", "older": "Older orders", "newest": "Most recent orders", "items": "Items", "quantity": "Quantity", "progress": "Order progress",
   "shippingAddress": "Shipping address", "addressUnavailable": "The shipping address is not available for this order.",
-  "subtotal": "Items subtotal", "shipping": "Shipping", "tax": "Tax", "summary": "Order summary",
+  "subtotal": "Items subtotal", "shipping": "Shipping", "tax": "Tax", "refunded": "Refunded", "summary": "Order summary",
   "estimatedDelivery": "Estimated delivery: {date}", "estimatePending": "The studio will add an estimated delivery date when available.",
   "tracking": "Tracking number", "track": "Track on Canada Post", "trackingPending": "Tracking will appear here once the studio adds it.",
   "manualUpdates": "Production and delivery progress is updated by the studio. Carrier tracking opens on Canada Post.",
@@ -25,6 +25,7 @@
     "subtotal": "Subtotal",
     "shipping": "Shipping",
     "tax": "Sales tax collected",
+    "refunded": "Refunded",
     "total": "Total Paid",
     "thanks": "Thank you for supporting IMAGINNE WORKS!",
     "test": "TEST PAYMENT - No real charge was made."

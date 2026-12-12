@@ -3,13 +3,15 @@ import { notFound, redirect } from 'next/navigation';
 import { getAdminDictionary } from '@/i18n/admin-dictionaries';
 import { getOrderDictionary } from '@/i18n/order-dictionaries';
 import { isLocale, localePath } from '@/i18n/config';
-import { getAdmin } from '@/lib/dal';
+import { requireAdminPage } from '@/lib/admin/guard';
 import { listCoupons, listProducts, maintenanceState, mostViewedProductId } from '@/lib/admin/queries';
 import { AdminTabs } from '@/components/admin/AdminTabs';
 import { ProductsPanel } from '@/components/admin/ProductsPanel';
 import { CouponsPanel } from '@/components/admin/CouponsPanel';
 import { MaintenanceCard } from '@/components/admin/MaintenanceCard';
 import { AdminSessionRefresh } from '@/components/admin/AdminSessionRefresh';
+import { recentSecurityEvents } from '@/lib/security/admin-log';
+import { fill } from '@/lib/admin/client/text';
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ lang?: string | string[] }> };
 
@@ -23,11 +25,11 @@ export default async function AdminPage({ params, searchParams }: Props) {
   // Links of the previous site: /admin/?lang=pt is now /pt/admin/.
   if (typeof lang === 'string' && isLocale(lang) && lang !== locale) redirect(localePath(lang, '/admin'));
   // The layout already refuses visitors; a page must not depend on that alone.
-  const user = await getAdmin();
-  if (!user) redirect(localePath(locale));
-  const [t, products, coupons, maintenance, star, now, ordersCopy] = await Promise.all([
+  const user = await requireAdminPage(locale);
+  const [t, products, coupons, maintenance, star, now, ordersCopy, alerts] = await Promise.all([
     getAdminDictionary(locale), listProducts().catch(() => null), listCoupons().catch(() => null),
     maintenanceState().catch(() => null), mostViewedProductId().catch(() => null), requestTime(), getOrderDictionary(locale),
+    recentSecurityEvents(),
   ]);
   const m = t.interface;
   return (
@@ -42,6 +44,10 @@ export default async function AdminPage({ params, searchParams }: Props) {
             <div className="admin-heading-links">
               <NavigationLink className="btn btn-ghost btn-sm" href={localePath(locale, '/admin/orders')}>{ordersCopy.admin.title}</NavigationLink>
               <NavigationLink className="btn btn-ghost btn-sm" href={localePath(locale, '/admin/messages')}>{t.messages.open}</NavigationLink>
+              <NavigationLink className="btn btn-ghost btn-sm" id="admin-security-link" href={localePath(locale, '/admin/security')}
+                aria-label={alerts ? t.security.open + ' · ' + fill(t.security.recent, { n: alerts }) : undefined}>
+                {t.security.open}{alerts ? <span className="admin-alert-count" aria-hidden="true">{alerts}</span> : null}
+              </NavigationLink>
             </div>
           </div>
           <p id="admin-welcome" className="lede">{m.welcome}</p>

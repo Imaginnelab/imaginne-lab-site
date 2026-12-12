@@ -29,6 +29,7 @@
     "generic": "Não foi possível concluir. Confira os dados e tente novamente.",
     "credentials": "E-mail ou senha incorretos.",
     "weak": "A senha não atende aos requisitos de segurança. Use uma senha mais forte.",
+    "pwned": "Essa senha já apareceu em vazamentos de dados de outros sites. Escolha uma senha diferente.",
     "rate": "Muitas tentativas. Aguarde alguns minutos e tente novamente.",
     "emailRate": "O limite temporário de envio de e-mails foi atingido. Aguarde a liberação do serviço antes de tentar cadastrar novamente."
   },
@@ -38,6 +39,7 @@
     "text": "Estamos preparando novidades na loja. O site volta ao ar em breve — obrigado pela paciência.",
     "login": "Entrar como administrador",
     "notAdmin": "Esta conta não tem acesso durante a manutenção.",
+    "verifyAdmin": "Confirme o código do autenticador no painel para entrar.",
     "banner": "Modo manutenção ligado: só administradores veem o site.",
     "bannerLink": "Abrir painel",
     "bannerLabel": "Aviso de manutenção"

@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({ admin: false, calls: [] as unknown[][], answer: { data: [{ id: 'x' }], error: null } as { data: unknown; error: { code?: string } | null }, revalidated: 0 }));
+const state = vi.hoisted(() => ({ admin: false, calls: [] as unknown[][], answer: { data: [{ id: 'x' }], error: null } as { data: unknown; error: { code?: string } | null }, revalidated: 0, audit: [] as unknown[][] }));
+vi.mock('@/lib/security/audit', () => ({ logAdminAction: async (...args: unknown[]) => { state.audit.push(args); return true; } }));
 vi.mock('next/cache', () => ({ revalidatePath: () => { state.revalidated += 1; } }));
 vi.mock('@/lib/dal', () => ({ getAdmin: async () => state.admin ? { id: 'admin' } : null }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ from: (table: string) => {
@@ -16,7 +17,7 @@ vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ from: (ta
 import { deleteContactMessage, setContactMessageHandled } from './admin-actions';
 
 const ID = '0b1c2d3e-0000-4000-8000-000000000009';
-beforeEach(() => Object.assign(state, { admin: true, calls: [], answer: { data: [{ id: ID }], error: null }, revalidated: 0 }));
+beforeEach(() => Object.assign(state, { admin: true, calls: [], answer: { data: [{ id: ID }], error: null }, revalidated: 0, audit: [] }));
 
 test('visitors and non-administrators cannot change or delete messages', async () => {
   state.admin = false;
@@ -38,6 +39,7 @@ test('an administrator updates only the handled flag of one message, and deletes
   expect(await deleteContactMessage(ID)).toEqual({ ok: true });
   expect(state.calls).toEqual([['delete', 'contact_messages'], ['eq', 'id', ID]]);
   expect(state.revalidated).toBe(2);
+  expect(state.audit).toEqual([['message_handled', ID, { handled: true }], ['message_delete', ID]]);
 });
 
 test('missing rows and RLS refusals become short codes', async () => {
@@ -47,4 +49,5 @@ test('missing rows and RLS refusals become short codes', async () => {
   expect(await deleteContactMessage(ID)).toEqual({ ok: false, code: 'unauthorized' });
   state.answer = { data: null, error: { code: 'XX000' } };
   expect(await deleteContactMessage(ID)).toEqual({ ok: false, code: 'failed' });
+  expect(state.audit).toEqual([]);
 });

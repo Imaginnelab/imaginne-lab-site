@@ -292,5 +292,62 @@
     "newest": "Mensagens mais recentes",
     "count": "{n} novas",
     "countOne": "1 nova"
+  },
+  "mfa": {
+    "title": "Confirme que é você",
+    "intro": "O acesso de administrador tem uma segunda etapa: um código de 6 dígitos de um app autenticador (Google Authenticator, Microsoft Authenticator, 1Password, Authy…).",
+    "enrollTitle": "Configure seu autenticador",
+    "enrollHelp": "Leia o QR code com o app autenticador ou digite a chave abaixo. Depois informe o código de 6 dígitos que ele mostrar.",
+    "qrAlt": "QR code para adicionar a Imaginne Lab ao app autenticador",
+    "secret": "Chave de configuração",
+    "verifyHelp": "Abra o app autenticador e informe o código atual de 6 dígitos da Imaginne Lab.",
+    "code": "Código de 6 dígitos",
+    "submit": "Confirmar",
+    "checking": "Verificando…",
+    "invalid": "Esse código não funcionou. Confira o horário do celular e tente de novo.",
+    "rate": "Muitas tentativas. Aguarde 10 minutos e tente de novo.",
+    "error": "Não foi possível continuar agora. Tente de novo.",
+    "start": "Começar",
+    "loading": "Preparando…"
+  },
+  "security": {
+    "title": "Segurança",
+    "intro": "Logins bloqueados, alertas de pagamento e cada alteração feita por um administrador.",
+    "open": "Segurança",
+    "back": "Voltar ao painel",
+    "alerts": "Alertas",
+    "audit": "Atividade dos administradores",
+    "emptyAlerts": "Nenhum alerta.",
+    "emptyAudit": "Nenhuma atividade ainda.",
+    "loadError": "Não foi possível carregar. Tente de novo.",
+    "recent": "{n} nas últimas 24 horas",
+    "when": "Quando",
+    "what": "O quê",
+    "who": "Quem",
+    "details": "Detalhes",
+    "kinds": {
+      "login_throttled": "Login bloqueado após falhas repetidas",
+      "webhook_rejected": "Evento de pagamento recusado",
+      "payment_mismatch": "Pagamento não confere com o pedido",
+      "oversold": "Vendido mais que o estoque",
+      "refund": "Reembolso",
+      "reservation_failed": "Checkout recusado: estoque insuficiente",
+      "mfa_enrolled": "Autenticador adicionado"
+    },
+    "actions": {
+      "product_create": "Produto criado",
+      "product_update": "Produto editado",
+      "product_active": "Produto exibido/ocultado",
+      "product_delete": "Produto excluído",
+      "coupon_create": "Cupom criado",
+      "coupon_update": "Cupom editado",
+      "coupon_active": "Cupom ligado/desligado",
+      "coupon_delete": "Cupom excluído",
+      "maintenance": "Modo manutenção alterado",
+      "order_status": "Status do pedido alterado",
+      "message_handled": "Mensagem marcada",
+      "message_delete": "Mensagem excluída",
+      "mfa_enrolled": "Autenticador adicionado"
+    }
   }
 }

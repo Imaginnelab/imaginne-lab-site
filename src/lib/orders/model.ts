@@ -21,7 +21,7 @@ export type OrderSummary = {
 export type OrderItem = { name: string; quantity: number; amountCents: number; image: string | null; productId: string | null };
 export type OrderDetail = OrderSummary & {
   paymentConfirmed: boolean; customerName: string; paymentMethod: string | null;
-  items: OrderItem[]; subtotalCents: number; shippingCents: number; taxCents: number;
+  items: OrderItem[]; subtotalCents: number; shippingCents: number; taxCents: number; refundedCents: number;
   recipient: { name: string; line1: string; line2: string; city: string; province: string; postalCode: string; country: string } | null;
   trackingNumber: string; trackingUrl: string | null; revision: number; timeline: Partial<Record<FulfillmentStatus, string>>;
   shippingService?: string | null;
@@ -52,4 +52,11 @@ export function canTransition(from: OrderStatus, to: FulfillmentStatus): boolean
   if (from === to) return true;
   if (from === 'delivered' || from === 'canceled') return false;
   return to === 'canceled' || fulfillmentStatuses.indexOf(to) > fulfillmentStatuses.indexOf(from);
+}
+
+// Refunded amount as the webhook recorded it from Stripe (cumulative), never above the total.
+export function refundedCents(session: Stripe.Checkout.Session): number {
+  const raw = session.metadata?.order_refunded_cents ?? '';
+  const value = /^[0-9]{1,9}$/.test(raw) ? Number(raw) : 0;
+  return Math.min(value, session.amount_total ?? 0);
 }

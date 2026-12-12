@@ -1,4 +1,5 @@
 import { notFound, redirect } from 'next/navigation';
+import { requireAdminPage } from '@/lib/admin/guard';
 import { isLocale, localePath } from '@/i18n/config';
 import { getOrderDictionary } from '@/i18n/order-dictionaries';
 import { getAdminOrder } from '@/lib/orders/queries';
@@ -12,6 +13,8 @@ type Props = { params: Promise<{ locale: string; id: string }> };
 export default async function AdminOrderPage({ params }: Props) {
   const { locale, id } = await params;
   if (!isLocale(locale)) notFound();
+  // The layout already refuses visitors; a page must not depend on that alone.
+  await requireAdminPage(locale);
   const [copy, result] = await Promise.all([getOrderDictionary(locale), getAdminOrder(id)]);
   if (!result.ok && result.error === 'notFound') notFound();
   if (!result.ok && result.error === 'signIn') redirect(localePath(locale));

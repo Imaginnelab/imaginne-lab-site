@@ -5,7 +5,7 @@
   "signIn": "Connectez-vous en haut de la page pour voir vos commandes.", "configuration": "L’historique des commandes n’est pas encore configuré dans cet environnement.", "unavailable": "Impossible de charger vos commandes. Veuillez réessayer.",
   "retry": "Réessayer", "older": "Commandes plus anciennes", "newest": "Commandes les plus récentes", "items": "Articles", "quantity": "Quantité", "progress": "Progression de la commande",
   "shippingAddress": "Adresse de livraison", "addressUnavailable": "L’adresse de livraison n’est pas disponible pour cette commande.",
-  "subtotal": "Sous-total des articles", "shipping": "Expédition", "tax": "Taxes", "summary": "Récapitulatif de la commande",
+  "subtotal": "Sous-total des articles", "shipping": "Expédition", "tax": "Taxes", "refunded": "Remboursé", "summary": "Récapitulatif de la commande",
   "estimatedDelivery": "Livraison estimée : {date}", "estimatePending": "Le studio ajoutera une date de livraison estimée dès qu’elle sera connue.",
   "tracking": "Numéro de suivi", "track": "Suivre sur Postes Canada", "trackingPending": "Le suivi apparaîtra ici dès que le studio l’aura ajouté.",
   "manualUpdates": "La progression de la fabrication et de la livraison est mise à jour par le studio. Le suivi du transporteur s’ouvre sur Postes Canada.",
@@ -25,6 +25,7 @@
     "subtotal": "Sous-total",
     "shipping": "Expédition",
     "tax": "Taxes de vente perçues",
+    "refunded": "Remboursé",
     "total": "Total payé",
     "thanks": "Merci de soutenir IMAGINNE WORKS !",
     "test": "PAIEMENT DE TEST - Aucun montant réel n’a été prélevé."

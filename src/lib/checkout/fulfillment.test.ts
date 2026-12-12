@@ -1,0 +1,167 @@
+import { beforeEach, expect, test, vi } from 'vitest';
+import type Stripe from 'stripe';
+
+// Verified Stripe events against a simulated Stripe and database: nothing leaves the process.
+const state = vi.hoisted(() => ({
+  calls: [] as unknown[][], events: [] as unknown[][],
+  fulfill: { ok: true, value: 'fulfilled' } as { ok: boolean; value?: string },
+  refund: { ok: true, value: 'partial' } as { ok: boolean; value?: string },
+  simple: { ok: true, value: null } as { ok: boolean; value?: null },
+}));
+vi.mock('server-only', () => ({}));
+vi.mock('@/lib/security/events', () => ({ noteSecurityEvent: async (...args: unknown[]) => { state.events.push(args); } }));
+vi.mock('./inventory', () => ({
+  fulfillCheckout: async (...args: unknown[]) => { state.calls.push(['fulfill', ...args]); return state.fulfill; },
+  recordRefund: async (...args: unknown[]) => { state.calls.push(['refund', ...args]); return state.refund; },
+  releaseReservation: async (...args: unknown[]) => { state.calls.push(['release', ...args]); return state.simple; },
+  extendReservation: async (...args: unknown[]) => { state.calls.push(['extend', args[0]]); return state.simple; },
+}));
+import { handleStoreEvent, reconcile } from './fulfillment';
+
+const USER = '20000000-0000-4000-8000-000000000001';
+const LAMP = '10000000-0000-4000-8000-000000000001';
+const VASE = '10000000-0000-4000-8000-000000000002';
+const paid = (): Stripe.Checkout.Session => ({
+  id: 'cs_test_paid', mode: 'payment', livemode: false, status: 'complete', payment_status: 'paid', currency: 'cad',
+  amount_total: 11475, client_reference_id: USER, metadata: { source: 'imaginne-lab-test' }, shipping_cost: { amount_total: 1500 },
+} as unknown as Stripe.Checkout.Session);
+const line = (product: string, quantity: number, amount: number, extra: Record<string, unknown> = {}) =>
+  ({ currency: 'cad', quantity, amount_total: amount, price: { product: { id: 'prod_x', metadata: { product_id: product } } }, ...extra }) as unknown as Stripe.LineItem;
+
+let session: Stripe.Checkout.Session;
+let lines: Stripe.LineItem[];
+let listed: Stripe.Checkout.Session[];
+const stripe = {
+  checkout: { sessions: {
+    retrieve: vi.fn(async () => structuredClone(session)),
+    listLineItems: vi.fn(async () => ({ data: lines, has_more: false })),
+    list: vi.fn(async () => ({ data: listed })),
+    update: vi.fn(async () => ({})),
+  } },
+} as unknown as Pick<Stripe, 'checkout'>;
+const event = (type: string, object: Record<string, unknown> = { id: 'cs_test_paid' }) => ({ id: 'evt_1', type, livemode: false, data: { object } }) as unknown as Stripe.Event;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  session = paid();
+  // Two lamps (99.80) and a free vase, plus 15.00 shipping.
+  lines = [line(LAMP, 2, 9980), line(VASE, 1, 0)];
+  session.amount_total = 9980 + 1500;
+  listed = [session];
+  Object.assign(state, { calls: [], events: [], fulfill: { ok: true, value: 'fulfilled' }, refund: { ok: true, value: 'partial' }, simple: { ok: true, value: null } });
+});
+
+test('a paid session is read again from Stripe, reconciled and fulfilled once', async () => {
+  const answer = await handleStoreEvent(stripe, event('checkout.session.completed', { id: 'cs_test_paid', payment_status: 'unpaid' }));
+  expect(answer).toEqual({ status: 200, body: { received: true, status: 'paid', fulfillment: 'fulfilled' } });
+  expect(stripe.checkout.sessions.retrieve).toHaveBeenCalledWith('cs_test_paid');
+  expect(state.calls).toEqual([['fulfill', 'cs_test_paid', USER, 11480, 'cad', [{ product_id: LAMP, quantity: 2 }, { product_id: VASE, quantity: 1 }]]]);
+});
+
+test('repeated deliveries and oversold stock are acknowledged, never fulfilled twice', async () => {
+  state.fulfill = { ok: true, value: 'duplicate' };
+  expect((await handleStoreEvent(stripe, event('checkout.session.async_payment_succeeded'))).body).toMatchObject({ fulfillment: 'duplicate' });
+  state.fulfill = { ok: true, value: 'oversold' };
+  expect((await handleStoreEvent(stripe, event('checkout.session.completed'))).body).toMatchObject({ fulfillment: 'oversold' });
+});
+
+test('a database failure answers 500 so Stripe sends the event again', async () => {
+  state.fulfill = { ok: false };
+  expect((await handleStoreEvent(stripe, event('checkout.session.completed'))).status).toBe(500);
+  stripe.checkout.sessions.retrieve = vi.fn(async () => { throw new Error('network'); }) as never;
+  expect((await handleStoreEvent(stripe, event('checkout.session.completed'))).status).toBe(500);
+  stripe.checkout.sessions.retrieve = vi.fn(async () => structuredClone(session)) as never;
+});
+
+test('a payload that claims payment is not trusted: the session read from Stripe decides', async () => {
+  session.payment_status = 'unpaid';
+  const answer = await handleStoreEvent(stripe, event('checkout.session.completed', { id: 'cs_test_paid', payment_status: 'paid' }));
+  expect(answer.body).toMatchObject({ status: 'pending' });
+  expect(state.calls).toEqual([['extend', 'cs_test_paid']]);
+});
+
+test('amount, currency, buyer or item mismatches are reported and never fulfilled', async () => {
+  const cases: [string, () => void][] = [
+    ['total differs from lines + shipping', () => { session.amount_total = 1; }],
+    ['other currency', () => { session.currency = 'usd'; }],
+    ['live session', () => { session.livemode = true; }],
+    ['no buyer', () => { session.client_reference_id = null; }],
+    ['line in another currency', () => { lines[0] = { ...lines[0], currency: 'usd' } as Stripe.LineItem; }],
+    ['line without product id', () => { lines[0] = { ...lines[0], price: { product: { metadata: {} } } } as unknown as Stripe.LineItem; }],
+    ['line with a forged product id', () => { lines[0] = { ...lines[0], price: { product: { metadata: { product_id: "1' or '1'='1" } } } } as unknown as Stripe.LineItem; }],
+    ['quantity over the limit', () => { lines[0] = { ...lines[0], quantity: 100 } as Stripe.LineItem; }],
+  ];
+  for (const [label, change] of cases) {
+    session = paid(); session.amount_total = 11480;
+    lines = [line(LAMP, 2, 9980), line(VASE, 1, 0)];
+    change();
+    state.calls = []; state.events = [];
+    const answer = await handleStoreEvent(stripe, event('checkout.session.completed'));
+    // A live session is not a store session at all; everything else is an alert.
+    if (label === 'live session') { expect(answer.body, label).toMatchObject({ ignored: true }); continue; }
+    expect(answer.body, label).toMatchObject({ status: 'mismatch' });
+    expect(state.calls, label).toEqual([]);
+    expect(state.events[0]?.[0], label).toBe('payment_mismatch');
+  }
+});
+
+test('more than one page of line items is never fulfilled from a partial list', async () => {
+  stripe.checkout.sessions.listLineItems = vi.fn(async () => ({ data: lines, has_more: true })) as never;
+  expect((await handleStoreEvent(stripe, event('checkout.session.completed'))).body).toMatchObject({ status: 'mismatch' });
+  stripe.checkout.sessions.listLineItems = vi.fn(async () => ({ data: lines, has_more: false })) as never;
+});
+
+test('expired and failed sessions release their hold; delayed payments keep it', async () => {
+  session = { ...paid(), status: 'expired', payment_status: 'unpaid' } as Stripe.Checkout.Session;
+  expect((await handleStoreEvent(stripe, event('checkout.session.expired'))).body).toMatchObject({ status: 'expired' });
+  session = { ...paid(), payment_status: 'unpaid' } as Stripe.Checkout.Session;
+  expect((await handleStoreEvent(stripe, event('checkout.session.async_payment_failed'))).body).toMatchObject({ status: 'failed' });
+  expect((await handleStoreEvent(stripe, event('checkout.session.completed'))).body).toMatchObject({ status: 'pending' });
+  expect(state.calls).toEqual([['release', 'cs_test_paid'], ['release', 'cs_test_paid'], ['extend', 'cs_test_paid']]);
+  state.simple = { ok: false };
+  expect((await handleStoreEvent(stripe, event('checkout.session.expired'))).status).toBe(500);
+});
+
+test('sessions from other integrations, other modes and live mode are ignored', async () => {
+  for (const change of [{ metadata: { source: 'other' } }, { mode: 'subscription' }, { livemode: true }]) {
+    session = { ...paid(), ...change } as Stripe.Checkout.Session;
+    expect((await handleStoreEvent(stripe, event('checkout.session.completed'))).body).toMatchObject({ ignored: true });
+  }
+  expect((await handleStoreEvent(stripe, event('checkout.session.completed', { id: 'cs_live_x' }))).body).toMatchObject({ ignored: true });
+  expect((await handleStoreEvent(stripe, event('customer.created'))).body).toEqual({ received: true });
+  expect(state.calls).toEqual([]);
+});
+
+test('refunds are recorded cumulatively and shown on the order; early refunds are retried', async () => {
+  session.metadata = { source: 'imaginne-lab-test' };
+  const charge = { id: 'ch_1', livemode: false, payment_intent: 'pi_1', amount_refunded: 500 };
+  expect((await handleStoreEvent(stripe, event('charge.refunded', charge))).body).toMatchObject({ status: 'refund', refund: 'partial' });
+  expect(stripe.checkout.sessions.list).toHaveBeenCalledWith({ payment_intent: 'pi_1', limit: 1 });
+  expect(state.calls).toEqual([['refund', 'cs_test_paid', 500]]);
+  expect(stripe.checkout.sessions.update).toHaveBeenCalledWith('cs_test_paid', { metadata: { order_refunded_cents: '500' } }, { idempotencyKey: 'order-refund-cs_test_paid-500' });
+  vi.mocked(stripe.checkout.sessions.update).mockClear();
+  // An older, smaller amount arriving late changes nothing.
+  state.refund = { ok: true, value: 'unchanged' };
+  await handleStoreEvent(stripe, event('charge.refunded', { ...charge, amount_refunded: 300 }));
+  expect(stripe.checkout.sessions.update).not.toHaveBeenCalled();
+  state.refund = { ok: true, value: 'unknown' };
+  expect((await handleStoreEvent(stripe, event('charge.refunded', charge))).status).toBe(500);
+  state.refund = { ok: false };
+  expect((await handleStoreEvent(stripe, event('charge.refunded', charge))).status).toBe(500);
+});
+
+test('refunds of charges outside the store are ignored', async () => {
+  listed = [];
+  expect((await handleStoreEvent(stripe, event('charge.refunded', { livemode: false, payment_intent: 'pi_x', amount_refunded: 1 }))).body).toMatchObject({ ignored: true });
+  expect((await handleStoreEvent(stripe, event('charge.refunded', { livemode: true, payment_intent: 'pi_x', amount_refunded: 1 }))).body).toMatchObject({ ignored: true });
+  expect(state.calls).toEqual([]);
+});
+
+test('reconcile accepts exactly the sum of lines plus shipping', () => {
+  const s = paid(); s.amount_total = 11480;
+  const ls = [line(LAMP, 2, 9980), line(VASE, 1, 0)];
+  expect(reconcile(s, ls)).toEqual([{ product_id: LAMP, quantity: 2 }, { product_id: VASE, quantity: 1 }]);
+  expect(reconcile({ ...s, amount_total: 11481 } as Stripe.Checkout.Session, ls)).toBeNull();
+  expect(reconcile({ ...s, shipping_cost: null, amount_total: 9980 } as Stripe.Checkout.Session, ls)).toEqual([{ product_id: LAMP, quantity: 2 }, { product_id: VASE, quantity: 1 }]);
+  expect(reconcile(s, [])).toBeNull();
+});

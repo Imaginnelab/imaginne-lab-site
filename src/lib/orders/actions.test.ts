@@ -1,7 +1,24 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import type Stripe from 'stripe';
 
-const state = vi.hoisted(() => ({ admin: true, retrieve: vi.fn(), update: vi.fn(), revalidate: vi.fn() }));
+const state = vi.hoisted(() => ({ admin: true, retrieve: vi.fn(), update: vi.fn(), revalidate: vi.fn(),
+  // A simulated database lease shared by "every server instance" (take_order_lock).
+  leases: new Map<string, string>(), lockError: null as unknown, audit: [] as unknown[][], released: [] as string[] }));
+vi.mock('server-only', () => ({}));
+vi.mock('@/lib/security/audit', () => ({ logAdminAction: async (...args: unknown[]) => { state.audit.push(args); return true; } }));
+vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ rpc: (name: string, args: Record<string, string>) => {
+  const call = async () => {
+    if (name === 'take_order_lock') {
+      if (state.lockError) return { data: null, error: state.lockError };
+      if (state.leases.has(args.p_order)) return { data: null, error: null };
+      const holder = crypto.randomUUID(); state.leases.set(args.p_order, holder); return { data: holder, error: null };
+    }
+    if (name === 'release_order_lock' && state.leases.get(args.p_order) === args.p_holder) { state.leases.delete(args.p_order); state.released.push(args.p_order); }
+    return { data: null, error: null };
+  };
+  const promise = call();
+  return Object.assign(promise, { abortSignal: () => promise });
+} }) }));
 vi.mock('@/lib/dal', () => ({ getAdmin: async () => state.admin ? { id: 'admin' } : null }));
 vi.mock('next/cache', () => ({ revalidatePath: state.revalidate }));
 vi.mock('@/lib/checkout/stripe', () => ({ checkoutSettings: () => ({}), stripeClient: () => ({ checkout: { sessions: { retrieve: state.retrieve, update: state.update } } }) }));
@@ -12,6 +29,7 @@ let session: Stripe.Checkout.Session;
 const input = { id: base.id, revision: 0, status: 'in_production', trackingNumber: '', estimatedDelivery: '' };
 beforeEach(() => {
   state.admin = true; vi.clearAllMocks(); session = structuredClone(base);
+  state.leases.clear(); state.lockError = null; state.audit = []; state.released = [];
   state.retrieve.mockImplementation(async () => structuredClone(session));
   state.update.mockImplementation(async (_id: string, value: { metadata: Record<string, string> }) => { session.metadata = { ...session.metadata, ...value.metadata }; return session; });
 });
@@ -30,7 +48,7 @@ test('validated status changes persist a revision and timestamp and refresh orde
   expect(state.revalidate).toHaveBeenCalledWith('/pt/admin/orders/cs_test_order/');
 });
 
-test('concurrent stale edits cannot overwrite a newer update on the local server', async () => {
+test('concurrent stale edits cannot overwrite a newer update', async () => {
   const results = await Promise.all([updateOrderStatus(input), updateOrderStatus({ ...input, status: 'shipped' })]);
   expect(results.filter((result) => result.ok)).toHaveLength(1);
   expect(results).toContainEqual({ ok: false, error: 'conflict' });
@@ -50,4 +68,31 @@ test('completed stages cannot move backwards and unsafe tracking input is reject
   expect(await updateOrderStatus(input)).toMatchObject({ error: 'transition' });
   expect(await updateOrderStatus({ ...input, trackingNumber: 'https://attacker.test' })).toMatchObject({ error: 'invalid' });
   expect(state.update).not.toHaveBeenCalled();
+});
+
+test('the acting administrator is recorded on the order and in the audit trail', async () => {
+  expect(await updateOrderStatus(input)).toEqual({ ok: true });
+  expect(session.metadata?.order_by_in_production).toBe('admin');
+  expect(state.audit).toEqual([['order_status', 'cs_test_order', { from: 'confirmed', to: 'in_production', revision: 1 }]]);
+  expect(state.released).toEqual(['cs_test_order']);
+});
+
+test('a lease held by another server instance refuses the edit without touching Stripe', async () => {
+  state.leases.set('cs_test_order', 'another-instance');
+  expect(await updateOrderStatus(input)).toEqual({ ok: false, error: 'conflict' });
+  expect(state.retrieve).not.toHaveBeenCalled(); expect(state.update).not.toHaveBeenCalled();
+  expect(state.audit).toEqual([]);
+});
+
+test('an unavailable lease service fails closed', async () => {
+  state.lockError = { code: '42501' };
+  expect(await updateOrderStatus(input)).toEqual({ ok: false, error: 'unavailable' });
+  expect(state.update).not.toHaveBeenCalled();
+});
+
+test('a failed Stripe update still releases the lease and is not audited', async () => {
+  state.update.mockRejectedValueOnce(new Error('network'));
+  expect(await updateOrderStatus(input)).toEqual({ ok: false, error: 'unavailable' });
+  expect(state.leases.size).toBe(0);
+  expect(state.audit).toEqual([]);
 });

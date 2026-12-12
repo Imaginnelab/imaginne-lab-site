@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { intlLocale, isLocale, localePath } from '@/i18n/config';
 import { getAdminDictionary } from '@/i18n/admin-dictionaries';
-import { getAdmin } from '@/lib/dal';
+import { requireAdminPage } from '@/lib/admin/guard';
 import { inboxPageSchema, listContactMessages } from '@/lib/contact/admin';
 import { BackLink } from '@/components/navigation/BackLink';
 import { NavigationLink } from '@/components/navigation/NavigationLink';
@@ -16,7 +16,7 @@ export default async function AdminMessagesPage({ params, searchParams }: Props)
   const [{ locale }, query] = await Promise.all([params, searchParams]);
   if (!isLocale(locale)) notFound();
   // The layout already refuses visitors; a page must not depend on that alone.
-  if (!(await getAdmin())) redirect(localePath(locale));
+  await requireAdminPage(locale);
   const page = inboxPageSchema.parse(query.page);
   const [t, result] = await Promise.all([getAdminDictionary(locale), listContactMessages(page)]);
   if (!result.ok && result.error === 'signIn') redirect(localePath(locale));

@@ -5,7 +5,7 @@
   "signIn": "Entre na sua conta no topo da página para ver seus pedidos.", "configuration": "O histórico de pedidos ainda não está configurado neste ambiente.", "unavailable": "Não foi possível carregar seus pedidos. Tente novamente.",
   "retry": "Tentar novamente", "older": "Pedidos anteriores", "newest": "Pedidos mais recentes", "items": "Itens", "quantity": "Quantidade", "progress": "Acompanhamento do pedido",
   "shippingAddress": "Endereço de entrega", "addressUnavailable": "O endereço de entrega não está disponível para este pedido.",
-  "subtotal": "Subtotal dos produtos", "shipping": "Frete", "tax": "Impostos", "summary": "Resumo do pedido",
+  "subtotal": "Subtotal dos produtos", "shipping": "Frete", "tax": "Impostos", "refunded": "Reembolsado", "summary": "Resumo do pedido",
   "estimatedDelivery": "Previsão de entrega: {date}", "estimatePending": "O estúdio informará uma previsão de entrega quando ela estiver disponível.",
   "tracking": "Código de rastreio", "track": "Rastrear na Canada Post", "trackingPending": "O rastreio aparecerá aqui assim que for informado pelo estúdio.",
   "manualUpdates": "As etapas de produção e entrega são atualizadas pelo estúdio. O rastreio da transportadora abre na Canada Post.",
@@ -25,6 +25,7 @@
     "subtotal": "Subtotal",
     "shipping": "Frete",
     "tax": "Impostos cobrados",
+    "refunded": "Reembolsado",
     "total": "Total pago",
     "thanks": "Obrigado por apoiar a IMAGINNE WORKS!",
     "test": "PAGAMENTO DE TESTE - Nenhuma cobrança real foi feita."

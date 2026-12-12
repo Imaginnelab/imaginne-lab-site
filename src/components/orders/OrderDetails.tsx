@@ -37,6 +37,7 @@ export function OrderDetails({ order, locale, copy, receiptDownload = true }: { 
     <aside className="order-section order-summary"><h2>{copy.summary}</h2><dl>
       {([[copy.subtotal, order.subtotalCents], [copy.shipping, order.shippingCents], ...(order.taxCents > 0 ? [[copy.tax, order.taxCents] as const] : []), [copy.total, order.amountCents]] as const)
         .map(([label, amount]) => <div key={label} className={label === copy.total ? 'order-total' : undefined}><dt>{label}</dt><dd>{formatPrice(amount, locale)}</dd></div>)}
+      {order.refundedCents > 0 ? <div className="order-refund"><dt>{copy.refunded}</dt><dd>−{formatPrice(order.refundedCents, locale)}</dd></div> : null}
     </dl>{order.shippingService ? <p>{order.shippingService}</p> : null}
       {receiptDownload && order.paymentConfirmed ? <a className="btn btn-ghost btn-sm order-receipt" href={'/api/orders/' + order.id + '/receipt/?locale=' + locale} download>{copy.receipt.download}</a> : null}</aside></div>
   </>;

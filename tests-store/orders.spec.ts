@@ -8,7 +8,7 @@ async function signInLocally(context: BrowserContext, id = customerId) {
   const exp = Math.floor(Date.now() / 1000) + 3600;
   const email = id === adminId ? 'admin@isolated.test' : 'customer-' + id.slice(-1) + '@isolated.test';
   const jwt = [Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url'),
-    Buffer.from(JSON.stringify({ sub: id, aud: 'authenticated', role: 'authenticated', exp, iat: exp - 3600 })).toString('base64url'), 'isolated'].join('.');
+    Buffer.from(JSON.stringify({ sub: id, aud: 'authenticated', role: 'authenticated', aal: 'aal2', exp, iat: exp - 3600 })).toString('base64url'), 'isolated'].join('.');
   const session = { access_token: jwt, refresh_token: 'isolated-refresh', expires_in: 3600, expires_at: exp, token_type: 'bearer',
     user: { id, email, aud: 'authenticated', app_metadata: { provider: 'email' }, user_metadata: {} } };
   await context.addCookies([{ name: 'sb-127-auth-token', value: 'base64-' + Buffer.from(JSON.stringify(session)).toString('base64url'), domain: 'localhost', path: '/', httpOnly: true, sameSite: 'Lax' }]);

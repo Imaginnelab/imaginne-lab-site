@@ -5,6 +5,8 @@ import { headers } from 'next/headers';
 import { isLocale, localePath } from '@/i18n/config';
 import { createClient } from '@/lib/supabase/server';
 import { clearLoginFailures, loginAllowed, loginKey, noteLoginFailure } from './throttle';
+import { noteSecurityEvent } from '@/lib/security/events';
+import { passwordExposed } from './pwned';
 import {
   type AccountState, isExistingAccount, signInFailure, signInSchema, signUpFailure, signUpProblem, signUpSchema,
 } from './rules';
@@ -27,7 +29,11 @@ export async function signIn(form: FormData): Promise<AccountState> {
     // Too many failures for this e-mail from this address, or from this address overall: the
     // password is not even tried (audit 2026-12-12, SEC-001).
     const key = await loginKey(parsed.data.email);
-    if (!(await loginAllowed(key))) return { ok: false, message: 'rate', email };
+    if (!(await loginAllowed(key))) {
+      // Administrators see the blocked attempts (admin → Security); no e-mail or address is kept.
+      await noteSecurityEvent('login_throttled');
+      return { ok: false, message: 'rate', email };
+    }
     const supabase = await createClient();
     const { error } = await supabase.auth.signInWithPassword(parsed.data);
     if (error) {
@@ -50,6 +56,7 @@ export async function signUp(form: FormData): Promise<AccountState> {
     name: text(form, 'name'), email, password: text(form, 'password'), confirm: text(form, 'confirm'),
   });
   if (!parsed.success) return { ok: false, message: signUpProblem(parsed.error.issues), email };
+  if (await passwordExposed(parsed.data.password)) return { ok: false, message: 'pwned', email };
   // Whether the project asks new accounts to confirm their e-mail is a Supabase setting. The
   // answer tells the truth for either case and never says whether the address already had an
   // account (audit SEC-003): with confirmation off both "created" and "already registered" lead

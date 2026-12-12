@@ -5,7 +5,7 @@ import { checkoutSettings, stripeClient } from '@/lib/checkout/stripe';
 import { sessionIdSchema } from '@/lib/checkout/schema';
 import { productIdSchema } from '@/lib/products/input';
 import { SUPABASE_URL } from '@/lib/env';
-import { isStoreOrder, orderStatus, orderRevision, fulfillmentStatuses, type OrderSummary, type OrderDetailResult, type OrderListResult } from './model';
+import { isStoreOrder, orderStatus, orderRevision, refundedCents, fulfillmentStatuses, type OrderSummary, type OrderDetailResult, type OrderListResult } from './model';
 import { decodeOrderCursor, encodeOrderCursor } from './cursor';
 import { adminOrderFiltersSchema, defaultOrderFilters, matchesOrderFilters, orderCreatedRange, type AdminOrderFilters } from './filters';
 import { shippingAddressSchema } from '@/lib/shipping/schema';
@@ -119,7 +119,7 @@ async function readOrder(id: unknown, user: CurrentUser, admin: boolean, receipt
         return { name: line.description ?? '', quantity: line.quantity ?? 1, amountCents: line.amount_total,
           image: safeImage(expanded?.images?.[0]) ?? safeImage(expanded?.metadata?.product_image), productId: productId.success ? productId.data : null };
       }),
-      subtotalCents: session.amount_subtotal ?? 0, shippingCents: session.total_details?.amount_shipping ?? 0, taxCents: session.total_details?.amount_tax ?? 0,
+      subtotalCents: session.amount_subtotal ?? 0, shippingCents: session.total_details?.amount_shipping ?? 0, taxCents: session.total_details?.amount_tax ?? 0, refundedCents: refundedCents(session),
       shippingService: session.metadata?.shipping_carrier === 'canada-post' ? (session.metadata.shipping_name ?? '').slice(0, 200) || null : null,
       recipient: quotedAddress?.success ? { ...quotedAddress.data, country: 'CA' } : shipping && address ? { name: shipping.name, line1: address.line1 ?? '', line2: address.line2 ?? '', city: address.city ?? '',
         province: address.state ?? '', postalCode: address.postal_code ?? '', country: address.country ?? '' } : null,

@@ -292,5 +292,62 @@
     "newest": "Messages les plus récents",
     "count": "{n} nouveaux",
     "countOne": "1 nouveau"
+  },
+  "mfa": {
+    "title": "Confirmez votre identité",
+    "intro": "L’accès administrateur demande une deuxième étape : un code à 6 chiffres d’une application d’authentification (Google Authenticator, Microsoft Authenticator, 1Password, Authy…).",
+    "enrollTitle": "Configurez votre authentificateur",
+    "enrollHelp": "Scannez le code QR avec votre application d’authentification ou saisissez la clé ci-dessous, puis entrez le code à 6 chiffres affiché.",
+    "qrAlt": "Code QR pour ajouter Imaginne Lab à votre application d’authentification",
+    "secret": "Clé de configuration",
+    "verifyHelp": "Ouvrez votre application d’authentification et entrez le code actuel à 6 chiffres d’Imaginne Lab.",
+    "code": "Code à 6 chiffres",
+    "submit": "Confirmer",
+    "checking": "Vérification…",
+    "invalid": "Ce code n’a pas fonctionné. Vérifiez l’heure de votre téléphone et réessayez.",
+    "rate": "Trop de tentatives. Attendez 10 minutes et réessayez.",
+    "error": "Impossible de continuer pour le moment. Veuillez réessayer.",
+    "start": "Commencer",
+    "loading": "Préparation…"
+  },
+  "security": {
+    "title": "Sécurité",
+    "intro": "Connexions bloquées, alertes de paiement et chaque modification faite par un administrateur.",
+    "open": "Sécurité",
+    "back": "Retour au tableau de bord",
+    "alerts": "Alertes",
+    "audit": "Activité des administrateurs",
+    "emptyAlerts": "Aucune alerte.",
+    "emptyAudit": "Aucune activité pour le moment.",
+    "loadError": "Chargement impossible. Veuillez réessayer.",
+    "recent": "{n} au cours des dernières 24 heures",
+    "when": "Quand",
+    "what": "Quoi",
+    "who": "Qui",
+    "details": "Détails",
+    "kinds": {
+      "login_throttled": "Connexion bloquée après des échecs répétés",
+      "webhook_rejected": "Événement de paiement refusé",
+      "payment_mismatch": "Le paiement ne correspond pas à la commande",
+      "oversold": "Vendu plus que le stock",
+      "refund": "Remboursement",
+      "reservation_failed": "Paiement refusé : stock insuffisant",
+      "mfa_enrolled": "Authentificateur ajouté"
+    },
+    "actions": {
+      "product_create": "Produit créé",
+      "product_update": "Produit modifié",
+      "product_active": "Produit affiché/masqué",
+      "product_delete": "Produit supprimé",
+      "coupon_create": "Coupon créé",
+      "coupon_update": "Coupon modifié",
+      "coupon_active": "Coupon activé/désactivé",
+      "coupon_delete": "Coupon supprimé",
+      "maintenance": "Mode maintenance modifié",
+      "order_status": "Statut de commande modifié",
+      "message_handled": "Message marqué",
+      "message_delete": "Message supprimé",
+      "mfa_enrolled": "Authentificateur ajouté"
+    }
   }
 }

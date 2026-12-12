@@ -15,7 +15,8 @@ export async function MaintenanceGate({ locale, children }: { locale: Locale; ch
   const t = dictionary.maintenance;
   const adminHref = `/admin/?lang=${locale}`;
 
-  if (user?.isAdmin) {
+  // An administrator who has not passed the second factor yet is still outside: the link takes them to it.
+  if (user?.isAdmin && user.mfa) {
     return (
       <>
         {children}
@@ -32,7 +33,7 @@ export async function MaintenanceGate({ locale, children }: { locale: Locale; ch
         <p className="maintenance-eyebrow">{t.eyebrow}</p>
         <h1 className="maintenance-title" id="maintenance-title">{t.title}</h1>
         <p className="maintenance-text">{t.text}</p>
-        <p className="maintenance-notice" role="status" aria-live="polite">{user ? t.notAdmin : ''}</p>
+        <p className="maintenance-notice" role="status" aria-live="polite">{user ? (user.isAdmin ? t.verifyAdmin : t.notAdmin) : ''}</p>
         <AccountMenu user={accountView(user)} t={dictionary.account} locale={locale} adminHref={adminHref} variant="maintenance" label={t.login} />
       </div>
     </main>

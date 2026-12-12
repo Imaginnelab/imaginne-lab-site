@@ -70,6 +70,9 @@ export async function createReceiptPdf(order: OrderDetail, locale: Locale, copy:
   line(y + 2); y += 22;
   text(copy.total, left, y, 12, 255); text(formatPrice(order.amountCents, locale), 320, y, 16, 244, 'right');
   y += 42;
+  if (order.refundedCents > 0) {
+    text(copy.refunded, left, y, 10, 300); text('-' + formatPrice(order.refundedCents, locale), 364, y, 10, 200, 'right'); y += 28;
+  }
   text(copy.thanks, left, y, 9, width, 'center');
   text(copy.test, left, y + 23, 9, width, 'center');
   doc.end();

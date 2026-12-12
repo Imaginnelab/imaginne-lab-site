@@ -29,6 +29,7 @@
     "generic": "Impossible de traiter la demande. Vérifiez vos informations et réessayez.",
     "credentials": "Courriel ou mot de passe incorrect.",
     "weak": "Ce mot de passe ne respecte pas les exigences de sécurité. Choisissez un mot de passe plus robuste.",
+    "pwned": "Ce mot de passe figure déjà dans des fuites de données d’autres sites. Choisissez-en un autre.",
     "rate": "Trop de tentatives. Patientez quelques minutes et réessayez.",
     "emailRate": "La limite temporaire d’envoi de courriels est atteinte. Attendez que la limite du service soit réinitialisée avant de réessayer de vous inscrire."
   },
@@ -38,6 +39,7 @@
     "text": "Nous préparons quelque chose de nouveau dans la boutique. Le site sera bientôt de retour — merci de votre patience.",
     "login": "Se connecter en tant qu’administrateur",
     "notAdmin": "Ce compte n’a pas accès au site pendant la maintenance.",
+    "verifyAdmin": "Confirmez le code de votre application d’authentification dans le tableau de bord pour entrer.",
     "banner": "Le mode maintenance est activé : seuls les administrateurs voient le site.",
     "bannerLink": "Ouvrir le tableau de bord",
     "bannerLabel": "Avis de maintenance"
