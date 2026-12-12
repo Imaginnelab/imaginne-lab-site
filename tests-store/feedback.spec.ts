@@ -16,11 +16,11 @@ async function signInLocally(context: BrowserContext, userId = adminId) {
   await context.addCookies([{ name: 'sb-127-auth-token', value: 'base64-' + Buffer.from(JSON.stringify(session)).toString('base64url'), domain: 'localhost', path: '/', httpOnly: true, sameSite: 'Lax' }]);
 }
 
-test('no order button sends people to Instagram; the hero opens a product, customization opens the form', async ({ page }) => {
+test('no order button sends people to Instagram; the hero opens the catalogue, customization opens the form', async ({ page }) => {
   for (const prefix of ['', '/pt', '/fr']) {
     await page.goto(prefix + '/');
     const hero = page.locator('.hero-actions .btn-primary');
-    await expect(hero).toHaveAttribute('href', prefix + '/products/' + id + '/');
+    await expect(hero).toHaveAttribute('href', prefix + '/products/');
     await expect(hero).not.toHaveAttribute('target', '_blank');
     await expect(page.locator('.spotlight .btn-primary')).toHaveAttribute('href', new RegExp('#contact$'));
     await expect(page.locator('#mobile-panel .btn-primary')).toHaveAttribute('href', prefix + '/products/');
@@ -30,8 +30,8 @@ test('no order button sends people to Instagram; the hero opens a product, custo
   }
   await page.goto('/');
   await page.locator('.hero-actions .btn-primary').click();
-  await expect(page).toHaveURL(new RegExp('/products/' + id + '/$'));
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sculptural vase');
+  await expect(page).toHaveURL(/\/products\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Small pieces/);
 });
 
 test('the contact section shows email and Instagram, no address, and sends a validated message', async ({ page, request }) => {
