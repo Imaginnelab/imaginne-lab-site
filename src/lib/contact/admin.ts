@@ -1,5 +1,5 @@
 import 'server-only';
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { getAdmin } from '@/lib/dal';
 import { createClient } from '@/lib/supabase/server';
 

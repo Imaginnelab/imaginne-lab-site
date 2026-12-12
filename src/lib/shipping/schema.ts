@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { locales } from '@/i18n/config';
 import { cartSchema } from '@/lib/products/input';
 

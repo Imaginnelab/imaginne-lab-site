@@ -28,3 +28,17 @@ test('English lives at the root, Portuguese and French keep their prefix', async
   // A path that only starts like a language is not one.
   expect((await run('/estudio/')).headers.get('x-middleware-rewrite')).toContain('/en/estudio/');
 });
+
+test('every page gets a strict script policy with a fresh nonce, also passed to the page render', async () => {
+  const first = await run('/fr/');
+  const second = await run('/products/');
+  const policy = first.headers.get('content-security-policy') ?? '';
+  const nonce = /'nonce-([A-Za-z0-9+/=]+)'/.exec(policy)?.[1];
+  expect(nonce).toBeTruthy();
+  expect(second.headers.get('content-security-policy')).not.toContain(nonce);
+  expect(policy).toMatch(/script-src 'self' 'nonce-[^']+' 'wasm-unsafe-eval'(;|$)/);
+  expect(policy.split('; ').find((part) => part.startsWith('script-src'))).not.toContain('unsafe-inline');
+  for (const directive of ["object-src 'none'", "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'"]) expect(policy).toContain(directive);
+  // Next.js reads the nonce from the forwarded request header.
+  expect(first.headers.get('x-middleware-request-content-security-policy')).toBe(policy);
+});

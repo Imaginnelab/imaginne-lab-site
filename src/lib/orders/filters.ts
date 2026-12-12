@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { localePath, type Locale } from '@/i18n/config';
 import { fulfillmentStatuses, orderStatus, ORDER_TIME_ZONE } from './model';
 import type Stripe from 'stripe';

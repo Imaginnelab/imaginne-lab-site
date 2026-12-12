@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { locales } from '@/i18n/config';
 
 // Where the contact section points people besides the form. Only these two: no street address.

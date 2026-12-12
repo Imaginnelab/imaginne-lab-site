@@ -180,3 +180,55 @@ test('administrators read contact messages, mark them handled and delete them; v
   await page.getByRole('dialog').getByRole('button', { name: 'Excluir', exact: true }).click();
   await expect(page.locator('.inbox-card').filter({ hasText: 'Message Admin' })).toHaveCount(0);
 });
+
+test('the content security policy blocks nothing the pages need, for visitors and the admin', async ({ page, context }) => {
+  const violations: string[] = [];
+  page.on('console', (message) => { if (/Content Security Policy|Refused to/i.test(message.text())) violations.push(message.text()); });
+  await page.addInitScript(() => document.addEventListener('securitypolicyviolation', (event) => console.error('Refused to load (CSP) ' + event.violatedDirective + ' ' + event.blockedURI)));
+  for (const path of ['/', '/fr/', '/products/', '/products/' + id + '/', '/pt/checkout/']) {
+    const response = await page.goto(path);
+    expect(response?.headers()['content-security-policy'], path).toMatch(/script-src 'self' 'nonce-/);
+    await page.waitForLoadState('networkidle');
+  }
+  await page.goto('/products/' + id + '/');
+  await page.locator('.product-detail-photo img').first().click();
+  await expect(page.locator('.product-zoom')).toBeVisible();
+  await signInLocally(context);
+  for (const path of ['/pt/admin/', '/pt/admin/messages/', '/pt/orders/']) { await page.goto(path); await page.waitForLoadState('networkidle'); }
+  expect(violations).toEqual([]);
+  // An injected inline script without the nonce does not run.
+  await page.goto('/');
+  const ran = await page.evaluate(() => {
+    const script = document.createElement('script');
+    script.textContent = 'window.__injected = true';
+    document.body.append(script);
+    return (window as unknown as { __injected?: boolean }).__injected === true;
+  });
+  expect(ran).toBe(false);
+});
+
+test('a server action called from another site is refused and stores nothing (CSRF)', async ({ page, request }) => {
+  // Capture a genuine contact submission, then replay it as if another website had sent it.
+  let captured: { url: string; headers: Record<string, string>; body: string } | null = null;
+  page.on('request', (sent) => {
+    if (sent.method() === 'POST' && sent.headers()['next-action']) captured = { url: sent.url(), headers: sent.headers(), body: sent.postData() ?? '' };
+  });
+  await page.goto('/');
+  const contact = page.locator('#contact');
+  await contact.locator('#contact-name').fill('Origin Check');
+  await contact.locator('#contact-email').fill('origin@isolated.test');
+  await contact.locator('#contact-message').fill('Genuine message from the site itself.');
+  await contact.getByRole('button', { name: 'Send message', exact: true }).click();
+  await expect(contact.locator('.contact-status')).toContainText('Thank');
+  expect(captured).not.toBeNull();
+  const genuine = captured!;
+  const count = async () => (await (await request.get('http://127.0.0.1:4312/__contact')).json()).length;
+  const before = await count();
+  for (const origin of ['https://evil.example', 'null']) {
+    const forged = await request.post(genuine.url, { headers: {
+      'next-action': genuine.headers['next-action'], 'content-type': genuine.headers['content-type'], accept: 'text/x-component',
+      origin, 'next-router-state-tree': genuine.headers['next-router-state-tree'] ?? '' }, data: genuine.body.replace('Genuine message', 'Forged ' + origin), maxRedirects: 0 });
+    expect(forged.status(), origin).toBeGreaterThanOrEqual(400);
+  }
+  expect(await count()).toBe(before);
+});

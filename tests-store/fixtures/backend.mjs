@@ -32,6 +32,8 @@ const checkoutItems = new Map();
 const billingCustomers = new Map();
 const billingAttempts = new Map();
 const image = await readFile(new URL('../../public/assets/img/hero-vase.jpg', import.meta.url));
+// A real 3D model, so the viewer can be exercised under the site's Content Security Policy.
+const model = await readFile(new URL('../../public/assets/3d/lion-head/lion_head.glb', import.meta.url));
 const user = { id: '20000000-0000-4000-8000-000000000001', email: 'admin@isolated.test', aud: 'authenticated', role: 'authenticated', app_metadata: { provider: 'email' }, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' };
 const readBody = async (request) => { let body = ''; for await (const chunk of request) body += chunk; return JSON.parse(body); };
 createServer(async (request, response) => {
@@ -187,6 +189,9 @@ createServer(async (request, response) => {
   if (!['GET', 'HEAD'].includes(request.method)) { response.writeHead(405); response.end(); return; }
   if (url.pathname.startsWith('/storage/') && url.pathname.endsWith('.jpg')) {
     response.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': image.length }); response.end(request.method === 'HEAD' ? undefined : image); return;
+  }
+  if (url.pathname.startsWith('/storage/v1/object/public/product-models/') && url.pathname.endsWith('.glb')) {
+    response.writeHead(200, { 'Content-Type': 'model/gltf-binary', 'Content-Length': model.length }); response.end(request.method === 'HEAD' ? undefined : model); return;
   }
   let data;
   if (url.pathname === '/health') data = { ok: true };

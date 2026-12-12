@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { z } from '@/lib/zod';
 import { productSpecificationsSchema } from '@/lib/products/specifications-schema';
 import { productColorsSchema } from '@/lib/products/colors';
 
