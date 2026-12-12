@@ -6,7 +6,7 @@ import { specificationFields } from './specifications';
 // The store sells in Canadian dollars only; the amount is never converted per language.
 export const CURRENCY = 'CAD';
 
-const LOCALES: Record<string, string> = { pt: 'pt-BR', en: 'en-CA', es: 'es-ES' };
+const LOCALES: Record<string, string> = { pt: 'pt-BR', en: 'en-CA', fr: 'fr-CA' };
 const LANGS = Object.keys(LOCALES);
 const BUCKET_PATH = '/storage/v1/object/public/product-images/';
 const MODEL_BUCKET_PATH = '/storage/v1/object/public/product-models/';
@@ -30,7 +30,7 @@ export function priceCents(product: unknown): number | null {
   return typeof cents === 'number' && Number.isInteger(cents) ? cents : null;
 }
 
-// "CA$ 49,90" (pt), "$49.90 CAD" (en), "49,90 CAD" (es). Always names the currency: a bare "$"
+// "CA$ 49,90" (pt), "$49.90 CAD" (en), "49,90 $ CAD" (fr). Always names the currency: a bare "$"
 // would read as the visitor's own dollar. Empty string when there is no price.
 export function formatPrice(cents: unknown, lang?: unknown): string {
   if (typeof cents !== 'number' || !Number.isFinite(cents)) return '';
@@ -85,14 +85,15 @@ function isGrouped(digits: string, mark: string): boolean {
   return /^\d{1,3}$/.test(groups[0]) && groups.slice(1).every((group) => /^\d{3}$/.test(group));
 }
 
-// Name or description in the given language, falling back to Portuguese.
+// Name or description in the given language. French falls back to English (the store is in
+// Canada, and French text may not be filled in yet); every language finally falls back to Portuguese.
 export function localized(product: unknown, name: unknown, lang?: unknown): string {
   if (name !== 'name' && name !== 'description' && !specificationFields.includes(name as (typeof specificationFields)[number])) return '';
   const pick = (code: string): string => {
     const value = field(product, `${name}_${code}`);
     return typeof value === 'string' && value.trim() ? value : '';
   };
-  return (typeof lang === 'string' && LANGS.includes(lang) ? pick(lang) : '') || pick('pt');
+  return (typeof lang === 'string' && LANGS.includes(lang) ? pick(lang) : '') || (lang === 'fr' ? pick('en') : '') || pick('pt');
 }
 
 // Public URL of a product photo. imagePath is the object path inside the bucket, never a URL.

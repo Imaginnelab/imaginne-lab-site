@@ -53,9 +53,9 @@ test('formatPrice always names the Canadian dollar, in every language', () => {
   assert.equal(CURRENCY, 'CAD');
   assert.equal(plain(formatPrice(4990, 'pt')), 'CA$ 49,90');
   assert.equal(plain(formatPrice(4990, 'en')), '$49.90 CAD');
-  // Spanish data spells the currency as a code or a symbol depending on the ICU version.
-  assert.match(plain(formatPrice(4990, 'es')), /^49,90 (CAD|CA\$)$/);
-  for (const lang of ['pt', 'en', 'es', 'xx']) {
+  // French puts the symbol after the amount; the code is added so the dollar is never ambiguous.
+  assert.match(plain(formatPrice(4990, 'fr')), /^49,90 (\$ CAD|CA\$|CAD)$/);
+  for (const lang of ['pt', 'en', 'fr', 'xx']) {
     assert.match(formatPrice(123456, lang), /CA\$|CAD/, `currency missing for ${lang}`);
   }
   assert.equal(plain(formatPrice(123456, 'pt')), 'CA$ 1.234,56');
@@ -66,7 +66,7 @@ test('formatPrice always names the Canadian dollar, in every language', () => {
 test('formatPrice returns an empty string when there is no price', () => {
   assert.equal(formatPrice(null, 'pt'), '');
   assert.equal(formatPrice(undefined, 'en'), '');
-  assert.equal(formatPrice(NaN, 'es'), '');
+  assert.equal(formatPrice(NaN, 'fr'), '');
 });
 
 test('priceCents returns the single CAD price or null', () => {
@@ -81,20 +81,22 @@ test('priceCents returns the single CAD price or null', () => {
   assert.equal(priceCents({ price_cad_cents: 4990, price_brl_cents: 1 }, 'pt'), 4990);
 });
 
-test('localized picks the language and falls back to Portuguese', () => {
+test('localized picks the language; French falls back to English, everything to Portuguese', () => {
   const product = {
-    name_pt: 'Vaso', name_en: 'Vase', name_es: '',
-    description_pt: 'Feito sob encomenda', description_en: '   ', description_es: 'Hecho a pedido',
+    name_pt: 'Vaso', name_en: 'Vase', name_fr: '', name_es: 'Florero',
+    description_pt: 'Feito sob encomenda', description_en: '   ', description_fr: 'Fait sur commande',
   };
   assert.equal(localized(product, 'name', 'en'), 'Vase');
   assert.equal(localized(product, 'name', 'pt'), 'Vaso');
-  assert.equal(localized(product, 'name', 'es'), 'Vaso');
-  assert.equal(localized(product, 'description', 'es'), 'Hecho a pedido');
+  assert.equal(localized(product, 'name', 'fr'), 'Vase');
+  assert.equal(localized(product, 'description', 'fr'), 'Fait sur commande');
   assert.equal(localized(product, 'description', 'en'), 'Feito sob encomenda');
-  assert.equal(localized(product, 'name', 'fr'), 'Vaso');
+  // The retired Spanish text is never shown, whatever is asked for.
+  assert.equal(localized(product, 'name', 'es'), 'Vaso');
+  assert.equal(localized({ name_pt: 'Vaso' }, 'name', 'fr'), 'Vaso');
   assert.equal(localized(product, 'image_path', 'pt'), '');
   assert.equal(localized(null, 'name', 'pt'), '');
-  assert.equal(localized({ name_en: 'Only English' }, 'name', 'es'), '');
+  assert.equal(localized({ name_en: 'Only English' }, 'name', 'pt'), '');
 });
 
 test('imageUrl builds the public bucket URL and encodes each segment', () => {
@@ -124,7 +126,7 @@ test('imagePaths lists the cover first, then the extras, up to six', () => {
 test('formatFileSize uses the number style of the language', () => {
   assert.equal(formatFileSize(1258291, 'pt'), '1,2 MB');
   assert.equal(formatFileSize(1258291, 'en'), '1.2 MB');
-  assert.equal(formatFileSize(1258291, 'es'), '1,2 MB');
+  assert.equal(plain(formatFileSize(1258291, 'fr')), '1,2 MB');
   assert.equal(formatFileSize(5 * 1024 * 1024, 'pt'), '5 MB');
   assert.equal(formatFileSize(348160, 'en'), '340 KB');
   assert.equal(formatFileSize(512, 'pt'), '512 B');

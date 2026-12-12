@@ -40,5 +40,5 @@ test('pagination and newest-order URLs preserve active filters in every locale',
   const filters = adminOrderFiltersSchema.parse({ status: 'shipped', from: '2026-11-01', to: '2026-11-08' });
   expect(orderListHref('pt', true, filters, 'cursor')).toBe('/pt/admin/orders/?status=shipped&from=2026-11-01&to=2026-11-08&after=cursor');
   expect(orderListHref('en', true, filters)).toBe('/admin/orders/?status=shipped&from=2026-11-01&to=2026-11-08');
-  expect(orderListHref('es', false, filters, 'cursor')).toBe('/es/orders/?after=cursor');
+  expect(orderListHref('fr', false, filters, 'cursor')).toBe('/fr/orders/?after=cursor');
 });

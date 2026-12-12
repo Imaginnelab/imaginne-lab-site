@@ -1,14 +1,16 @@
+import { NavigationLink } from '@/components/navigation/NavigationLink';
 import { SectionLink } from '@/components/navigation/SectionLink';
 import type { Locale } from '@/i18n/config';
 import { localePath } from '@/i18n/config';
 import type { Dictionary } from '@/i18n/dictionaries';
-type Props = { locale: Locale; anchors: Dictionary['anchors']; copy: Dictionary['home']['hero']  };
+// orderHref: the product page the main button opens (the photo frame), or the catalogue.
+type Props = { locale: Locale; anchors: Dictionary['anchors']; copy: Dictionary['home']['hero']; orderHref: string };
 
 const arrow = "M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z";
 
 // The hero is a room: the product photo takes the right of the section (and runs up behind
 // the header), fading into the page colour on the side of the text and at the bottom.
-export function Hero({ locale, anchors, copy }: Props) {
+export function Hero({ locale, anchors, copy, orderHref }: Props) {
   return (
     <section className="hero hero-ambient">
       <div className="hero-media">
@@ -39,13 +41,13 @@ export function Hero({ locale, anchors, copy }: Props) {
             {copy.text005}
           </p>
           <div className="hero-actions">
-            <a className="btn btn-primary" href="https://www.instagram.com/imaginne.lab/" target="_blank" rel="noopener">
+            <NavigationLink className="btn btn-primary" href={orderHref}>
               {' '}{copy.text006}{' '}
-              <svg className="icon" viewBox="0 0 256 256">
+              <svg className="icon" viewBox="0 0 256 256" aria-hidden="true">
                 <path fill="currentColor" d={arrow}>
                 </path>
               </svg>
-            </a>
+            </NavigationLink>
             <SectionLink className="btn btn-ghost" href={localePath(locale) + "#"+anchors.products}>
               {copy.text007}
             </SectionLink>

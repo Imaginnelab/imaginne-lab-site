@@ -141,12 +141,12 @@
     "copySuffix": {
       "pt": " (cópia)",
       "en": " (copy)",
-      "es": " (copia)"
+      "fr": " (copie)"
     },
     "languages": {
       "pt": "Português",
       "en": "English",
-      "es": "Español"
+      "fr": "Français"
     },
     "specifications": {
       "category": "Categoria",
@@ -163,7 +163,7 @@
       "stock": "Estoque (unidades)",
       "measurements": "Medidas e estoque",
       "translated": "Informações por idioma",
-      "languageHint": "Dados básicos e nomes das cores são preenchidos por idioma. Características técnicas, fotos e modelo são compartilhados. Traduções opcionais vazias usam o português.",
+      "languageHint": "Dados básicos e nomes das cores são preenchidos por idioma. Características técnicas, fotos e modelo são compartilhados. Francês vazio usa o inglês; as demais traduções opcionais vazias usam o português.",
       "optionalHint": "Deixe vazio quando não se aplicar. Estoque vazio significa não informado; zero significa esgotado.",
       "invalid": "Revise o valor: respeite o limite indicado e use valores positivos. O estoque aceita zero e apenas números inteiros.",
       "basicData": "Dados básicos",
@@ -173,7 +173,7 @@
       "colorTone": "Escolher tom da cor",
       "colorPlaceholder": "Nome da cor, ex.: Verde oliva",
       "addColor": "Adicionar",
-      "colorHint": "Escolha o tom e adicione o nome da cor neste idioma. Você pode cadastrar até 20 cores por idioma. Sem tradução, o site usa a lista em português.",
+      "colorHint": "Escolha o tom e adicione o nome da cor neste idioma. Você pode cadastrar até 20 cores por idioma. Sem cores em francês, o site usa a lista em inglês; nos outros idiomas, a lista em português.",
       "removeColor": "Remover cor {name}",
       "colorNameRequired": "Informe um nome para a cor.",
       "colorDuplicate": "Essa cor já foi adicionada.",
@@ -261,5 +261,36 @@
     "deleteLabel": "Excluir o cupom {code}",
     "deleteTitle": "Excluir cupom?",
     "deleteText": "O cupom \"{code}\" será removido. Esta ação não pode ser desfeita."
+  },
+  "messages": {
+    "title": "Mensagens",
+    "intro": "Mensagens enviadas pelo formulário de contato da página inicial.",
+    "open": "Mensagens",
+    "back": "Voltar ao painel",
+    "empty": "Nenhuma mensagem ainda",
+    "emptyHelp": "As mensagens enviadas pelo formulário de contato aparecem aqui.",
+    "loadError": "Não foi possível carregar as mensagens. Tente novamente.",
+    "schemaMissing": "O formulário de contato ainda precisa ser configurado no banco (migração 20261212_contact_messages).",
+    "phone": "Telefone",
+    "email": "E-mail",
+    "received": "Recebida",
+    "language": "Idioma",
+    "reply": "Responder por e-mail",
+    "handled": "Respondida",
+    "pending": "Nova",
+    "markHandled": "Marcar como respondida",
+    "markPending": "Marcar como nova",
+    "delete": "Excluir",
+    "deleteTitle": "Excluir mensagem?",
+    "deleteText": "A mensagem de \"{name}\" será removida. Não é possível desfazer.",
+    "cancel": "Cancelar",
+    "saving": "Salvando…",
+    "deleting": "Excluindo…",
+    "error": "Não foi possível atualizar a mensagem. Tente novamente.",
+    "forbidden": "Somente administradores podem gerenciar mensagens.",
+    "older": "Mensagens anteriores",
+    "newest": "Mensagens mais recentes",
+    "count": "{n} novas",
+    "countOne": "1 nova"
   }
 }

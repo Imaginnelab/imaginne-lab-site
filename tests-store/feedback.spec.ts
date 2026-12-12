@@ -1,0 +1,182 @@
+import { expect, test, type BrowserContext } from '@playwright/test';
+
+// The requests from the store review of 2026-12: order buttons stay on the site, the contact
+// section has a message form (email and Instagram only, no address), the enlarged photo can be
+// browsed, and the site speaks Portuguese, English and French. Synthetic backend only.
+
+const id = '10000000-0000-4000-8000-000000000001';
+const adminId = '20000000-0000-4000-8000-000000000001';
+
+async function signInLocally(context: BrowserContext, userId = adminId) {
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  const jwt = [Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url'),
+    Buffer.from(JSON.stringify({ sub: userId, aud: 'authenticated', role: 'authenticated', exp, iat: exp - 3600 })).toString('base64url'), 'isolated'].join('.');
+  const session = { access_token: jwt, refresh_token: 'isolated-refresh', expires_in: 3600, expires_at: exp, token_type: 'bearer',
+    user: { id: userId, email: 'admin@isolated.test', aud: 'authenticated', app_metadata: { provider: 'email' }, user_metadata: {} } };
+  await context.addCookies([{ name: 'sb-127-auth-token', value: 'base64-' + Buffer.from(JSON.stringify(session)).toString('base64url'), domain: 'localhost', path: '/', httpOnly: true, sameSite: 'Lax' }]);
+}
+
+test('no order button sends people to Instagram; the hero opens a product, customization opens the form', async ({ page }) => {
+  for (const prefix of ['', '/pt', '/fr']) {
+    await page.goto(prefix + '/');
+    const hero = page.locator('.hero-actions .btn-primary');
+    await expect(hero).toHaveAttribute('href', prefix + '/products/' + id + '/');
+    await expect(hero).not.toHaveAttribute('target', '_blank');
+    await expect(page.locator('.spotlight .btn-primary')).toHaveAttribute('href', new RegExp('#contact$'));
+    await expect(page.locator('#mobile-panel .btn-primary')).toHaveAttribute('href', prefix + '/products/');
+    // Instagram remains only as a contact channel, never as the order button.
+    const instagram = page.locator('a[href*="instagram.com"]');
+    for (const link of await instagram.all()) await expect(link).not.toHaveClass(/btn-primary/);
+  }
+  await page.goto('/');
+  await page.locator('.hero-actions .btn-primary').click();
+  await expect(page).toHaveURL(new RegExp('/products/' + id + '/$'));
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sculptural vase');
+});
+
+test('the contact section shows email and Instagram, no address, and sends a validated message', async ({ page, request }) => {
+  await page.goto('/pt/');
+  const contact = page.locator('#contact');
+  await contact.scrollIntoViewIfNeeded();
+  await expect(contact.locator('a[href^="mailto:"]')).toHaveCount(1);
+  await expect(contact.locator('a[href*="instagram.com"]')).toHaveCount(1);
+  await expect(contact).not.toContainText(/Avenue|Street|Rua|Surrey|V3S/);
+  for (const label of ['Nome completo', 'Telefone', 'E-mail', 'Comentários']) await expect(contact.getByLabel(label, { exact: false }).first()).toBeVisible();
+
+  // Empty submit: every required field is flagged and focus goes to the first one.
+  await contact.getByRole('button', { name: 'Enviar mensagem', exact: true }).click();
+  await expect(contact.locator('#contact-name')).toHaveAttribute('aria-invalid', 'true');
+  await expect(contact.locator('#contact-email')).toHaveAttribute('aria-invalid', 'true');
+  await expect(contact.locator('#contact-message')).toHaveAttribute('aria-invalid', 'true');
+  await expect(contact.locator('#contact-phone')).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(contact.locator('#contact-name')).toBeFocused();
+
+  const before = (await (await request.get('http://127.0.0.1:4312/__contact')).json()).length;
+  await contact.locator('#contact-name').fill('Cliente Teste');
+  await contact.locator('#contact-phone').fill('+1 604 555 0101');
+  await contact.locator('#contact-email').fill('cliente@isolated.test');
+  await contact.locator('#contact-message').fill('Quero um porta-retrato com luz.\nTamanho 15 cm.');
+  await page.screenshot({ path: 'test-results/contact-form-filled.png', animations: 'disabled' });
+  await contact.getByRole('button', { name: 'Enviar mensagem', exact: true }).click();
+  await expect(contact.locator('.contact-status')).toContainText('Obrigado');
+  await expect(contact.locator('#contact-name')).toHaveValue('');
+  const stored = await (await request.get('http://127.0.0.1:4312/__contact')).json();
+  expect(stored.length).toBe(before + 1);
+  expect(stored[0]).toMatchObject({ name: 'Cliente Teste', email: 'cliente@isolated.test', phone: '+1 604 555 0101', locale: 'pt', message: 'Quero um porta-retrato com luz.\nTamanho 15 cm.' });
+  expect(stored[0].sender_hash).toMatch(/^[0-9a-f]{64}$/);
+});
+
+test('the contact form fits phones in each language, in light and dark themes', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [prefix, button] of [['', 'Send message'], ['/pt', 'Enviar mensagem'], ['/fr', 'Envoyer le message']]) {
+    await page.goto(prefix + '/#contact');
+    await expect(page.getByRole('button', { name: button, exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  await page.addInitScript(() => localStorage.setItem('imaginne-theme', 'dark'));
+  await page.goto('/fr/');
+  await page.locator('#contact').scrollIntoViewIfNeeded();
+  await page.locator('#contact').screenshot({ path: 'test-results/contact-mobile-dark-fr.png', animations: 'disabled' });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/');
+  await page.locator('#contact').scrollIntoViewIfNeeded();
+  await page.locator('#contact').screenshot({ path: 'test-results/contact-desktop-en.png', animations: 'disabled' });
+});
+
+test('a bot filling the hidden field gets a success message but nothing is stored', async ({ page, request }) => {
+  await page.goto('/');
+  const before = (await (await request.get('http://127.0.0.1:4312/__contact')).json()).length;
+  const contact = page.locator('#contact');
+  await contact.locator('#contact-name').fill('Bot');
+  await contact.locator('#contact-email').fill('bot@isolated.test');
+  await contact.locator('#contact-message').fill('Buy now');
+  await contact.locator('#contact-website').evaluate((input: HTMLInputElement) => { input.value = 'http://spam.example'; });
+  await contact.getByRole('button', { name: 'Send message', exact: true }).click();
+  await expect(contact.locator('.contact-status')).toContainText('Thank you');
+  expect((await (await request.get('http://127.0.0.1:4312/__contact')).json()).length).toBe(before);
+});
+
+test('the enlarged photo moves to the next and previous photos without closing', async ({ page }) => {
+  await page.goto('/products/' + id + '/');
+  const main = page.locator('.product-detail-photo');
+  await expect(main.locator('img').first()).toBeVisible();
+  await page.waitForFunction(() => [...document.querySelectorAll('.product-detail-photo img')].some((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0));
+  await main.click();
+  const zoom = page.locator('dialog.product-zoom');
+  await expect(zoom).toBeVisible();
+  await expect(zoom.locator('.product-zoom-counter')).toHaveText('1 / 2');
+  const first = await zoom.locator('img').getAttribute('src');
+  await zoom.getByRole('button', { name: 'Next image', exact: true }).click();
+  await expect(zoom).toBeVisible();
+  await expect(zoom.locator('.product-zoom-counter')).toHaveText('2 / 2');
+  expect(await zoom.locator('img').getAttribute('src')).not.toBe(first);
+  await page.keyboard.press('ArrowLeft');
+  await expect(zoom.locator('.product-zoom-counter')).toHaveText('1 / 2');
+  await page.keyboard.press('ArrowRight');
+  await expect(zoom.locator('.product-zoom-counter')).toHaveText('2 / 2');
+  // The gallery behind follows, so closing lands on the photo last seen.
+  await expect(page.locator('.product-gallery-controls span')).toHaveText('2 / 2');
+  await page.screenshot({ path: 'test-results/zoom-navigation.png', animations: 'disabled' });
+  await zoom.getByRole('button', { name: 'Close photo', exact: true }).click();
+  await expect(zoom).toHaveCount(0);
+
+  // Swipe on a phone.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/products/' + id + '/');
+  await page.waitForFunction(() => [...document.querySelectorAll('.product-detail-photo img')].some((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0));
+  await page.locator('.product-detail-photo').click();
+  const image = zoom.locator('img');
+  const box = (await image.boundingBox())!;
+  await image.dispatchEvent('pointerdown', { isPrimary: true, pointerId: 7, clientX: box.x + box.width * 0.8, clientY: box.y + box.height / 2, button: 0 });
+  await image.dispatchEvent('pointerup', { isPrimary: true, pointerId: 7, clientX: box.x + box.width * 0.2, clientY: box.y + box.height / 2, button: 0 });
+  await expect(zoom.locator('.product-zoom-counter')).toHaveText('2 / 2');
+  await page.screenshot({ path: 'test-results/zoom-navigation-mobile.png', animations: 'disabled' });
+  await page.keyboard.press('Escape');
+  await expect(zoom).toHaveCount(0);
+});
+
+test('Spanish is gone: the language menu offers Português, English and Français, and /es/ redirects', async ({ page, request }) => {
+  await page.goto('/pt/');
+  await page.locator('.lang-toggle').click();
+  await expect(page.locator('#lang-menu a')).toHaveText(['Português (Brasil)', 'English', 'Français']);
+  await page.locator('#lang-menu').getByRole('link', { name: 'Français', exact: true }).click();
+  await expect(page).toHaveURL(/\/fr\/$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  await expect(page.locator('.hero h1')).toContainText('Votre idée');
+  const old = await request.get('/es/products/', { maxRedirects: 0 });
+  expect(old.status()).toBe(308);
+  expect(new URL(old.headers().location, 'http://x').pathname).toBe('/products/');
+  await page.goto('/fr/products/' + id + '/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Vase sculptural');
+  await expect(page.locator('.product-detail-colors li')).toHaveText(['Rose', 'Blanc']);
+  await expect(page.locator('body')).not.toContainText('Blanco');
+});
+
+test('administrators read contact messages, mark them handled and delete them; visitors cannot', async ({ page, context, request }) => {
+  await page.goto('/fr/');
+  const contact = page.locator('#contact');
+  await contact.locator('#contact-name').fill('Message Admin');
+  await contact.locator('#contact-email').fill('admin-inbox@isolated.test');
+  await contact.locator('#contact-message').fill('Bonjour, un cadre lumineux ?');
+  await contact.getByRole('button', { name: 'Envoyer le message', exact: true }).click();
+  await expect(contact.locator('.contact-status')).toContainText('Merci');
+
+  const visitor = await request.get('/pt/admin/messages/', { maxRedirects: 0 });
+  expect(visitor.status()).toBe(307);
+  expect(await visitor.text()).not.toContain('Message Admin');
+
+  await signInLocally(context);
+  await page.goto('/pt/admin/');
+  await page.getByRole('link', { name: 'Mensagens', exact: true }).click();
+  await expect(page).toHaveURL(/\/pt\/admin\/messages\/$/);
+  const card = page.locator('.inbox-card').filter({ hasText: 'Message Admin' });
+  await expect(card).toContainText('Bonjour, un cadre lumineux ?');
+  await expect(card).toContainText('Français');
+  await expect(card.locator('a[href="mailto:admin-inbox@isolated.test"]')).toBeVisible();
+  await card.getByRole('button', { name: 'Marcar como respondida', exact: true }).click();
+  await expect(card.locator('.inbox-badge')).toHaveText('Respondida');
+  await page.screenshot({ path: 'test-results/admin-inbox.png', fullPage: true, animations: 'disabled' });
+  await card.getByRole('button', { name: 'Excluir', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Excluir', exact: true }).click();
+  await expect(page.locator('.inbox-card').filter({ hasText: 'Message Admin' })).toHaveCount(0);
+});

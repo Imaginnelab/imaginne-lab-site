@@ -3,16 +3,18 @@ import { getAdmin } from '@/lib/dal';
 import { searchFilter } from '@/lib/search';
 import { createClient } from '@/lib/supabase/server';
 import { type ListInput, listSchema } from './schemas';
-import { specificationColumns } from '@/lib/products/specifications';
+import { frenchColumns, specificationColumns } from '@/lib/products/specifications';
 import { productSpecificationsSchema } from '@/lib/products/specifications-schema';
-import { missingProductSpecifications } from '@/lib/products/schema-compatibility';
+import { missingFrenchColumns, missingProductSpecifications } from '@/lib/products/schema-compatibility';
 import { orderedLocalizedProductColors } from '@/lib/products/colors';
 
 // Reads for the admin pages. Each one checks the caller next to the data (the layout's check
 // is a convenience, not the protection) and names its columns, so nothing extra comes along.
 
-const LEGACY_PRODUCT_COLUMNS = 'id, name_pt, name_en, name_es, description_pt, description_en, description_es, price_cad_cents, image_path, extra_image_paths, model_path, model_bytes, is_active, sort_order, view_count' as const;
-const PRODUCT_COLUMNS = `${LEGACY_PRODUCT_COLUMNS},${specificationColumns},colors:cor(name,hex,locale,sort_order)` as const;
+const LEGACY_PRODUCT_COLUMNS = 'id, name_pt, name_en, description_pt, description_en, price_cad_cents, image_path, extra_image_paths, model_path, model_bytes, is_active, sort_order, view_count' as const;
+const PRODUCT_COLUMNS = `${LEGACY_PRODUCT_COLUMNS},${frenchColumns},${specificationColumns},colors:cor(name,hex,locale,sort_order)` as const;
+// Before 20261212_product_french: same list without the French columns (they read as empty).
+const WITHOUT_FRENCH = `${LEGACY_PRODUCT_COLUMNS},${specificationColumns},colors:cor(name,hex,locale,sort_order)` as const;
 const COUPON_COLUMNS = 'id, code, discount_type, percent_off, amount_off_cad_cents, starts_at, expires_at, max_uses, used_count, is_active';
 
 export type AdminPage<Row> = { rows: Row[]; total: number };
@@ -27,18 +29,19 @@ export async function listProducts(input: ListInput = {}) {
   if (!parsed.success || !(await getAdmin())) return null;
   const { offset, limit, search } = parsed.data;
   const supabase = await createClient();
-  const filter = orFilter(search, ['name_pt', 'name_en', 'name_es']);
+  const filter = orFilter(search, ['name_pt', 'name_en']);
   const read = async <const Columns extends string>(selected: Columns) => {
     const query = supabase.from('products').select(selected, { count: 'exact' });
     return (filter ? query.or(filter) : query)
       .order('sort_order', { ascending: true }).order('created_at', { ascending: false }).order('id', { ascending: true })
       .range(offset, offset + limit - 1);
   };
-  const full = await read(PRODUCT_COLUMNS);
+  let full = await read(PRODUCT_COLUMNS);
+  if (missingFrenchColumns(full.error)) full = await read(WITHOUT_FRENCH as typeof PRODUCT_COLUMNS);
   const { data, count, error } = missingProductSpecifications(full.error) ? await read(LEGACY_PRODUCT_COLUMNS) : full;
   if (error) return null;
   const defaults = productSpecificationsSchema.parse({});
-  return { rows: (data ?? []).map((row) => ({ ...defaults, ...row, colors: orderedLocalizedProductColors('colors' in row ? row.colors : []) })), total: count ?? 0 };
+  return { rows: (data ?? []).map((row) => ({ name_fr: '', description_fr: '', ...defaults, ...row, colors: orderedLocalizedProductColors('colors' in row ? row.colors : []) })), total: count ?? 0 };
 }
 
 export async function listCoupons(input: ListInput = {}) {

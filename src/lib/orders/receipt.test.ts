@@ -5,7 +5,7 @@ import { createReceiptPdf } from './receipt';
 import type { OrderDetail } from './model';
 import en from '../../../messages/orders/en.json';
 import pt from '../../../messages/orders/pt.json';
-import es from '../../../messages/orders/es.json';
+import fr from '../../../messages/orders/fr.json';
 
 const order: OrderDetail = {
   id: 'cs_test_receipt', number: 'RECEIPT001', createdAt: '2026-11-23T15:00:00.000Z', status: 'confirmed', paymentConfirmed: true,
@@ -28,7 +28,7 @@ async function read(pdf: Buffer) {
 }
 
 test('downloadable receipts preserve purchase data, accents, totals and translations without zero tax rows', async () => {
-  for (const [locale, copy] of [['en', en], ['pt', pt], ['es', es]] as const) {
+  for (const [locale, copy] of [['en', en], ['pt', pt], ['fr', fr]] as const) {
     const pdf = await createReceiptPdf(order, locale, copy.receipt);
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
     const pages = await read(pdf);

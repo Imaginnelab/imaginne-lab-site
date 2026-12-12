@@ -24,7 +24,7 @@
       "code": "PT",
       "pt": "Português (Brasil)",
       "en": "English",
-      "es": "Español"
+      "fr": "Français"
     },
     "theme": {
       "toggle": "Alternar tema"
@@ -50,7 +50,7 @@
       "ariaLabel003": "Idioma",
       "text008": "Português (Brasil)",
       "text009": "English",
-      "text010": "Español",
+      "text010": "Français",
       "ariaLabel004": "Alternar tema",
       "ariaLabel005": "Entrar",
       "text011": "Entrar",
@@ -65,7 +65,7 @@
       "ariaLabel001": "Idioma",
       "text006": "Português (Brasil)",
       "text007": "English",
-      "text008": "Español"
+      "text008": "Français"
     },
     "footer": {
       "alt001": "Imaginne Lab",
@@ -80,7 +80,7 @@
       "text009": "Conheça os produtos",
       "text010": "Contato",
       "text011": "Instagram",
-      "text012": "Fazer Pedido",
+      "text012": "Enviar mensagem",
       "text013": "© 2026 Imaginne Lab. Todos os direitos reservados.",
       "text014": "Feito camada por camada."
     }
@@ -124,7 +124,7 @@
       "text006": "A conversa",
       "text007": "Conte",
       "text008": "sua ideia.",
-      "text009": "Chame no Instagram, descreva a peça e mande referências se tiver. Acertamos os detalhes juntos.",
+      "text009": "Envie uma mensagem pelo formulário no fim desta página ou pelo Instagram, descreva a peça e mande referências, se tiver. Combinamos os detalhes juntos.",
       "text010": "Envie um esboço, foto ou inspiração.",
       "text011": "Conte como você vai usar a peça.",
       "text012": "Combine os detalhes antes de começar.",
@@ -167,7 +167,7 @@
       "text049": "A chegada",
       "text050": "Pronta",
       "text051": "para você.",
-      "text052": "Embalada com cuidado e enviada até a sua porta. Combinamos os detalhes da entrega com você pelo Instagram.",
+      "text052": "Embalado com cuidado e enviado até a sua porta. Combinamos os detalhes da entrega com você por e-mail ou Instagram.",
       "text053": "Embalagem que protege a sua peça.",
       "text054": "Detalhes da entrega combinados juntos.",
       "text055": "Pronta para usar, presentear ou decorar.",
@@ -192,7 +192,33 @@
     },
     "contact": {
       "text001": "Vamos imprimir sua ideia?",
-      "text003": "Fazer Pedido"
+      "lede": "Conte qual peça você imagina ou tire uma dúvida sobre um pedido. Costumamos responder em até um dia útil.",
+      "emailLabel": "E-mail",
+      "instagramLabel": "Instagram",
+      "form": {
+        "title": "Envie uma mensagem",
+        "name": "Nome completo",
+        "phone": "Telefone",
+        "email": "E-mail",
+        "message": "Comentários",
+        "messagePlaceholder": "Sua ideia, o tamanho que precisa, um prazo ou uma dúvida sobre um pedido…",
+        "optional": "(opcional)",
+        "required": "Campo obrigatório",
+        "send": "Enviar mensagem",
+        "sending": "Enviando…",
+        "success": "Obrigado! Sua mensagem chegou ao nosso estúdio. Responderemos por e-mail em breve.",
+        "fieldErrors": {
+          "name": "Informe seu nome.",
+          "phone": "Use apenas números, espaços e + ( ) - .",
+          "email": "Informe um e-mail válido.",
+          "message": "Escreva sua mensagem (até 4.000 caracteres)."
+        },
+        "errors": {
+          "invalid": "Confira os campos destacados.",
+          "rateLimited": "Você enviou várias mensagens em pouco tempo. Aguarde um pouco ou escreva direto para o nosso e-mail.",
+          "unavailable": "Não conseguimos enviar sua mensagem agora. Tente de novo ou escreva direto para o nosso e-mail."
+        }
+      }
     }
   },
   "catalogue": {
@@ -209,7 +235,7 @@
     "ariaLabel003": "Idioma",
     "text009": "Português (Brasil)",
     "text010": "English",
-    "text011": "Español",
+    "text011": "Français",
     "ariaLabel004": "Alternar tema",
     "ariaLabel005": "Entrar",
     "text012": "Entrar",
@@ -222,7 +248,7 @@
     "ariaLabel007": "Idioma",
     "text018": "Português (Brasil)",
     "text019": "English",
-    "text020": "Español",
+    "text020": "Français",
     "text021": "Voltar ao início",
     "text022": "Pequenas peças. Infinitas possibilidades.",
     "text023": "Veja todas as peças do nosso estúdio, explore os detalhes e faça seu pedido diretamente com a gente.",
@@ -241,7 +267,7 @@
     "text034": "Conheça os produtos",
     "text035": "Contato",
     "text036": "Instagram",
-    "text037": "Fazer Pedido",
+    "text037": "Enviar mensagem",
     "text038": "© 2026 Imaginne Lab. Todos os direitos reservados.",
     "text039": "Feito camada por camada."
   },
@@ -364,7 +390,8 @@
       "colour": "Cor",
       "madeToOrder": "Feito sob encomenda",
       "more": "Você também pode gostar",
-      "visitStore": "Ver todas as peças da Imaginne Lab"
+      "visitStore": "Ver todas as peças da Imaginne Lab",
+      "closeZoom": "Fechar foto"
     },
     "checkout": {
       "title": "Finalizar compra",

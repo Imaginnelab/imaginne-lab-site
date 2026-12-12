@@ -58,12 +58,12 @@ import {
 const ID = '0b1c2d3e-0000-4000-8000-000000000001';
 const product = {
   ...productSpecificationsSchema.parse({}),
-  name_pt: 'Vaso', name_en: 'Vase', name_es: 'Jarrón', description_pt: 'd', description_en: 'd', description_es: 'd',
+  name_pt: 'Vaso', name_en: 'Vase', name_fr: 'Vase', description_pt: 'd', description_en: 'd', description_fr: 'd',
   price_cad_cents: 4990, image_path: 'nova-capa.webp', extra_image_paths: ['extra-1.webp'], model_path: 'novo.glb', model_bytes: 5,
   is_active: true, sort_order: 0,
 };
 const coupon = { code: 'VERAO10', discount_type: 'percent', percent_off: 10, amount_off_cad_cents: null, starts_at: null, expires_at: null, max_uses: null, is_active: true };
-const PRODUCT_COLUMNS = [...Object.keys(productSpecificationsSchema.parse({})), 'description_en', 'description_es', 'description_pt', 'extra_image_paths', 'image_path', 'is_active', 'model_bytes', 'model_path', 'name_en', 'name_es', 'name_pt', 'price_cad_cents', 'sort_order'].sort();
+const PRODUCT_COLUMNS = [...Object.keys(productSpecificationsSchema.parse({})), 'description_en', 'description_fr', 'description_pt', 'extra_image_paths', 'image_path', 'is_active', 'model_bytes', 'model_path', 'name_en', 'name_fr', 'name_pt', 'price_cad_cents', 'sort_order'].sort();
 const COUPON_COLUMNS = ['amount_off_cad_cents', 'code', 'discount_type', 'expires_at', 'is_active', 'max_uses', 'percent_off', 'starts_at'];
 const writes = () => state.calls.filter((call) => call.op !== 'select');
 const keys = (value: unknown) => Object.keys(value as object).sort();
@@ -117,7 +117,7 @@ test('invalid input never reaches the database or storage', async () => {
 test('product actions save product and colour rows in one RPC without writing per-language colour columns', async () => {
   state.answers['products.save'] = { data: ID };
   state.answers['products.select'] = { data: { image_path: product.image_path, extra_image_paths: product.extra_image_paths, model_path: product.model_path } };
-  const input = { ...product, colors: [{ name: 'Verde', hex: '#556b2f', locale: 'pt' }, { name: 'Green', hex: '#556B2F', locale: 'en' }, { name: 'Verde', hex: '#556B2F', locale: 'es' }] };
+  const input = { ...product, colors: [{ name: 'Verde', hex: '#556b2f', locale: 'pt' }, { name: 'Green', hex: '#556B2F', locale: 'en' }, { name: 'Vert', hex: '#556B2F', locale: 'fr' }] };
   assert.deepEqual(await createProduct(input), { ok: true });
   assert.deepEqual(await updateProduct(ID, input), { ok: true });
   for (const write of writes()) {
@@ -256,4 +256,32 @@ test('changing the featured photo saves the new order and never deletes retained
   assert.deepEqual(payload.extra_image_paths, ['nova-capa.webp']);
   assert.equal(state.removed.every((entry) => !entry.photos.length && !entry.models.length), true);
   assert.deepEqual(state.revalidated, ['/[locale]']);
+});
+
+test('on a database without the French migration, the save is retried once in the old shape', async () => {
+  state.admin = { id: 'admin' };
+  let attempt = 0;
+  state.answers['products.save'] = { data: ID };
+  const answers = state.answers;
+  // First answer: the old RPC refuses the French keys. Second: success.
+  Object.defineProperty(answers, 'products.save', { configurable: true, get: () => (++attempt === 1
+    ? { data: null, error: { code: '22023', message: 'Unsupported product column' }, status: 400 }
+    : { data: ID }) });
+  const input = { ...product, name_fr: 'Vase FR', colors: [{ name: 'Verde', hex: '#556b2f', locale: 'pt' }, { name: 'Vert', hex: null, locale: 'fr' }] };
+  assert.deepEqual(await createProduct(input), { ok: true });
+  const saves = writes();
+  assert.equal(saves.length, 2);
+  const legacy = saves[1].payload as Record<string, unknown>;
+  assert.equal(Object.keys(legacy).some((key) => key.endsWith('_fr')), false);
+  assert.equal(legacy.name_es, product.name_en);
+  assert.equal(legacy.description_es, product.description_en);
+  assert.deepEqual(state.colorCalls[1], [{ name: 'Verde', hex: '#556B2F', locale: 'pt' }]);
+  delete answers['products.save'];
+});
+
+test('other refusals of the save are not retried', async () => {
+  state.admin = { id: 'admin' };
+  state.answers['products.save'] = { data: null, error: { code: '22023', message: 'Too many colours' }, status: 400 };
+  assert.deepEqual(await createProduct(product), { ok: false, code: 'invalid' });
+  assert.equal(writes().length, 1);
 });

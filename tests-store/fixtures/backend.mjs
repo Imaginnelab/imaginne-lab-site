@@ -3,24 +3,29 @@ import { readFile } from 'node:fs/promises';
 
 const product = {
   id: '10000000-0000-4000-8000-000000000001',
-  name_en: 'Sculptural vase', name_pt: 'Vaso escultural', name_es: 'Florero escultórico',
+  name_en: 'Sculptural vase', name_pt: 'Vaso escultural', name_fr: 'Vase sculptural', name_es: 'Florero escultórico',
   description_en: 'A sculptural piece for your space.\nPrinted layer by layer, with a distinctive finish.',
   description_pt: 'Uma peça escultural para o seu espaço.\nImpressa camada por camada, com acabamento único.',
+  description_fr: 'Une pièce sculpturale pour votre espace.\nImprimée couche par couche, avec une finition unique.',
   description_es: 'Una pieza escultórica para tu espacio.\nImpresa capa por capa, con un acabado único.',
   price_cad_cents: 4990, image_path: 'vase.jpg', extra_image_paths: ['vase-detail.jpg'],
   model_path: 'vase.glb', model_bytes: 1024, view_count: 0, is_active: true, sort_order: 0,
-  category_pt: 'Decoração', category_en: 'Home decor', category_es: 'Decoración',
-  material_pt: 'PLA', material_en: 'PLA', material_es: 'PLA',
-  finish_pt: 'Texturizado', finish_en: 'Textured', finish_es: 'Texturizado',
-  care_pt: 'Limpar com pano úmido.', care_en: 'Clean with a damp cloth.', care_es: 'Limpiar con un paño húmedo.',
+  category_pt: 'Decoração', category_en: 'Home decor', category_fr: 'Décoration', category_es: 'Decoración',
+  material_pt: 'PLA', material_en: 'PLA', material_fr: 'PLA', material_es: 'PLA',
+  finish_pt: 'Texturizado', finish_en: 'Textured', finish_fr: 'Texturé', finish_es: 'Texturizado',
+  care_pt: 'Limpar com pano úmido.', care_en: 'Clean with a damp cloth.', care_fr: 'Nettoyer avec un chiffon humide.', care_es: 'Limpiar con un paño húmedo.',
   colors: [{ id: '30000000-0000-4000-8000-000000000001', name: 'Rosa', hex: '#FFC0CB', locale: 'pt', sort_order: 0 }, { id: '30000000-0000-4000-8000-000000000002', name: 'branco', hex: '#FFFFFF', locale: 'pt', sort_order: 1 },
     { id: '30000000-0000-4000-8000-000000000003', name: 'Pink', hex: '#FFC0CB', locale: 'en', sort_order: 0 }, { id: '30000000-0000-4000-8000-000000000004', name: 'White', hex: '#FFFFFF', locale: 'en', sort_order: 1 },
-    { id: '30000000-0000-4000-8000-000000000005', name: 'Rosa', hex: '#FFC0CB', locale: 'es', sort_order: 0 }, { id: '30000000-0000-4000-8000-000000000006', name: 'Blanco', hex: '#FFFFFF', locale: 'es', sort_order: 1 }],
+    { id: '30000000-0000-4000-8000-000000000005', name: 'Rose', hex: '#FFC0CB', locale: 'fr', sort_order: 0 }, { id: '30000000-0000-4000-8000-000000000006', name: 'Blanc', hex: '#FFFFFF', locale: 'fr', sort_order: 1 },
+    // A retired Spanish row still in the database must not show anywhere.
+    { id: '30000000-0000-4000-8000-000000000007', name: 'Blanco', hex: '#FFFFFF', locale: 'es', sort_order: 0 }],
   width_cm: 12.5, height_cm: 20, depth_cm: 12.5, weight_g: 180, stock_quantity: 8,
 };
 const quote = { ...product, id: '10000000-0000-4000-8000-000000000002', price_cad_cents: null, model_path: null, model_bytes: null,
-  name_en: 'Custom vase', name_pt: 'Vaso personalizado', name_es: 'Florero personalizado', extra_image_paths: [], stock_quantity: 0 };
+  name_en: 'Custom vase', name_pt: 'Vaso personalizado', name_fr: 'Vase personnalisé', name_es: 'Florero personalizado', extra_image_paths: [], stock_quantity: 0 };
 const writes = [];
+// Contact messages sent through the RPC, as the database would keep them.
+const contactMessages = [];
 const checkoutSessions = new Map();
 const checkoutAttempts = new Map();
 const checkoutItems = new Map();
@@ -156,6 +161,24 @@ createServer(async (request, response) => {
     writes.push({ ...body.p_product, colors: body.p_colors, product_id: body.p_id });
     response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify(body.p_id ?? product.id)); return;
   }
+  if (request.method === 'POST' && url.pathname === '/rest/v1/rpc/submit_contact_message') {
+    const body = await readBody(request);
+    const recent = contactMessages.filter((message) => message.sender_hash === body.p_sender_hash).length;
+    if (recent >= 5) { response.writeHead(400, { 'Content-Type': 'application/json' }); response.end('{"code":"54000","message":"Too many messages"}'); return; }
+    const id = '40000000-0000-4000-8000-' + String(contactMessages.length + 1).padStart(12, '0');
+    contactMessages.unshift({ id, name: body.p_name, email: body.p_email, phone: body.p_phone, message: body.p_message, locale: body.p_locale,
+      sender_hash: body.p_sender_hash, handled: false, created_at: new Date().toISOString() });
+    response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify(id)); return;
+  }
+  if (url.pathname === '/rest/v1/contact_messages' && ['PATCH', 'DELETE'].includes(request.method)) {
+    const admin = request.headers.authorization?.endsWith('.isolated') && currentUserId === user.id;
+    const id = url.searchParams.get('id')?.slice(3);
+    const index = contactMessages.findIndex((message) => message.id === id);
+    if (!admin || index < 0) { response.writeHead(200, { 'Content-Type': 'application/json' }); response.end('[]'); return; }
+    if (request.method === 'DELETE') contactMessages.splice(index, 1);
+    else Object.assign(contactMessages[index], { handled: (await readBody(request)).handled === true });
+    response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify([{ id }])); return;
+  }
   if (request.method === 'PATCH' && url.pathname === '/rest/v1/products' && request.headers.authorization?.endsWith('.isolated')) {
     const body = await readBody(request);
     writes.push(body);
@@ -171,6 +194,15 @@ createServer(async (request, response) => {
   else if (url.pathname === '/auth/v1/user') data = { ...user, id: currentUserId, email: currentUserId === user.id ? user.email : 'customer-' + currentUserId.slice(-1) + '@isolated.test' };
   else if (url.pathname === '/rest/v1/users') data = { full_name: currentUserId === user.id ? 'Isolated Admin' : 'Cliente Teste', is_admin: currentUserId === user.id };
   else if (url.pathname === '/rest/v1/coupons') data = [];
+  else if (url.pathname === '/__contact') data = contactMessages;
+  else if (url.pathname === '/rest/v1/contact_messages') {
+    // RLS: only the administrator reads; everybody else sees nothing.
+    const admin = request.headers.authorization?.endsWith('.isolated') && currentUserId === user.id;
+    let rows = admin ? contactMessages : [];
+    if (url.searchParams.get('handled') === 'eq.false') rows = rows.filter((message) => !message.handled);
+    response.setHeader('Content-Range', (rows.length ? '0-' + (rows.length - 1) : '*') + '/' + rows.length);
+    data = request.method === 'HEAD' ? undefined : rows;
+  }
   else if (url.pathname === '/rest/v1/site_settings') data = { maintenance_mode: false };
   else if (url.pathname === '/rest/v1/products') {
     const legacy = url.searchParams.get('id')?.includes('10000000-0000-4000-8000-000000000005');
@@ -185,8 +217,8 @@ createServer(async (request, response) => {
     const ids = url.searchParams.get('id');
     if (ids?.startsWith('in.')) data = data.filter((row) => ids.includes(row.id));
     if (ids?.startsWith('eq.')) data = data.filter((row) => ids.slice(3) === row.id);
-    if (legacy) data = [{ id: '10000000-0000-4000-8000-000000000005', name_pt: 'Vaso anterior à migração', name_en: 'Legacy vase', name_es: 'Florero anterior',
-      description_pt: product.description_pt, description_en: product.description_en, description_es: product.description_es,
+    if (legacy) data = [{ id: '10000000-0000-4000-8000-000000000005', name_pt: 'Vaso anterior à migração', name_en: 'Legacy vase',
+      description_pt: product.description_pt, description_en: product.description_en,
       price_cad_cents: 4990, image_path: 'vase.jpg', extra_image_paths: [], model_path: null, model_bytes: null, view_count: 0 }];
     if (url.searchParams.has('view_count')) data = [];
     response.setHeader('Content-Range', '0-' + Math.max(0, data.length - 1) + '/' + data.length);

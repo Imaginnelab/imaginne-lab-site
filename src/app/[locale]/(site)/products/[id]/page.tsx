@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { NavigationLink as Link } from '@/components/navigation/NavigationLink';
 import { notFound } from 'next/navigation';
-import { isLocale, localePath } from '@/i18n/config';
+import { intlLocale, isLocale, localePath } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionaries';
 import { getProduct, getProductPage } from '@/lib/products/queries';
 import { productIdSchema } from '@/lib/products/input';
@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: { canonical: url, languages: {
       en: 'https://www.imaginnelab.com' + localePath('en', path),
       'pt-BR': 'https://www.imaginnelab.com' + localePath('pt', path),
-      es: 'https://www.imaginnelab.com' + localePath('es', path),
+      fr: 'https://www.imaginnelab.com' + localePath('fr', path),
       'x-default': 'https://www.imaginnelab.com' + localePath('en', path),
     } },
     openGraph: { title, description: product.description, url, images: [{ url: product.photos[0], alt: product.name }] },
@@ -50,7 +50,7 @@ export default async function ProductDetailPage({ params }: Props) {
   const copy = t.store.detail;
   if (!product) return <ProductLoadError locale={locale} copy={{ loadError: copy.loadError, retry: copy.retry, back: copy.back }} />;
   const more = await getProductPage({ locale });
-  const number = new Intl.NumberFormat({ en: 'en-CA', pt: 'pt-BR', es: 'es-ES' }[locale], { maximumFractionDigits: 2 });
+  const number = new Intl.NumberFormat(intlLocale[locale], { maximumFractionDigits: 2 });
   const stock = product.stockQuantity === null ? copy.specifications.stockUnknown : product.stockQuantity === 0 ? copy.specifications.stockEmpty :
     copy.specifications.stockAvailable.replace('{count}', number.format(product.stockQuantity));
   const stockTone = product.stockQuantity === null ? 'unknown' : product.stockQuantity === 0 ? 'out' : 'in';
@@ -82,7 +82,7 @@ export default async function ProductDetailPage({ params }: Props) {
       {/* A store listing: photos, what the piece is, and the buy box, side by side. */}
       <ProductSelection key={product.id + ':' + locale} colors={product.colors}>
         <div className="product-detail-grid">
-          <ProductGallery key={product.id} product={product} locale={locale} copy={t.store.card} detail={{ imageError: copy.imageError, previous: copy.previous, next: copy.next }} />
+          <ProductGallery key={product.id} product={product} locale={locale} copy={t.store.card} detail={{ imageError: copy.imageError, previous: copy.previous, next: copy.next, closeZoom: copy.closeZoom }} />
           <div className="product-overview">
             <h1 className="product-detail-title">{product.name}</h1>
             <Link className="product-store-link" href={localePath(locale, '/products')}>{copy.visitStore}</Link>

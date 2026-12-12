@@ -9,7 +9,7 @@ const colors: ProductColorOption[] = [
 ];
 test('cart colours come from the selected product row and use a translated name for the same HEX', () => {
   expect(cartColor(colors, colors[0].id, 'en')).toEqual(colors[1]);
-  expect(cartColor(colors, colors[0].id, 'es')).toEqual(colors[0]);
+  expect(cartColor(colors, colors[0].id, 'fr')).toEqual(colors[0]);
   expect(cartColor(colors, colors[2].id, 'en')).toEqual(colors[2]);
   expect(cartColor(colors, '30000000-0000-4000-8000-000000000099', 'pt')).toBeNull();
   expect(cartColor([], colors[0].id, 'pt')).toBeNull();

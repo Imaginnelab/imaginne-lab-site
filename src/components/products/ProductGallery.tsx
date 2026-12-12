@@ -12,7 +12,7 @@ import { ProductZoom, paintedRect } from './ProductZoom';
 const noInterest = () => {};
 export function ProductGallery({ product, locale, copy, detail }: {
   product: ProductDTO; locale: Locale; copy: Dictionary['store']['card'];
-  detail: Pick<Dictionary['store']['detail'], 'imageError' | 'previous' | 'next'>;
+  detail: Pick<Dictionary['store']['detail'], 'imageError' | 'previous' | 'next' | 'closeZoom'>;
 }) {
   const photo = useRef<HTMLDivElement>(null);
   const gesture = useRef<{ x: number; y: number; id: number } | null>(null);
@@ -33,14 +33,14 @@ export function ProductGallery({ product, locale, copy, detail }: {
     if (target < product.photos.length) setVisited((current) => new Set([...current, target]));
   }
   // A click (or Enter) on the photo opens it large in the middle of the screen.
-  const [zoom, setZoom] = useState<{ src: string; from: DOMRect; size: { width: number; height: number } } | null>(null);
+  const [zoom, setZoom] = useState<{ from: DOMRect; size: { width: number; height: number } } | null>(null);
   function shownImage() {
     const src = product.photos[index];
     return [...photo.current?.querySelectorAll('img') ?? []].find((image) => image.getAttribute('src') === src && image.complete && image.naturalWidth > 0) ?? null;
   }
   function openZoom() {
     const image = modelSelected ? null : shownImage();
-    if (image) setZoom({ src: image.currentSrc || image.src, from: paintedRect(image), size: { width: image.naturalWidth, height: image.naturalHeight } });
+    if (image) setZoom({ from: paintedRect(image), size: { width: image.naturalWidth, height: image.naturalHeight } });
   }
   const closeZoom = useCallback(() => setZoom(null), []);
   return <div className="product-gallery" role="group" aria-label={copy.views}>
@@ -93,7 +93,9 @@ export function ProductGallery({ product, locale, copy, detail }: {
       </div> : null}
       <p className="products-status" aria-live="polite">{modelSelected ? copy.modelBadge : `${copy.photo} ${index + 1} / ${product.photos.length}`}</p>
     </div>
-    {zoom ? <ProductZoom src={zoom.src} alt={`${copy.photo} ${index + 1}: ${product.name}`} size={zoom.size} from={zoom.from}
+    {zoom ? <ProductZoom photos={product.photos} index={Math.min(index, product.photos.length - 1)} alt={`${copy.photo} ${index + 1}: ${product.name}`}
+      size={zoom.size} from={zoom.from} onNavigate={show}
+      labels={{ previous: detail.previous, next: detail.next, close: detail.closeZoom, counter: `${Math.min(index, product.photos.length - 1) + 1} / ${product.photos.length}` }}
       origin={() => { const image = shownImage(); return image ? paintedRect(image) : null; }} onClosed={closeZoom} /> : null}
   </div>;
 }

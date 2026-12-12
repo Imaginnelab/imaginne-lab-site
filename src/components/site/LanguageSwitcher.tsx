@@ -7,8 +7,8 @@ import { htmlLang, localePath, type Locale } from '@/i18n/config';
 import type { Dictionary } from '@/i18n/dictionaries';
 
 type Copy = Dictionary['site']['language'];
-const flags: Record<Locale, string> = { en: '#flag-ca', pt: '#flag-br', es: '#flag-es' };
-const order: Locale[] = ['pt', 'en', 'es'];
+const flags: Record<Locale, string> = { en: '#flag-ca', pt: '#flag-br', fr: '#flag-fr' };
+const order: Locale[] = ['pt', 'en', 'fr'];
 
 function Flag({ locale }: { locale: Locale }) {
   return <svg className="lang-flag" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><use href={flags[locale]} /></svg>;
@@ -16,7 +16,7 @@ function Flag({ locale }: { locale: Locale }) {
 
 export function LanguageList({ locale, copy, homeOnly = false }: { locale: Locale; copy: Copy; homeOnly?: boolean }) {
   const pathname = usePathname();
-  const path = homeOnly ? '/' : (pathname?.replace(/^\/(?:en|pt|es)(?=\/|$)/, '') || '/');
+  const path = homeOnly ? '/' : (pathname?.replace(/^\/(?:en|pt|fr|es)(?=\/|$)/, '') || '/');
   return (
     <div className="lang-list" role="group" aria-label={copy.group}>
       {order.map((language) => (

@@ -97,7 +97,7 @@ test('requires sign-in and blocks aggregate stock excess across colour variants'
 
 test('empty checkout and invalid return links are safe on mobile in each locale', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of ['/checkout/', '/pt/checkout/', '/es/checkout/']) {
+  for (const path of ['/checkout/', '/pt/checkout/', '/fr/checkout/']) {
     await page.goto(path);
     await expect(page.locator('.checkout-empty')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

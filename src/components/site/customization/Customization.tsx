@@ -1,10 +1,12 @@
-import type { Locale } from '@/i18n/config';
+import { SectionLink } from '@/components/navigation/SectionLink';
+import { localePath, type Locale } from '@/i18n/config';
 import type { Dictionary } from '@/i18n/dictionaries';
 import { CustomizationScene } from './CustomizationScene';
 
 type Props = { locale: Locale; anchors: Dictionary['anchors']; copy: Dictionary['home']['customization']  };
 
-export function Customization({ anchors, copy }: Props) {
+// A custom piece starts with a conversation: the button scrolls to the contact form.
+export function Customization({ locale, anchors, copy }: Props) {
   return (
     <section className="section" id={anchors.customization}>
       <div className="wrap">
@@ -41,9 +43,9 @@ export function Customization({ anchors, copy }: Props) {
                 </li>
               </ul>
               <div>
-                <a className="btn btn-primary" href="https://www.instagram.com/imaginne.lab/" target="_blank" rel="noopener">
+                <SectionLink className="btn btn-primary" href={localePath(locale) + '#' + anchors.contact}>
                   {copy.text007}
-                </a>
+                </SectionLink>
               </div>
             </div>
             <div className="spotlight-visual">

@@ -9,7 +9,7 @@ const adminTitle = (locale: string): string => JSON.parse(readFileSync(`messages
 const doors = [
   { path: '/admin/', home: '/', locale: 'en' },
   { path: '/pt/admin/', home: '/pt/', locale: 'pt' },
-  { path: '/es/admin/', home: '/es/', locale: 'es' },
+  { path: '/fr/admin/', home: '/fr/', locale: 'fr' },
 ];
 
 for (const { path, home, locale } of doors) {
@@ -20,7 +20,9 @@ for (const { path, home, locale } of doors) {
     const body = await first.text();
     expect(body).not.toContain('data-admin-root');
     expect(body).not.toContain('admin-title');
-    expect(body).not.toContain(adminTitle(locale));
+    // The words themselves are public (the account menu links to the dashboard for admins), so
+    // what must not go out is the dashboard's own page title.
+    expect(/<title>([^<]*)<\/title>/.exec(body)?.[1] ?? '').not.toContain(adminTitle(locale));
 
     await page.goto(path);
     expect(new URL(page.url()).pathname).toBe(home);

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import type { Dictionary } from '@/i18n/dictionaries';
-import type { Locale } from '@/i18n/config';
+import { intlLocale, type Locale } from '@/i18n/config';
 import type { ModelController, ModelState } from './model-runtime';
 
 type Copy = Dictionary['store']['card'];
@@ -42,7 +42,7 @@ export function ModelMedia({ photo, selected, url, bytes, poster, name, locale, 
   }, [photo, url, bytes, poster, name, copy.modelAlt, interest, onReady, onUnsupported]);
   const pending = state.phase === 'queued' || state.phase === 'loading' || state.phase === 'preparing';
   const size = bytes && bytes <= 15 * 1024 * 1024 ? copy.modelSize.replace('{size}',
-    new Intl.NumberFormat({ en: 'en-CA', pt: 'pt-BR', es: 'es-ES' }[locale], { maximumFractionDigits: 1 }).format(bytes / 1_000_000)) : '';
+    new Intl.NumberFormat(intlLocale[locale], { maximumFractionDigits: 1 }).format(bytes / 1_000_000)) : '';
   const message = state.phase === 'queued' ? copy.queuedModel : state.phase === 'preparing' ? copy.preparingModel :
     state.phase === 'loading' ? copy.loadingModel + (state.progress === null ? '' : ' ' + Math.floor(state.progress / 10) * 10 + '%') :
     state.phase === 'error' ? copy.errorModel : state.phase === 'ready' ? copy.readyModel : state.manual ? '' : copy.waitingModel;

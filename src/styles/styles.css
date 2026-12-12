@@ -927,57 +927,86 @@ html[data-nav="scrolled"] .nav:not(.is-synced) .wrap::before {
 /* ---------------------------------------------------------
    Final CTA band
 --------------------------------------------------------- */
-/* The closing scene: the mascot, big and waving, next to a speech bubble with one question
-   and the order button. Pointing at the button gets the mascot excited. */
+/* The closing scene: the mascot and the ways to reach the studio on one side, the message form
+   on the other. Pointing at the send button gets the mascot excited. */
 .cta-band { position: relative; overflow: hidden; }
-.cta-stage {
+.contact-stage {
   position: relative;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   align-items: center;
-  justify-content: center;
-  gap: clamp(1.5rem, 4vw, 3.5rem);
+  gap: clamp(2rem, 5vw, 4.5rem);
 }
 /* A warm light behind the mascot, as if the bulb were switched on. */
-.cta-stage::before {
+.contact-stage::before {
   content: "";
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: min(760px, 120%);
+  left: 0;
+  top: 10%;
+  width: min(620px, 90%);
   aspect-ratio: 2 / 1;
   z-index: -1;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 203, 41, .28), transparent);
-  transform: translate(-58%, -50%);
+  background: radial-gradient(closest-side, rgba(255, 203, 41, .26), transparent);
+  transform: translate(-18%, -20%);
 }
 .mascot { display: block; overflow: visible; }
 .mascot .scene-mascot, .mascot .scene-shadow, .mascot .scene-sparks path, .mascot .scene-eyes { transform-box: fill-box; }
 .mascot .scene-wave { transform-box: view-box; transform-origin: 594px 292px; }
-.cta-mascot { flex: none; width: clamp(150px, 17vw, 220px); height: auto; }
-.cta-bubble {
-  position: relative;
-  display: grid;
-  justify-items: start;
-  gap: 1.4rem;
-  max-width: 30rem;
-  padding: clamp(1.6rem, 3vw, 2.4rem) clamp(1.6rem, 3vw, 2.6rem);
-  border-radius: 32px;
+.cta-mascot { flex: none; width: clamp(120px, 13vw, 170px); height: auto; }
+.contact-intro { display: grid; justify-items: start; gap: 1.1rem; }
+.contact-intro h2 { font-size: clamp(1.9rem, 3.4vw, 2.8rem); font-weight: 600; letter-spacing: -.02em; line-height: 1.1; text-wrap: balance; }
+.contact-lede { max-width: 34ch; color: var(--ink-soft); font-size: 1.05rem; line-height: 1.6; text-wrap: pretty; }
+.contact-channels { display: grid; gap: .65rem; width: 100%; max-width: 24rem; margin: .4rem 0 0; padding: 0; list-style: none; }
+.contact-channel {
+  display: flex; align-items: center; gap: .85rem; text-align: left;
+  padding: .8rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--bg-elevated); color: var(--ink); text-decoration: none; overflow-wrap: anywhere;
+  transition: border-color .2s, transform .2s var(--ease-out), box-shadow .2s;
+}
+.contact-channel:hover { border-color: var(--border-strong); transform: translateY(-1px); box-shadow: 0 10px 24px -18px rgba(var(--shadow-color), .5); }
+.contact-channel:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.contact-channel .icon { flex: none; width: 2.4rem; height: 2.4rem; padding: .55rem; border-radius: 50%; background: var(--amber); color: var(--amber-ink); }
+.contact-channel span { display: grid; gap: .1rem; font-weight: 500; }
+.contact-channel small { color: var(--ink-faint); font-size: .78rem; font-weight: 500; letter-spacing: .04em; text-transform: uppercase; }
+.contact-form {
+  display: grid; gap: 1rem;
+  padding: clamp(1.4rem, 3vw, 2.4rem);
+  border-radius: 28px;
   background: var(--bg-elevated);
   box-shadow: 0 1px 2px rgba(var(--shadow-color), .06), 0 24px 50px -24px rgba(var(--shadow-color), .35);
 }
-/* The bubble's tail points back at the mascot. */
-.cta-bubble::before {
-  content: "";
-  position: absolute;
-  left: -14px;
-  top: 46%;
-  width: 30px;
-  height: 30px;
-  border-radius: 6px 0 0 0;
-  background: inherit;
-  transform: rotate(-45deg);
+.contact-form-title { font-size: 1.25rem; font-weight: 600; letter-spacing: -.01em; }
+.contact-form-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.contact-field { display: grid; gap: .4rem; min-width: 0; }
+.contact-field label { font-size: .92rem; font-weight: 500; }
+.contact-required { color: #b3261e; }
+[data-theme="dark"] .contact-required { color: #ffb4ab; }
+.contact-optional { color: var(--ink-faint); font-weight: 400; font-size: .85rem; }
+.contact-field input, .contact-field textarea {
+  width: 100%; min-width: 0; padding: .8rem .9rem;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  background: var(--bg); color: var(--ink); font: inherit; font-size: 16px;
+  transition: border-color .2s, box-shadow .2s;
 }
-.cta-bubble h2 { position: relative; font-size: clamp(1.8rem, 3.2vw, 2.6rem); font-weight: 600; letter-spacing: -.02em; line-height: 1.12; }
+.contact-field textarea { min-height: 8.5rem; resize: vertical; line-height: 1.5; }
+.contact-field input:focus-visible, .contact-field textarea:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(255, 203, 41, .45); }
+.contact-field [aria-invalid="true"] { border-color: #b3261e; }
+[data-theme="dark"] .contact-field [aria-invalid="true"] { border-color: #ffb4ab; }
+.contact-field-error { color: #b3261e; font-size: .85rem; }
+[data-theme="dark"] .contact-field-error { color: #ffb4ab; }
+.contact-field textarea::placeholder { color: var(--ink-faint); }
+.contact-field input:disabled, .contact-field textarea:disabled { opacity: .7; }
+/* The honeypot: out of sight without display:none, which some bots detect. */
+.contact-trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.contact-form-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1rem; }
+.contact-required-note { color: var(--ink-faint); font-size: .85rem; }
+.contact-status { min-height: 1.5em; font-weight: 500; }
+.contact-status:empty { min-height: 0; }
+.contact-status.is-success { color: #2e6b2a; }
+.contact-status.is-error { color: #b3261e; }
+[data-theme="dark"] .contact-status.is-success { color: #a8d8a0; }
+[data-theme="dark"] .contact-status.is-error { color: #ffb4ab; }
 .cta-mascot .scene-mascot { animation: scene-float 5s ease-in-out infinite; }
 .cta-mascot .scene-shadow { transform-origin: center; animation: scene-shade 5s ease-in-out infinite; }
 .cta-mascot .scene-wave { animation: scene-wave 2.6s ease-in-out infinite; }
@@ -985,16 +1014,20 @@ html[data-nav="scrolled"] .nav:not(.is-synced) .wrap::before {
 .cta-mascot .scene-sparks path:nth-child(2), .cta-mascot .scene-sparks path:nth-child(5) { animation-delay: .4s; }
 .cta-mascot .scene-sparks path:nth-child(3), .cta-mascot .scene-sparks path:nth-child(4) { animation-delay: .8s; }
 .cta-mascot .scene-eyes { transform-origin: center; animation: scene-blink 5.5s ease-in-out infinite; }
-/* Excited while the button is pointed at or focused: a quick wave and every spark lit. */
-.cta-stage:has(.btn:hover, .btn:focus-visible) .cta-mascot .scene-wave { animation: scene-wave-fast .9s ease-in-out infinite; }
-.cta-stage:has(.btn:hover, .btn:focus-visible) .cta-mascot .scene-sparks path { animation: none; opacity: 1; }
+/* Excited while the send button is pointed at or focused: a quick wave and every spark lit. */
+.contact-stage:has(.contact-form .btn:hover, .contact-form .btn:focus-visible) .cta-mascot .scene-wave { animation: scene-wave-fast .9s ease-in-out infinite; }
+.contact-stage:has(.contact-form .btn:hover, .contact-form .btn:focus-visible) .cta-mascot .scene-sparks path { animation: none; opacity: 1; }
 @keyframes scene-wave-fast { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-18deg); } 75% { transform: rotate(10deg); } }
-@media (max-width: 700px) {
-  .cta-stage { flex-direction: column-reverse; text-align: center; }
-  .cta-stage::before { transform: translate(-50%, -30%); }
-  .cta-bubble { justify-items: center; }
-  .cta-bubble::before { left: calc(50% - 15px); top: auto; bottom: -14px; border-radius: 0 0 6px 0; transform: rotate(45deg); }
-  .cta-mascot { width: 150px; }
+@media (max-width: 900px) {
+  .contact-stage { grid-template-columns: minmax(0, 1fr); }
+  .contact-intro { justify-items: center; text-align: center; }
+  .contact-lede { margin-inline: auto; }
+  .contact-channels { margin-inline: auto; }
+  .contact-stage::before { left: 50%; transform: translate(-50%, -30%); }
+}
+@media (max-width: 560px) {
+  .contact-form-row { grid-template-columns: minmax(0, 1fr); }
+  .contact-form-foot .btn { width: 100%; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) { .cta-mascot * { animation: none !important; } }
 

@@ -141,12 +141,12 @@
     "copySuffix": {
       "pt": " (cópia)",
       "en": " (copy)",
-      "es": " (copia)"
+      "fr": " (copie)"
     },
     "languages": {
       "pt": "Português",
       "en": "English",
-      "es": "Español"
+      "fr": "Français"
     },
     "specifications": {
       "category": "Category",
@@ -163,7 +163,7 @@
       "stock": "Stock (units)",
       "measurements": "Measurements and stock",
       "translated": "Information by language",
-      "languageHint": "Basic information and colour names are entered for each language. Technical specifications, photos and model are shared. Empty optional translations fall back to Portuguese.",
+      "languageHint": "Basic information and colour names are entered for each language. Technical specifications, photos and model are shared. Empty French text falls back to English; other empty optional translations fall back to Portuguese.",
       "optionalHint": "Leave blank when not applicable. Blank stock means unspecified; zero means out of stock.",
       "invalid": "Check the value: respect the displayed limit and use positive values. Stock accepts zero and whole numbers only.",
       "basicData": "Basic information",
@@ -173,7 +173,7 @@
       "colorTone": "Choose a colour",
       "colorPlaceholder": "Colour name, e.g. Olive green",
       "addColor": "Add",
-      "colorHint": "Choose a shade and enter its name in this language. Add up to 20 colours per language. Missing translations use the Portuguese list.",
+      "colorHint": "Choose a shade and enter its name in this language. Add up to 20 colours per language. Missing French colours use the English list; others use the Portuguese list.",
       "removeColor": "Remove colour {name}",
       "colorNameRequired": "Enter a name for the colour.",
       "colorDuplicate": "This colour has already been added.",
@@ -261,5 +261,36 @@
     "deleteLabel": "Delete coupon {code}",
     "deleteTitle": "Delete coupon?",
     "deleteText": "The coupon \"{code}\" will be removed. This cannot be undone."
+  },
+  "messages": {
+    "title": "Messages",
+    "intro": "Messages sent with the contact form on the home page.",
+    "open": "Messages",
+    "back": "Back to dashboard",
+    "empty": "No messages yet",
+    "emptyHelp": "Messages sent with the contact form will appear here.",
+    "loadError": "Unable to load the messages. Please try again.",
+    "schemaMissing": "The contact form still needs to be set up in the database (migration 20261212_contact_messages).",
+    "phone": "Phone",
+    "email": "Email",
+    "received": "Received",
+    "language": "Language",
+    "reply": "Reply by email",
+    "handled": "Handled",
+    "pending": "New",
+    "markHandled": "Mark as handled",
+    "markPending": "Mark as new",
+    "delete": "Delete",
+    "deleteTitle": "Delete message?",
+    "deleteText": "The message from \"{name}\" will be removed. This cannot be undone.",
+    "cancel": "Cancel",
+    "saving": "Saving…",
+    "deleting": "Deleting…",
+    "error": "Unable to update the message. Please try again.",
+    "forbidden": "Only administrators can manage messages.",
+    "older": "Older messages",
+    "newest": "Most recent messages",
+    "count": "{n} new",
+    "countOne": "1 new"
   }
 }

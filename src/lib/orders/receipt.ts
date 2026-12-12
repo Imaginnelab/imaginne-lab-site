@@ -3,7 +3,7 @@ import path from 'node:path';
 import { openSync } from 'fontkit';
 import type { OrderDetail } from './model';
 import { ORDER_TIME_ZONE } from './model';
-import type { Locale } from '@/i18n/config';
+import { intlLocale, type Locale } from '@/i18n/config';
 import type { OrderDictionary } from '@/i18n/order-dictionaries';
 import { formatPrice } from '@/lib/products/format';
 
@@ -40,7 +40,7 @@ export async function createReceiptPdf(order: OrderDetail, locale: Locale, copy:
     doc.addPage(); header(); return 125;
   }
   header();
-  const language = { en: 'en-CA', pt: 'pt-BR', es: 'es-ES' }[locale];
+  const language = intlLocale[locale];
   const date = new Intl.DateTimeFormat(language, { dateStyle: 'long', timeZone: ORDER_TIME_ZONE }).format(new Date(order.createdAt));
   text(copy.date, left, 124, 8, 245);
   text(copy.paymentStatus, 320, 124, 8, 244);

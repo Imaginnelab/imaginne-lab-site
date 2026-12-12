@@ -48,11 +48,11 @@ test('switching language preserves the product route and local cart but refreshe
   await expect(page.locator('.cart-item-name')).toHaveText('Vaso escultural');
   await page.keyboard.press('Escape');
   await page.locator('.lang-toggle').click();
-  await page.locator('#lang-menu').getByRole('link', { name: 'Español', exact: true }).click();
-  await expect(page).toHaveURL(new RegExp('/es/products/' + id + '/$'));
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Florero escultórico');
-  await page.getByRole('button', { name: 'Abrir carrito (1)', exact: true }).click();
-  await expect(page.locator('.cart-item-name')).toHaveText('Florero escultórico');
+  await page.locator('#lang-menu').getByRole('link', { name: 'Français', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp('/fr/products/' + id + '/$'));
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Vase sculptural');
+  await page.getByRole('button', { name: 'Ouvrir le panier (1)', exact: true }).click();
+  await expect(page.locator('.cart-item-name')).toHaveText('Vase sculptural');
   await page.keyboard.press('Escape');
   await page.goto('/products/' + id + '/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sculptural vase');

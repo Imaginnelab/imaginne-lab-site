@@ -18,14 +18,14 @@ export function siteMetadata(locale: Locale, copy: Dictionary['metadata'], page:
       languages: {
         en: origin + localePath('en', path),
         'pt-BR': origin + localePath('pt', path),
-        es: origin + localePath('es', path),
+        fr: origin + localePath('fr', path),
         'x-default': origin + localePath('en', path),
       },
     },
     robots: { index: true, follow: true },
     openGraph: {
       type: 'website', siteName: 'Imaginne Lab', title, description, url, locale: ogLocale,
-      alternateLocale: locales.filter((value) => value !== locale).map((value) => value === 'pt' ? 'pt_BR' : value === 'es' ? 'es_ES' : page === 'home' ? 'en_US' : 'en_CA'),
+      alternateLocale: locales.filter((value) => value !== locale).map((value) => value === 'pt' ? 'pt_BR' : value === 'fr' ? 'fr_CA' : page === 'home' ? 'en_US' : 'en_CA'),
       images: [{ url: origin + '/assets/img/hero-vase.jpg', width: 1086, height: 1448, alt: copy.imageAlt }],
     },
     twitter: { card: 'summary_large_image', title, description, images: [origin + '/assets/img/hero-vase.jpg'] },

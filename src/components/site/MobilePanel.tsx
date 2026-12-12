@@ -21,9 +21,9 @@ export function MobilePanel({ locale, anchors, copy, language }: Props) {
       <SectionLink href={localePath(locale) + "#"+anchors.contact}>
         {copy.text004}
       </SectionLink>
-      <a className="btn btn-primary" href="https://www.instagram.com/imaginne.lab/" target="_blank" rel="noopener">
+      <NavigationLink className="btn btn-primary" href={localePath(locale, '/products')}>
         {copy.text005}
-      </a>
+      </NavigationLink>
       <LanguageList locale={locale} copy={language} />
     </div>
   );
