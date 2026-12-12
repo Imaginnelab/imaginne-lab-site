@@ -1,4 +1,5 @@
-// Generated from the connected Supabase project after product_colors_locale.
+// Generated from the connected Supabase project after product_colors_locale; extended by hand
+// with 20261212_product_french and 20261212_contact_messages (regenerate after applying them).
 export type Json =
   | string
   | number
@@ -15,6 +16,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      contact_messages: {
+        Row: {
+          created_at: string
+          email: string
+          handled: boolean
+          id: string
+          locale: string
+          message: string
+          name: string
+          phone: string
+          sender_hash: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          handled?: boolean
+          id?: string
+          locale: string
+          message: string
+          name: string
+          phone?: string
+          sender_hash: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          handled?: boolean
+          id?: string
+          locale?: string
+          message?: string
+          name?: string
+          phone?: string
+          sender_hash?: string
+        }
+        Relationships: []
+      }
       cor: {
         Row: {
           hex: string | null
@@ -102,19 +139,23 @@ export type Database = {
         Row: {
           care_en: string
           care_es: string
+          care_fr: string
           care_pt: string
           category_en: string
           category_es: string
+          category_fr: string
           category_pt: string
           created_at: string
           created_by: string | null
           depth_cm: number | null
           description_en: string
           description_es: string
+          description_fr: string
           description_pt: string
           extra_image_paths: string[]
           finish_en: string
           finish_es: string
+          finish_fr: string
           finish_pt: string
           height_cm: number | null
           id: string
@@ -122,11 +163,13 @@ export type Database = {
           is_active: boolean
           material_en: string
           material_es: string
+          material_fr: string
           material_pt: string
           model_bytes: number | null
           model_path: string | null
           name_en: string
           name_es: string
+          name_fr: string
           name_pt: string
           price_cad_cents: number | null
           sort_order: number
@@ -139,19 +182,23 @@ export type Database = {
         Insert: {
           care_en?: string
           care_es?: string
+          care_fr?: string
           care_pt?: string
           category_en?: string
           category_es?: string
+          category_fr?: string
           category_pt?: string
           created_at?: string
           created_by?: string | null
           depth_cm?: number | null
           description_en: string
           description_es: string
+          description_fr: string
           description_pt: string
           extra_image_paths?: string[]
           finish_en?: string
           finish_es?: string
+          finish_fr?: string
           finish_pt?: string
           height_cm?: number | null
           id?: string
@@ -159,11 +206,13 @@ export type Database = {
           is_active?: boolean
           material_en?: string
           material_es?: string
+          material_fr?: string
           material_pt?: string
           model_bytes?: number | null
           model_path?: string | null
           name_en: string
           name_es: string
+          name_fr: string
           name_pt: string
           price_cad_cents?: number | null
           sort_order?: number
@@ -176,19 +225,23 @@ export type Database = {
         Update: {
           care_en?: string
           care_es?: string
+          care_fr?: string
           care_pt?: string
           category_en?: string
           category_es?: string
+          category_fr?: string
           category_pt?: string
           created_at?: string
           created_by?: string | null
           depth_cm?: number | null
           description_en?: string
           description_es?: string
+          description_fr?: string
           description_pt?: string
           extra_image_paths?: string[]
           finish_en?: string
           finish_es?: string
+          finish_fr?: string
           finish_pt?: string
           height_cm?: number | null
           id?: string
@@ -196,11 +249,13 @@ export type Database = {
           is_active?: boolean
           material_en?: string
           material_es?: string
+          material_fr?: string
           material_pt?: string
           model_bytes?: number | null
           model_path?: string | null
           name_en?: string
           name_es?: string
+          name_fr?: string
           name_pt?: string
           price_cad_cents?: number | null
           sort_order?: number
@@ -272,6 +327,10 @@ export type Database = {
       }
       save_product_with_colors: {
         Args: { p_colors: Json; p_id: string; p_product: Json }
+        Returns: string
+      }
+      submit_contact_message: {
+        Args: { p_email: string; p_locale: string; p_message: string; p_name: string; p_phone: string; p_sender_hash: string; p_token?: string }
         Returns: string
       }
       track_product_view: { Args: { product_id: string }; Returns: undefined }

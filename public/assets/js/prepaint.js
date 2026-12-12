@@ -8,7 +8,7 @@
   if (DARK_THEME_ENABLED) try { if (localStorage.getItem('imaginne-theme') === 'dark') theme = 'dark'; } catch (_) {}
   root.setAttribute('data-theme', theme);
 
-  var path = location.pathname.replace(/^\/(?:pt|en|es)(?=\/|$)/, '');
+  var path = location.pathname.replace(/^\/(?:pt|en|fr)(?=\/|$)/, '');
   if (path && path !== '/' && !/^\/products(?:\/|$)/.test(path)) return;
   try {
     var navigation = performance.getEntriesByType('navigation')[0];

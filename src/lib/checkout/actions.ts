@@ -27,7 +27,7 @@ export async function createCheckout(input: unknown): Promise<CheckoutResult> {
     if (carrierEnabled && !shipping) return { ok: false, error: 'shippingRequired' };
     if (!carrierEnabled && shipping) return { ok: false, error: 'shippingUnavailable' };
     let shippingAmount = settings.shippingCents;
-    let shippingName = { en: 'Simulated test shipping', pt: 'Frete de teste simulado', es: 'Envío de prueba simulado' }[locale];
+    let shippingName = { en: 'Simulated test shipping', pt: 'Frete de teste simulado', fr: 'Livraison de test simulée' }[locale];
     if (shipping) {
       const quote = await quoteCartShipping(lines, products.products, shipping.address.postalCode);
       if (!quote.ok) return { ok: false, error: 'shippingUnavailable' };
@@ -66,7 +66,7 @@ export async function createCheckout(input: unknown): Promise<CheckoutResult> {
     }
     const params = {
       mode: 'payment' as const,
-      locale: { en: 'en' as const, pt: 'pt-BR' as const, es: 'es' as const }[locale],
+      locale: { en: 'en' as const, pt: 'pt-BR' as const, fr: 'fr-CA' as const }[locale],
       client_reference_id: user.id,
       ...(billingCustomerId ? { customer: billingCustomerId, customer_update: { address: 'auto' as const, name: 'auto' as const } }
         : user.email ? { customer_email: user.email } : {}),

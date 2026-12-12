@@ -1,6 +1,6 @@
 import { NavigationLink } from '@/components/navigation/NavigationLink';
 import { CheckPaymentStatus } from '@/components/checkout/CheckPaymentStatus';
-import { localePath, type Locale } from '@/i18n/config';
+import { intlLocale, localePath, type Locale } from '@/i18n/config';
 import type { OrderDictionary } from '@/i18n/order-dictionaries';
 import type { OrderListResult } from '@/lib/orders/model';
 import { ORDER_TIME_ZONE } from '@/lib/orders/model';
@@ -9,7 +9,7 @@ import { OrderImage } from './OrderImage';
 import { orderListHref, type AdminOrderFilters } from '@/lib/orders/filters';
 
 export function orderDate(value: string, locale: Locale): string {
-  return new Intl.DateTimeFormat({ en: 'en-CA', pt: 'pt-BR', es: 'es-ES' }[locale], { dateStyle: 'medium', timeZone: ORDER_TIME_ZONE }).format(new Date(value.length === 10 ? value + 'T12:00:00Z' : value));
+  return new Intl.DateTimeFormat(intlLocale[locale], { dateStyle: 'medium', timeZone: ORDER_TIME_ZONE }).format(new Date(value.length === 10 ? value + 'T12:00:00Z' : value));
 }
 
 export function OrderList({ result, copy, locale, admin = false, filters }: { result: OrderListResult; copy: OrderDictionary; locale: Locale; admin?: boolean; filters?: AdminOrderFilters }) {

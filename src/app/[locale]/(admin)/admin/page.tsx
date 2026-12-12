@@ -39,7 +39,10 @@ export default async function AdminPage({ params, searchParams }: Props) {
         <section id="admin-content" aria-labelledby="admin-title">
           <div className="admin-heading">
             <h1 className="heading" id="admin-title">{t.pageHeading}</h1>
-            <NavigationLink className="btn btn-ghost btn-sm" href={localePath(locale, '/admin/orders')}>{ordersCopy.admin.title}</NavigationLink>
+            <div className="admin-heading-links">
+              <NavigationLink className="btn btn-ghost btn-sm" href={localePath(locale, '/admin/orders')}>{ordersCopy.admin.title}</NavigationLink>
+              <NavigationLink className="btn btn-ghost btn-sm" href={localePath(locale, '/admin/messages')}>{t.messages.open}</NavigationLink>
+            </div>
           </div>
           <p id="admin-welcome" className="lede">{m.welcome}</p>
           <div className="admin-grid">

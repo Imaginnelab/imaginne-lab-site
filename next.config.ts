@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
   // Browser tests use a separate build directory and synthetic backend, alongside local development.
   distDir: process.env.IMAGINNE_STORE_TEST === '1' ? '.next-store' : '.next',
   typescript: { tsconfigPath: process.env.IMAGINNE_STORE_TEST === '1' ? 'tsconfig.store.json' : 'tsconfig.json' },
-  // Same URLs as the previous site: /, /pt/, /es/, /products/, /admin/.
+  // Same URLs as the previous site: /, /pt/, /fr/ (/es/ redirects), /products/, /admin/.
   trailingSlash: true,
   serverExternalPackages: ['pdfkit', 'fontkit'],
   outputFileTracingIncludes: { '/api/orders/*/receipt': ['./public/assets/fonts/outfit-variable.woff2'] },

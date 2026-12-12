@@ -47,12 +47,12 @@ test('admin photo opens the product and the new form groups translated specifica
   await expect(dialog.locator('fieldset[data-lang="en"] .product-color-grid li')).toHaveCount(0);
   await dialog.locator('#product-colors_en').fill('Olive green');
   await dialog.locator('fieldset[data-lang="en"] .product-color-entry').getByRole('button', { name: 'Adicionar', exact: true }).click();
-  for (const language of ['Español', 'Português', 'English']) {
+  for (const language of ['Français', 'Português', 'English']) {
     await dialog.getByRole('button', { name: language, exact: true }).click();
     const current = dialog.locator('fieldset:not([hidden])');
     await expect(current.locator('.product-colors-field')).toBeVisible();
-    await expect(current.locator('.product-color-grid li')).toHaveCount(language === 'Español' ? 0 : 1);
-    if (language !== 'Español') await expect(current.locator('.product-color-grid')).toContainText(language === 'English' ? 'Olive green' : 'Verde oliva');
+    await expect(current.locator('.product-color-grid li')).toHaveCount(language === 'Français' ? 0 : 1);
+    if (language !== 'Français') await expect(current.locator('.product-color-grid')).toContainText(language === 'English' ? 'Olive green' : 'Verde oliva');
     await expect(dialog.locator('#product-technical #product-price')).toHaveCount(1);
     await expect(dialog.locator('#product-media-section #product-photo')).toHaveCount(1);
   }
@@ -85,11 +85,11 @@ test('editing validates stock before writing and sends the new fields through th
   await dialog.locator('#product-colors_pt').fill('Verde oliva');
   await dialog.locator('fieldset[data-lang="pt"] .product-color-entry input[type="color"]').fill('#556b2f');
   await dialog.locator('fieldset[data-lang="pt"] .product-color-entry').getByRole('button', { name: 'Adicionar', exact: true }).click();
-  for (const language of ['English', 'Español', 'Português']) {
+  for (const language of ['English', 'Français', 'Português']) {
     await dialog.getByRole('button', { name: language, exact: true }).click();
     const current = dialog.locator('fieldset:not([hidden])');
     await expect(current.locator('.product-color-grid li')).toHaveCount(language === 'Português' ? 3 : 2);
-    await expect(current.locator('.product-color-grid')).toContainText(language === 'English' ? 'Pink' : 'Rosa');
+    await expect(current.locator('.product-color-grid')).toContainText(language === 'English' ? 'Pink' : language === 'Français' ? 'Rose' : 'Rosa');
     await expect(dialog.locator('#product-width_cm')).toHaveValue('15.5');
     await expect(dialog.locator('#product-stock_quantity')).toHaveValue('12');
     await expect(dialog.locator('#product-photos .photo-item')).toHaveCount(1);
@@ -99,11 +99,13 @@ test('editing validates stock before writing and sends the new fields through th
   const writes = await (await request.get('http://127.0.0.1:4312/__writes')).json();
   const colors = [{ name: 'Rosa', hex: '#FFC0CB', locale: 'pt' }, { name: 'branco', hex: '#FFFFFF', locale: 'pt' }, { name: 'Verde oliva', hex: '#556B2F', locale: 'pt' },
     { name: 'Pink', hex: '#FFC0CB', locale: 'en' }, { name: 'White', hex: '#FFFFFF', locale: 'en' },
-    { name: 'Rosa', hex: '#FFC0CB', locale: 'es' }, { name: 'Blanco', hex: '#FFFFFF', locale: 'es' }];
+    { name: 'Rose', hex: '#FFC0CB', locale: 'fr' }, { name: 'Blanc', hex: '#FFFFFF', locale: 'fr' }];
   expect(writes).toContainEqual(expect.objectContaining({ name_pt: 'Vaso de teste atualizado', category_pt: 'Organização', material_pt: 'PLA reciclado', stock_quantity: 12, width_cm: 15.5,
     colors, product_id: '10000000-0000-4000-8000-000000000002' }));
-  const localizedKeys = Object.keys(writes[writes.length - 1]).filter((key) => /_(pt|en|es)$/.test(key));
-  expect(localizedKeys.every((key) => /^(name|description|category|material|finish|care)_(pt|en|es)$/.test(key))).toBe(true);
+  const localizedKeys = Object.keys(writes[writes.length - 1]).filter((key) => /_(pt|en|fr|es)$/.test(key));
+  expect(localizedKeys.every((key) => /^(name|description|category|material|finish|care)_(pt|en|fr)$/.test(key))).toBe(true);
+  // The retired Spanish columns are never written by the admin.
+  expect(localizedKeys.some((key) => key.endsWith('_es'))).toBe(false);
 });
 
 test('photo navigation shows loading while the new page is loading and back controls are top arrows', async ({ page }) => {
@@ -163,7 +165,7 @@ test('home photos navigate to details and the technical sheet is translated', as
 
 test('product details surface translated colours and complete technical facts on desktop and mobile', async ({ page }) => {
   const id = '10000000-0000-4000-8000-000000000001';
-  for (const [prefix, colours] of [['/pt', ['Rosa', 'branco']], ['', ['Pink', 'White']], ['/es', ['Rosa', 'Blanco']]] as const) {
+  for (const [prefix, colours] of [['/pt', ['Rosa', 'branco']], ['', ['Pink', 'White']], ['/fr', ['Rose', 'Blanc']]] as const) {
     await page.goto(prefix + '/products/' + id + '/');
     await expect(page.locator('.product-detail-colors li')).toHaveText([...colours]);
     await expect(page.locator('.product-detail-swatch')).toHaveCount(2);

@@ -139,8 +139,8 @@ test('order history and timeline fit mobile, dark theme, and all three languages
   await page.screenshot({ path: 'test-results/orders-desktop.png', fullPage: true });
   await page.goto('/orders/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your orders');
-  await page.goto('/es/orders/' + order.id + '/');
-  await expect(page.locator('.order-progress h2')).toHaveText('Pago confirmado');
+  await page.goto('/fr/orders/' + order.id + '/');
+  await expect(page.locator('.order-progress h2')).toHaveText('Paiement confirmé');
 });
 
 test('admin combines status and inclusive creation dates, then clears the filters', async ({ page, context, request }) => {
@@ -190,9 +190,9 @@ test('invalid and empty admin filters show helpful feedback', async ({ page, con
   await expect(page.locator('.order-empty')).toContainText('A data inicial deve ser anterior ou igual');
   await page.goto('/pt/admin/orders/?from=2040-01-01');
   await expect(page.getByRole('heading', { name: 'Nenhum pedido encontrado' })).toBeVisible();
-  await page.goto('/es/admin/orders/');
-  await expect(page.getByRole('button', { name: 'Aplicar filtros', exact: true })).toBeVisible();
-  await expect(page.getByLabel('Creados desde')).toBeVisible();
+  await page.goto('/fr/admin/orders/');
+  await expect(page.getByRole('button', { name: 'Appliquer les filtres', exact: true })).toBeVisible();
+  await expect(page.getByLabel('Créées à partir du')).toBeVisible();
 });
 
 test('admin pages carry only the logo and account menu; order pages the full header; both turn into a pill on scroll', async ({ page, context }) => {

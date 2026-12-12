@@ -16,7 +16,9 @@ import { specificationFields } from '@/lib/products/specifications';
 import { productColorsSchema, type ProductColor } from '@/lib/products/colors';
 import { ProductColorsInput } from './ProductColorsInput';
 import { ProductMeasurements, ProductTranslatedSpecifications } from './ProductSpecificationFields';
-const langs = ['pt', 'en', 'es'] as const;
+const langs = ['pt', 'en', 'fr'] as const;
+// French is optional: an empty French text shows the English one on the site.
+const optionalLanguage = 'fr';
 type Copy = AdminDictionary['products'];
 export function ProductDialog({ source, duplicate, locale, copy, close, done }: {
   source: AdminProduct | null; duplicate: boolean; locale: Locale; copy: Copy; close: () => void; done: (message: string) => void;
@@ -25,7 +27,7 @@ export function ProductDialog({ source, duplicate, locale, copy, close, done }: 
     const fields: Record<string, string> = {};
     for (const lang of langs) {
       const nameKey = `name_${lang}` as const, descriptionKey = `description_${lang}` as const;
-      fields[nameKey] = duplicate ? copyName(source?.[nameKey] ?? '', copy.copySuffix[lang]) : source?.[nameKey] ?? '';
+      fields[nameKey] = duplicate && source?.[nameKey] ? copyName(source[nameKey], copy.copySuffix[lang]) : source?.[nameKey] ?? '';
       fields[descriptionKey] = source?.[descriptionKey] ?? '';
       for (const kind of specificationFields) {
         const key = `${kind}_${lang}` as const;
@@ -38,7 +40,7 @@ export function ProductDialog({ source, duplicate, locale, copy, close, done }: 
   const [colors, setColors] = useState<Record<Locale, ProductColor[]>>(() => ({
     pt: source?.colors.filter((color) => color.locale === 'pt').map(({ name, hex }) => ({ name, hex })) ?? [],
     en: source?.colors.filter((color) => color.locale === 'en').map(({ name, hex }) => ({ name, hex })) ?? [],
-    es: source?.colors.filter((color) => color.locale === 'es').map(({ name, hex }) => ({ name, hex })) ?? [],
+    fr: source?.colors.filter((color) => color.locale === 'fr').map(({ name, hex }) => ({ name, hex })) ?? [],
   }));
   const [active, setActive] = useState(duplicate ? false : source?.is_active ?? true);
   const [language, setLanguage] = useState<Locale>(locale);
@@ -66,7 +68,7 @@ export function ProductDialog({ source, duplicate, locale, copy, close, done }: 
     for (const lang of langs) for (const kind of ['name', 'description']) {
       const key = kind + '_' + lang, value = (values[key] ?? '').trim(), max = kind === 'name' ? 120 : 600;
       translated[key] = value;
-      if (!value) invalid[key] = copy.required;
+      if (!value) { if (lang !== optionalLanguage) invalid[key] = copy.required; }
       else if (value.length > max) invalid[key] = fill(copy.tooLong, { max });
     }
     const cents = parsePrice(values.price), order = values.sort_order.trim() ? Number(values.sort_order) : 0;
@@ -96,8 +98,8 @@ export function ProductDialog({ source, duplicate, locale, copy, close, done }: 
     }
     setErrors({}); setError('');
     if (!parsedSpecifications.success || !parsedColors.success) return null;
-    return { ...parsedSpecifications.data, colors: parsedColors.data, name_pt: translated.name_pt, name_en: translated.name_en, name_es: translated.name_es,
-      description_pt: translated.description_pt, description_en: translated.description_en, description_es: translated.description_es,
+    return { ...parsedSpecifications.data, colors: parsedColors.data, name_pt: translated.name_pt, name_en: translated.name_en, name_fr: translated.name_fr,
+      description_pt: translated.description_pt, description_en: translated.description_en, description_fr: translated.description_fr,
       price_cad_cents: cents, sort_order: order, is_active: active };
   }
   return <Dialog id="product-dialog" title={title} close={close} busy={pending} initialFocus={'#product-name-' + locale}>
@@ -135,7 +137,7 @@ export function ProductDialog({ source, duplicate, locale, copy, close, done }: 
           <legend className="navigation-sr-only">{copy.languages[lang]}</legend>
           {(['name', 'description'] as const).map((kind) => {
             const key = kind + '_' + lang, id = 'product-' + kind + '-' + lang, max = kind === 'name' ? 120 : 600;
-            const props = { id, name: key, value: values[key] ?? '', maxLength: max, required: true, disabled: pending,
+            const props = { id, name: key, value: values[key] ?? '', maxLength: max, required: lang !== optionalLanguage, disabled: pending,
               lang: lang === 'pt' ? 'pt-BR' : lang, 'aria-invalid': !!errors[key], 'aria-describedby': id + '-error',
               onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => change(key, event.target.value) };
             return <div key={kind} className="product-field-wide"><label htmlFor={id}>{copy[kind]}</label><div className="field-row">

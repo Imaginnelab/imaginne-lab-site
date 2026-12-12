@@ -6,6 +6,7 @@ import { imagePaths } from '@/lib/products/format';
 import { productSpecificationsSchema } from '@/lib/products/specifications-schema';
 import { missingProductSpecifications } from '@/lib/products/schema-compatibility';
 import { createClient } from '@/lib/supabase/server';
+import type { Json } from '@/types/database';
 import {
   type AdminFailure, type AdminResult, type CouponInput, type ProductInput,
   activeSchema, couponSchema, idSchema, productSchema,
@@ -51,10 +52,10 @@ const productColumns = (product: ProductInput, modelBytes: number | null) => ({
   ...productSpecificationsSchema.parse(product),
   name_pt: product.name_pt,
   name_en: product.name_en,
-  name_es: product.name_es,
+  name_fr: product.name_fr,
   description_pt: product.description_pt,
   description_en: product.description_en,
-  description_es: product.description_es,
+  description_fr: product.description_fr,
   price_cad_cents: product.price_cad_cents,
   image_path: product.image_path,
   extra_image_paths: product.extra_image_paths,
@@ -64,6 +65,29 @@ const productColumns = (product: ProductInput, modelBytes: number | null) => ({
   is_active: product.is_active,
   sort_order: product.sort_order,
 });
+// The same product for a database without 20261212_product_french: no French keys or colours,
+// and the legacy Spanish columns (still required there) carry the English text.
+function legacyProductColumns(columns: ReturnType<typeof productColumns>, colors: ProductInput['colors']) {
+  const product: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(columns)) {
+    if (key.endsWith('_fr')) product[key.slice(0, -3) + '_es'] = columns[(key.slice(0, -3) + '_en') as keyof typeof columns];
+    else product[key] = value;
+  }
+  return { product, colors: colors.filter((color) => color.locale !== 'fr') };
+}
+
+// Old database (the RPC refuses the French keys or colours): save once more in the old shape.
+const olderSchema = (error: DatabaseError) => error?.code === '22023' &&
+  ['Unsupported product column', 'Invalid colour fields'].includes(error.message ?? '');
+
+async function saveProduct(supabase: Awaited<ReturnType<typeof createClient>>, id: string | null, product: ProductInput, modelBytes: number | null) {
+  const columns = productColumns(product, modelBytes);
+  const first = await supabase.rpc('save_product_with_colors', { p_id: id, p_product: columns, p_colors: product.colors });
+  if (!olderSchema(first.error)) return first;
+  const legacy = legacyProductColumns(columns, product.colors);
+  return supabase.rpc('save_product_with_colors', { p_id: id, p_product: legacy.product as Json, p_colors: legacy.colors });
+}
+
 const couponColumns = (coupon: CouponInput) => ({
   code: coupon.code,
   discount_type: coupon.discount_type,
@@ -87,9 +111,7 @@ export async function createProduct(input: unknown): Promise<AdminResult> {
 
   const files = await inspectFiles(uploaded.photos, product.model_path);
   if (!files) return fail('files');
-  const { data, error, status } = await supabase.rpc('save_product_with_colors', {
-    p_id: null, p_product: productColumns(product, files.modelBytes), p_colors: product.colors,
-  });
+  const { data, error, status } = await saveProduct(supabase, null, product, files.modelBytes);
   if (error || !data) {
     // Nothing was written, so nothing points at the files that were just uploaded.
     await removeUnreferenced(supabase, uploaded.photos, uploaded.models);
@@ -120,9 +142,7 @@ export async function updateProduct(id: unknown, input: unknown): Promise<AdminR
   // Every file is checked, kept ones included: the model's size is read again from Storage.
   const files = await inspectFiles(after.photos, product.model_path);
   if (!files) return fail('files');
-  const { data, error, status } = await supabase.rpc('save_product_with_colors', {
-    p_id: parsedId.data, p_product: productColumns(product, files.modelBytes), p_colors: product.colors,
-  });
+  const { data, error, status } = await saveProduct(supabase, parsedId.data, product, files.modelBytes);
   if (error || !data) {
     await removeUnreferenced(supabase, added.photos, added.models);
     return error ? failure(error, status) : fail('not_found');

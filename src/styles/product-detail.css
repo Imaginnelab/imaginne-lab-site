@@ -138,3 +138,28 @@ html:has(.product-zoom[open]) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .product-gallery-controls .products-gallery-arrow, .product-thumbnail, .product-detail-swatch { transition: none; }
 }
+
+/* The opened photo can be browsed without closing it: arrows on the sides, a counter below,
+   a close button in the corner. Arrow keys and a horizontal swipe do the same. */
+.product-zoom-stage { display: grid; justify-items: center; margin: 0; max-width: 100%; }
+.product-zoom-stage img { user-select: none; -webkit-user-drag: none; touch-action: pan-y; }
+.product-zoom-counter { position: fixed; left: 50%; bottom: clamp(1rem, 3vh, 1.75rem); transform: translateX(-50%); padding: .3rem .8rem; border-radius: var(--radius-pill); background: rgba(0, 0, 0, .45); color: #fff; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.product-zoom-arrow, .product-zoom-close {
+  position: fixed; display: grid; place-items: center; width: 48px; height: 48px; padding: 0;
+  border: 0; border-radius: 50%; background: rgba(255, 255, 255, .92); color: #1C2118;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .25); cursor: pointer; transition: transform .2s var(--ease-out), background .2s;
+}
+.product-zoom-arrow svg { width: 22px; height: 22px; }
+.product-zoom-arrow { top: 50%; transform: translateY(-50%); }
+.product-zoom-arrow.is-previous { left: clamp(.5rem, 2vw, 1.5rem); }
+.product-zoom-arrow.is-next { right: clamp(.5rem, 2vw, 1.5rem); }
+.product-zoom-arrow:hover { background: #fff; transform: translateY(-50%) scale(1.06); }
+.product-zoom-close { top: clamp(.5rem, 2vw, 1.25rem); right: clamp(.5rem, 2vw, 1.25rem); font-size: 1.8rem; line-height: 1; }
+.product-zoom-close:hover { background: #fff; transform: scale(1.06); }
+.product-zoom-arrow:focus-visible, .product-zoom-close:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+@media (max-width: 600px) {
+  .product-zoom-arrow { top: auto; bottom: 1rem; transform: none; }
+  .product-zoom-arrow:hover { transform: scale(1.06); }
+  .product-zoom img { max-height: 76vh; }
+}
+@media (prefers-reduced-motion: reduce) { .product-zoom-arrow, .product-zoom-close { transition: none; } }

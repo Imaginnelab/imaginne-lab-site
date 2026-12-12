@@ -17,13 +17,13 @@ vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ from: (ta
 import { getCartProducts, getProduct } from './queries';
 const id = '10000000-0000-4000-8000-000000000001';
 const row = {
-  id, name_pt: 'Vaso', name_en: 'Vase', name_es: 'Florero', description_pt: 'Descrição completa',
-  description_en: 'Full description', description_es: 'Descripción completa', price_cad_cents: 4990,
+  id, name_pt: 'Vaso', name_en: 'Vase', name_fr: 'Vase à fleurs', description_pt: 'Descrição completa',
+  description_en: 'Full description', description_fr: 'Description complète', price_cad_cents: 4990,
   image_path: 'cover.webp', extra_image_paths: ['second.webp'], model_path: null, model_bytes: null, view_count: 0,
 };
 beforeEach(() => Object.assign(state, { maintenance: false, admin: false, fail: false, missing: false, error: null, calls: [], rows: [{ ...row }] }));
 test('detail and cart reject invalid identifiers, locale, excessive input and injected prices before any database lookup', async () => {
-  for (const input of [{ locale: 'fr', ids: [id] }, { locale: 'pt', ids: ['bad'] }, { locale: 'en', ids: Array(51).fill(id) },
+  for (const input of [{ locale: 'es', ids: [id] }, { locale: 'pt', ids: ['bad'] }, { locale: 'en', ids: Array(51).fill(id) },
     { locale: 'en', ids: [id], price: 1 }, null]) expect(await getCartProducts(input)).toEqual({ ok: false });
   expect(await getProduct('pt', '../admin')).toEqual({ ok: false });
   expect(state.calls).toEqual([]);
@@ -41,7 +41,7 @@ test('public reads require active products and respect maintenance even through 
   expect(selected).toContain('colors:cor(id,name,hex,locale,sort_order)');
 });
 test('server selects the requested translation and authoritative price, without exposing admin fields', async () => {
-  for (const [locale, name, description] of [['pt', 'Vaso', 'Descrição completa'], ['en', 'Vase', 'Full description'], ['es', 'Florero', 'Descripción completa']] as const) {
+  for (const [locale, name, description] of [['pt', 'Vaso', 'Descrição completa'], ['en', 'Vase', 'Full description'], ['fr', 'Vase à fleurs', 'Description complète']] as const) {
     const result = await getCartProducts({ locale, ids: [id] });
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.products[0]).toMatchObject({ name, description, priceCents: 4990, photos: expect.any(Array) });
@@ -81,10 +81,31 @@ test('details remain available before the optional-column migration, preserving 
 test('colour names follow the requested language while measurements and media remain shared', async () => {
   state.rows = [{ ...row, colors: [{ id: '30000000-0000-4000-8000-000000000001', name: 'Branco', hex: '#FFFFFF', locale: 'pt', sort_order: 1 }, { id: '30000000-0000-4000-8000-000000000002', name: 'Verde', hex: '#556B2F', locale: 'pt', sort_order: 0 },
     { id: '30000000-0000-4000-8000-000000000003', name: 'Green', hex: '#556B2F', locale: 'en', sort_order: 0 }], width_cm: 15.5, stock_quantity: 12 }];
-  for (const locale of ['pt', 'en', 'es'] as const) {
+  for (const locale of ['pt', 'en', 'fr'] as const) {
     expect(await getProduct(locale, id)).toMatchObject({ ok: true, product: {
-      colors: locale === 'en' ? [{ name: 'Green', hex: '#556B2F' }] : [{ name: 'Verde', hex: '#556B2F' }, { name: 'Branco', hex: '#FFFFFF' }], widthCm: 15.5, stockQuantity: 12,
+      colors: locale === 'pt' ? [{ name: 'Verde', hex: '#556B2F' }, { name: 'Branco', hex: '#FFFFFF' }] : [{ name: 'Green', hex: '#556B2F' }], widthCm: 15.5, stockQuantity: 12,
       photos: expect.arrayContaining([expect.stringContaining('cover.webp')]),
     } });
   }
+});
+
+test('without the French columns in the database, French pages read once more without them and show English', async () => {
+  state.rows = [{ ...row, name_fr: undefined, description_fr: undefined }];
+  state.error = null;
+  let first = true;
+  const original = state.rows;
+  // The first read of each request fails as an old database would; the retry succeeds.
+  Object.defineProperty(state, 'error', { configurable: true, get: () => {
+    const value = first ? { code: '42703', message: 'column products.name_fr does not exist' } : null;
+    first = false;
+    return value;
+  }, set: () => {} });
+  const result = await getCartProducts({ locale: 'fr', ids: [id] });
+  expect(result).toMatchObject({ ok: true, products: [{ name: 'Vase', description: 'Full description' }] });
+  const selects = state.calls.filter((call) => call[0] === 'select').map((call) => String(call[1]));
+  expect(selects).toHaveLength(2);
+  expect(selects[0]).toContain('name_fr');
+  expect(selects[1]).not.toContain('_fr');
+  Object.defineProperty(state, 'error', { configurable: true, writable: true, value: null });
+  state.rows = original;
 });

@@ -12,7 +12,7 @@ const account = (locale: string) => JSON.parse(readFileSync(`messages/account/${
 const pages = [
   { locale: 'en', path: '/', lang: 'en' },
   { locale: 'pt', path: '/pt/', lang: 'pt-BR' },
-  { locale: 'es', path: '/es/', lang: 'es' },
+  { locale: 'fr', path: '/fr/', lang: 'fr' },
 ];
 
 for (const { locale, path, lang } of pages) {
@@ -50,7 +50,7 @@ test('an unknown address is a 404', async ({ request }) => {
   expect((await request.get('/does-not-exist/')).status()).toBe(404);
   expect((await request.get('/pt/nao-existe/')).status()).toBe(404);
   // A locale that is not offered is not a page either.
-  expect((await request.get('/fr/')).status()).toBe(404);
+  expect((await request.get('/de/')).status()).toBe(404);
 });
 
 test('the account dialog opens, switches to sign-up and closes without sending anything', async ({ page }) => {
@@ -74,4 +74,12 @@ test('the account dialog opens, switches to sign-up and closes without sending a
   await expect(dialog).toBeHidden();
   await expect(trigger).toBeFocused();
   expect(writes).toEqual([]);
+});
+
+test('retired Spanish addresses redirect permanently to the English pages', async ({ request }) => {
+  for (const [from, to] of [['/es/', '/'], ['/es/products/', '/products/']]) {
+    const response = await request.get(from, { maxRedirects: 0 });
+    expect(response.status(), from).toBe(308);
+    expect(new URL(response.headers().location, 'http://x').pathname, from).toBe(to);
+  }
 });

@@ -8,22 +8,38 @@ import { formatPrice, imageUrl, localized, modelUrl, priceCents } from './format
 import { searchFilter, searchTerm } from '@/lib/search';
 import { MAX_OFFSET, PAGE_SIZE, pageSchema, productIdSchema, cartProductsSchema } from './input';
 import { isLocale, type Locale } from '@/i18n/config';
-import { specificationColumns, specificationFields, type SpecificationField } from './specifications';
+import { frenchColumns, specificationColumns, specificationFields, type SpecificationField } from './specifications';
 import { productSpecificationsSchema } from './specifications-schema';
-import { missingProductSpecifications } from './schema-compatibility';
+import { missingFrenchColumns, missingProductSpecifications } from './schema-compatibility';
 import { localizedProductColors, productColorOptions } from './colors';
 import type { ProductDTO, CartProductDTO, ProductPage, PageResult, ProductResult, ProductsResult } from './types';
 
-const fields = 'id,name_pt,name_en,name_es,description_pt,description_en,description_es,price_cad_cents,image_path,extra_image_paths,model_path,model_bytes,view_count' as const;
-const columns = ['name_pt', 'name_en', 'name_es', 'description_pt', 'description_en', 'description_es'];
+const fields = 'id,name_pt,name_en,description_pt,description_en,price_cad_cents,image_path,extra_image_paths,model_path,model_bytes,view_count' as const;
+const frenchFields = 'name_fr,description_fr' as const;
+const cartColumns = 'stock_quantity,width_cm,height_cm,depth_cm,weight_g,colors:cor(id,name,hex,locale,sort_order)' as const;
+const columns = ['name_pt', 'name_en', 'description_pt', 'description_en'];
+const frenchSearch = ['name_fr', 'description_fr'];
 type PublicRow = {
-  id: string; name_pt: string; name_en: string; name_es: string;
-  description_pt: string; description_en: string; description_es: string;
+  id: string; name_pt: string; name_en: string; name_fr?: string;
+  description_pt: string; description_en: string; description_fr?: string;
   price_cad_cents: number | null; image_path: string; extra_image_paths: string[];
   model_path: string | null; model_bytes: number | null; view_count: number;
 };
 const validPath = (path: unknown): path is string =>
   typeof path === 'string' && path.length <= 200 && /^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(path) && !path.includes('..');
+
+// The column list with or without the French columns. Typed as the full list: rows read without
+// them simply lack the optional French values.
+const pick = <const Full extends string>(french: boolean, full: Full, without: string) => (french ? full : without) as Full;
+
+// Runs a read with the French columns and, on a database without them (20261212_product_french
+// not applied yet), once more without: French pages then show the English text.
+async function withFrench<Result extends { error: { code?: string; message?: string } | null }>(
+  run: (french: boolean) => PromiseLike<Result>,
+): Promise<Result> {
+  const first = await run(true);
+  return missingFrenchColumns(first.error) ? run(false) : first;
+}
 
 function dto(row: PublicRow, locale: Locale, featured = false): ProductDTO | null {
   const name = localized(row, 'name', locale);
@@ -54,7 +70,10 @@ export const getProduct = cache(async (locale: Locale, id: string): Promise<Prod
       if (!admin) query = query.eq('is_active', true);
       return query.abortSignal(AbortSignal.timeout(12_000));
     };
-    const full = await read(`${fields},${specificationColumns},colors:cor(id,name,hex,locale,sort_order)`);
+    const full = await withFrench((french) =>
+      read(pick(french,
+        `${fields},${frenchColumns},${specificationColumns},colors:cor(id,name,hex,locale,sort_order)`,
+        `${fields},${specificationColumns},colors:cor(id,name,hex,locale,sort_order)`)));
     const { data, error } = missingProductSpecifications(full.error) ? await read(fields) : full;
     if (error || !data) return { ok: false };
     const row = data[0] ? { ...productSpecificationsSchema.parse({}), colors: [], ...data[0] } : null;
@@ -80,8 +99,9 @@ export async function getCartProducts(input: unknown): Promise<ProductsResult> {
     if (!(await catalogueAllowed())) return { ok: true, products: [] };
     if (!parsed.data.ids.length) return { ok: true, products: [] };
     const supabase = await createClient();
-    const { data, error } = await supabase.from('products').select(`${fields},stock_quantity,width_cm,height_cm,depth_cm,weight_g,colors:cor(id,name,hex,locale,sort_order)`).eq('is_active', true)
-      .in('id', Array.from(new Set(parsed.data.ids))).abortSignal(AbortSignal.timeout(12_000));
+    const { data, error } = await withFrench((french) => supabase.from('products')
+      .select(pick(french, `${fields},${frenchFields},${cartColumns}`, `${fields},${cartColumns}`)).eq('is_active', true)
+      .in('id', Array.from(new Set(parsed.data.ids))).abortSignal(AbortSignal.timeout(12_000)));
     if (error || !data) return { ok: false };
     return { ok: true, products: data.flatMap((row): CartProductDTO[] => {
       const product = dto(row, parsed.data.locale);
@@ -108,21 +128,23 @@ export async function getProductPage(input: unknown): Promise<PageResult> {
     let featured: ProductDTO | null = null;
     let featuredId = term ? null : parsed.data.featuredId ?? null;
     if (!term && offset === 0) {
-      const { data, error } = await supabase.from('products').select(fields).eq('is_active', true)
+      const { data, error } = await withFrench((french) => supabase.from('products').select(pick(french, `${fields},${frenchFields}`, fields)).eq('is_active', true)
         .gt('view_count', 0).order('view_count', { ascending: false }).order('id', { ascending: true })
-        .limit(1).abortSignal(AbortSignal.timeout(12_000)).maybeSingle();
+        .limit(1).abortSignal(AbortSignal.timeout(12_000)).maybeSingle());
       if (error) return { ok: false };
       featured = data ? dto(data, locale, true) : null;
       featuredId = featured?.id ?? null;
     }
     // The highlighted product occupies one of the twelve initial positions, as in the legacy.
     const size = offset === 0 && featured ? PAGE_SIZE - 1 : PAGE_SIZE;
-    let query = supabase.from('products').select(fields).eq('is_active', true)
-      .order('sort_order', { ascending: true }).order('created_at', { ascending: false }).order('id', { ascending: true });
-    if (featuredId) query = query.neq('id', featuredId);
-    const filter = searchFilter(term, columns);
-    if (filter) query = query.or(filter.slice(1, -1));
-    const { data, error } = await query.range(offset, offset + size - 1).abortSignal(AbortSignal.timeout(12_000));
+    const { data, error } = await withFrench((french) => {
+      let query = supabase.from('products').select(pick(french, `${fields},${frenchFields}`, fields)).eq('is_active', true)
+        .order('sort_order', { ascending: true }).order('created_at', { ascending: false }).order('id', { ascending: true });
+      if (featuredId) query = query.neq('id', featuredId);
+      const filter = searchFilter(term, french ? [...columns, ...frenchSearch] : columns);
+      if (filter) query = query.or(filter.slice(1, -1));
+      return query.range(offset, offset + size - 1).abortSignal(AbortSignal.timeout(12_000));
+    });
     if (error || !data) return { ok: false };
     const items = data.map((row) => dto(row, locale)).filter((item): item is ProductDTO => item !== null);
     return { ok: true, page: {
@@ -133,3 +155,20 @@ export async function getProductPage(input: unknown): Promise<PageResult> {
     } };
   } catch { return { ok: false }; }
 }
+
+// The product a home page button leads to, found by a word in its name (e.g. "frame"), so the
+// link survives the product being recreated. Null when there is none or the catalogue is closed:
+// the caller then links to the catalogue.
+export const findProductIdByName = cache(async (words: readonly string[]): Promise<string | null> => {
+  try {
+    if (!words.length || !(await catalogueAllowed())) return null;
+    const filter = searchFilter(words[0], ['name_en', 'name_pt']);
+    if (!filter) return null;
+    const supabase = await createClient();
+    const { data, error } = await supabase.from('products').select('id').eq('is_active', true).or(filter.slice(1, -1))
+      .order('sort_order', { ascending: true }).order('id', { ascending: true }).limit(1).abortSignal(AbortSignal.timeout(8_000));
+    const id = error ? null : data?.[0]?.id ?? null;
+    if (id && productIdSchema.safeParse(id).success) return id;
+    return words.length > 1 ? findProductIdByName(words.slice(1)) : null;
+  } catch { return null; }
+});

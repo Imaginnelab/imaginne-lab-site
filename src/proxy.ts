@@ -1,15 +1,16 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { defaultLocale, isLocale } from '@/i18n/config';
+import { defaultLocale, isLocale, retiredLocales } from '@/i18n/config';
 import { refreshSession } from '@/lib/supabase/proxy';
 
 // Routing by language. English has no prefix: /products/ is served by /en/products/ behind the
-// scenes, and /en/... is sent to the clean address. /pt/ and /es/ pass straight through.
+// scenes, and /en/... is sent to the clean address. /pt/ and /fr/ pass straight through.
+// Spanish was retired: /es/... keeps working as a permanent redirect to the English page.
 function localeResponse(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
   const first = pathname.split('/')[1] ?? '';
-  if (first === defaultLocale) {
+  if (first === defaultLocale || (retiredLocales as readonly string[]).includes(first)) {
     const url = request.nextUrl.clone();
-    url.pathname = pathname.slice(defaultLocale.length + 1) || '/';
+    url.pathname = pathname.slice(first.length + 1) || '/';
     return NextResponse.redirect(url, 308);
   }
   if (isLocale(first)) return NextResponse.next();

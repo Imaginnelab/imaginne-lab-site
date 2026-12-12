@@ -28,10 +28,11 @@ export const productSchema = z
     colors: productColorsSchema.default([]),
     name_pt: name,
     name_en: name,
-    name_es: name,
+    // French is optional: empty means the site shows the English text.
+    name_fr: z.string().trim().max(120),
     description_pt: description,
     description_en: description,
-    description_es: description,
+    description_fr: z.string().trim().max(600),
     // Null means "price on request".
     price_cad_cents: z.number().int().min(0).max(MAX_PRICE_CENTS).nullable(),
     image_path: objectPath,

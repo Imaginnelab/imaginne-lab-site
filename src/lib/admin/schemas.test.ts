@@ -6,8 +6,8 @@ import { productSpecificationsSchema } from '@/lib/products/specifications-schem
 const product = {
   colors: [],
   ...productSpecificationsSchema.parse({}),
-  name_pt: 'Vaso', name_en: 'Vase', name_es: 'Jarrón',
-  description_pt: 'Feito sob encomenda', description_en: 'Made to order', description_es: 'Hecho a pedido',
+  name_pt: 'Vaso', name_en: 'Vase', name_fr: 'Vase',
+  description_pt: 'Feito sob encomenda', description_en: 'Made to order', description_fr: 'Fait sur commande',
   price_cad_cents: 4990, image_path: '0b1c2d3e-0000-4000-8000-000000000001.webp', extra_image_paths: ['extra-1.webp', 'dir/extra-2.png'],
   model_path: 'leao.glb', model_bytes: 1258868, is_active: true, sort_order: 3,
 };
@@ -35,22 +35,29 @@ test('a complete product passes and comes out trimmed', () => {
 
 test('technical and media fields never accept locale variants or obsolete optional fields', () => {
   for (const field of ['colors', 'sizes', 'personalization', 'width_cm', 'height_cm', 'depth_cm', 'weight_g', 'stock_quantity', 'price_cad_cents', 'image_path', 'model_path']) {
-    for (const locale of ['pt', 'en', 'es']) assert.equal(okProduct({ [field + '_' + locale]: 'invalid' }), false);
+    for (const locale of ['pt', 'en', 'fr', 'es']) assert.equal(okProduct({ [field + '_' + locale]: 'invalid' }), false);
   }
   assert.ok(okProduct({ colors: [{ name: 'Verde', hex: '#556B2F', locale: 'pt' }, { name: 'Branco', hex: '#FFFFFF', locale: 'pt' }] }));
 });
 
 test('product texts respect the limits of the database', () => {
-  for (const field of ['name_pt', 'name_en', 'name_es']) {
+  for (const field of ['name_pt', 'name_en']) {
     assert.equal(okProduct({ [field]: '' }), false, field);
     assert.equal(okProduct({ [field]: '   ' }), false, field);
     assert.equal(okProduct({ [field]: 'x'.repeat(121) }), false, field);
     assert.equal(okProduct({ [field]: 5 }), false, field);
   }
-  for (const field of ['description_pt', 'description_en', 'description_es']) {
+  for (const field of ['description_pt', 'description_en']) {
     assert.equal(okProduct({ [field]: ' ' }), false, field);
     assert.equal(okProduct({ [field]: 'y'.repeat(601) }), false, field);
   }
+  // French is optional (the site shows English instead) but keeps the same maximum lengths.
+  assert.ok(okProduct({ name_fr: '', description_fr: '   ' }));
+  assert.equal(okProduct({ name_fr: 'x'.repeat(121) }), false);
+  assert.equal(okProduct({ description_fr: 'y'.repeat(601) }), false);
+  assert.equal(okProduct({ name_fr: 5 }), false);
+  // The retired Spanish columns can no longer be written through the admin.
+  assert.equal(okProduct({ name_es: 'Jarrón' }), false);
 });
 
 test('price and order are whole numbers inside their ranges', () => {

@@ -7,7 +7,7 @@ export type Dictionary = typeof import('../../messages/en.json');
 const dictionaries: Record<Locale, () => Promise<Dictionary>> = {
   en: () => import('../../messages/en.json').then((module) => module.default),
   pt: () => import('../../messages/pt.json').then((module) => module.default),
-  es: () => import('../../messages/es.json').then((module) => module.default),
+  fr: () => import('../../messages/fr.json').then((module) => module.default),
 };
 
 // Texts are read on the server. A Client Component gets only the strings it needs as props,

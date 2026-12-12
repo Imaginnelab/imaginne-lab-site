@@ -8,7 +8,7 @@ export type AdminDictionary = typeof import('../../messages/admin/en.json');
 const dictionaries: Record<Locale, () => Promise<AdminDictionary>> = {
   en: () => import('../../messages/admin/en.json').then((module) => module.default),
   pt: () => import('../../messages/admin/pt.json').then((module) => module.default),
-  es: () => import('../../messages/admin/es.json').then((module) => module.default),
+  fr: () => import('../../messages/admin/fr.json').then((module) => module.default),
 };
 
 export const getAdminDictionary = (locale: Locale): Promise<AdminDictionary> => dictionaries[locale]();

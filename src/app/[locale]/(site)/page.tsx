@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
-import { isLocale } from '@/i18n/config';
+import { isLocale, localePath } from '@/i18n/config';
+import { findProductIdByName } from '@/lib/products/queries';
 import { getDictionary } from '@/i18n/dictionaries';
 import { siteMetadata, organizationJsonLd } from '@/lib/site/metadata';
 import { Hero } from '@/components/site/hero/Hero';
@@ -23,11 +24,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function HomePage({ params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const t = await getDictionary(locale);
+  const [t, frameId] = await Promise.all([getDictionary(locale), findProductIdByName(['frame', 'porta-retrato', 'cadre'])]);
+  const orderHref = frameId ? localePath(locale, '/products/' + frameId) : localePath(locale, '/products');
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: organizationJsonLd(t.metadata) }} />
-      <Hero locale={locale} anchors={t.anchors} copy={t.home.hero} />
+      <Hero locale={locale} anchors={t.anchors} copy={t.home.hero} orderHref={orderHref} />
       <Advantages copy={t.home.advantages} />
       <Products locale={locale} anchors={t.anchors} copy={t.home.products} storeCopy={{ card: t.store.card, search: t.store.search, list: t.store.list, carousel: t.store.carousel }} />
       <Process locale={locale} anchors={t.anchors} copy={t.home.process} />

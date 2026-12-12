@@ -2,7 +2,7 @@
 import { useCallback, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import type { Locale } from '@/i18n/config';
+import { intlLocale, type Locale } from '@/i18n/config';
 import type { AdminDictionary } from '@/i18n/admin-dictionaries';
 import type { AdminPage, AdminCoupon } from '@/lib/admin/queries';
 import { deleteCoupon, setCouponActive } from '@/lib/admin/actions';
@@ -31,7 +31,7 @@ export function CouponsPanel({ locale, copy, initial, initialNow }: {
   const [pending, start] = useTransition();
   const locked = useRef(false), router = useRouter();
   const { now, timeZone } = useCouponClock(initialNow);
-  const dates = (iso: string) => new Intl.DateTimeFormat({ en: 'en-CA', pt: 'pt-BR', es: 'es-ES' }[locale], { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(new Date(iso));
+  const dates = (iso: string) => new Intl.DateTimeFormat(intlLocale[locale], { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(new Date(iso));
   return <>
     <div className="products-head"><div><h2 id="coupons-title">{copy.title}</h2><p className="products-sub">{copy.subtitle}</p></div>
       <div className="products-tools" id="coupons-tools">

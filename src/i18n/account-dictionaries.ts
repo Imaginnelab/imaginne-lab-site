@@ -8,7 +8,7 @@ export type AccountDictionary = typeof import('../../messages/account/en.json');
 const dictionaries: Record<Locale, () => Promise<AccountDictionary>> = {
   en: () => import('../../messages/account/en.json').then((module) => module.default),
   pt: () => import('../../messages/account/pt.json').then((module) => module.default),
-  es: () => import('../../messages/account/es.json').then((module) => module.default),
+  fr: () => import('../../messages/account/fr.json').then((module) => module.default),
 };
 
 export const getAccountDictionary = (locale: Locale): Promise<AccountDictionary> => dictionaries[locale]();
