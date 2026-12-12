@@ -163,6 +163,10 @@ createServer(async (request, response) => {
     writes.push({ ...body.p_product, colors: body.p_colors, product_id: body.p_id });
     response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify(body.p_id ?? product.id)); return;
   }
+  if (request.method === 'POST' && url.pathname === '/rest/v1/rpc/take_action_slot') {
+    // Per-account provider limits are checked in the database; the isolated backend always allows.
+    response.writeHead(200, { 'Content-Type': 'application/json' }); response.end('true'); return;
+  }
   if (request.method === 'POST' && url.pathname === '/rest/v1/rpc/submit_contact_message') {
     const body = await readBody(request);
     const recent = contactMessages.filter((message) => message.sender_hash === body.p_sender_hash).length;

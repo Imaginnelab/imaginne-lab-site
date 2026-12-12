@@ -24,7 +24,8 @@ function localeResponse(request: NextRequest, headers: Headers): NextResponse {
 export async function proxy(request: NextRequest) {
   // The page reads the nonce from the request's own CSP header; the browser enforces the copy
   // on the response.
-  const policy = contentSecurityPolicy(createNonce(), SUPABASE_URL, process.env.NODE_ENV === 'development');
+  const admin = /^\/(?:(?:en|pt|fr)\/)?admin(?:\/|$)/.test(request.nextUrl.pathname);
+  const policy = contentSecurityPolicy(createNonce(), SUPABASE_URL, process.env.NODE_ENV === 'development', admin);
   const headers = new Headers(request.headers);
   headers.set('Content-Security-Policy', policy);
   const response = localeResponse(request, headers);

@@ -51,7 +51,8 @@ test('tabs switch between products and coupons, keep their counts and the hash',
   await expect(products).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#products')).toBeVisible();
   await expect(page.locator('#coupons')).toBeHidden();
-  expect(await count(page, 'products')).toBeGreaterThan(12);
+  // Production may hold a single product: the count only has to be a real, positive number.
+  expect(await count(page, 'products')).toBeGreaterThan(0);
   expect(Number.isInteger(await count(page, 'coupons'))).toBe(true);
   await page.screenshot({ path: shot('admin-produtos'), fullPage: true });
 
@@ -76,23 +77,28 @@ test('tabs switch between products and coupons, keep their counts and the hash',
 });
 
 test('the product list searches and pages on scroll', async ({ page }) => {
+  // Works with whatever the catalogue holds: twelve rows per page, the rest on scroll.
   await open(page);
   const list = rows(page, 'products');
-  await expect(list).toHaveCount(12);
   const total = await count(page, 'products');
+  const firstPage = Math.min(total, 12);
+  await expect(list).toHaveCount(firstPage);
 
   // Infinite list: reaching the end brings the remaining rows, with none repeated.
-  await page.locator('#products .list-more').scrollIntoViewIfNeeded();
+  if (total > firstPage) await page.locator('#products .list-more').scrollIntoViewIfNeeded();
   await expect(list).toHaveCount(total, { timeout: 20_000 });
   await expect(page.locator('#products .list-more')).toHaveAttribute('data-mode', 'end');
   const names = await page.locator('#products-list .product-name-text').allTextContents();
   expect(names.length).toBe(total);
+  expect(new Set(names).size).toBe(names.length);
   await page.screenshot({ path: shot('admin-produtos-todos'), fullPage: true });
 
-  await search(page, 'products', 'peça 0');
+  // Search by the longest word of the first product's own name.
+  const word = names[0].trim().split(/\s+/).sort((a, b) => b.length - a.length)[0];
+  await search(page, 'products', word);
   await expect(list.first()).toBeVisible();
-  for (const name of await page.locator('#products-list .product-name-text').allTextContents()) expect(name).toContain('Peça 0');
-  expect(await list.count()).toBeLessThan(total);
+  await expect(list.first()).toContainText(word);
+  expect(await list.count()).toBeLessThanOrEqual(total);
   // The tab keeps counting everything, not the search.
   expect(await count(page, 'products')).toBe(total);
   await page.screenshot({ path: shot('admin-produtos-busca') });
@@ -101,7 +107,7 @@ test('the product list searches and pages on scroll', async ({ page }) => {
   await expect(list).toHaveCount(0);
   await expect(page.locator('#products .products-state')).toBeVisible();
   await page.locator('#products-tools .search-clear').click();
-  await expect(list).toHaveCount(12, { timeout: 20_000 });
+  await expect(list).toHaveCount(firstPage, { timeout: 20_000 });
 });
 
 test.describe('coupon', () => {

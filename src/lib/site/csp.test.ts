@@ -22,3 +22,8 @@ test('development adds only what React and hot reload need', () => {
   expect(policy).toContain('ws:');
   expect(policy).not.toContain('upgrade-insecure-requests');
 });
+
+test('eval is opt-in for the admin only', () => {
+  expect(contentSecurityPolicy('abc', 'https://x.supabase.co', false, true)).toContain("'nonce-abc' 'wasm-unsafe-eval' 'unsafe-eval';");
+  expect(contentSecurityPolicy('abc', 'https://x.supabase.co', false, false)).not.toContain("'unsafe-eval'");
+});

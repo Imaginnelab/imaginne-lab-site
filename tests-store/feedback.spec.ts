@@ -232,3 +232,14 @@ test('a server action called from another site is refused and stores nothing (CS
   }
   expect(await count()).toBe(before);
 });
+
+test('no form can put a password or message into the address bar, even before the page is interactive', async ({ page, context }) => {
+  const methods = async () => page.$$eval('form', (forms) => forms.map((form) => form.method));
+  await page.goto('/');
+  expect((await methods()).length).toBeGreaterThan(1);
+  expect(await methods()).toEqual((await methods()).map(() => 'post'));
+  await signInLocally(context);
+  await page.goto('/pt/admin/');
+  await page.locator('#product-new').click();
+  expect(await methods()).toEqual((await methods()).map(() => 'post'));
+});

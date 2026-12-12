@@ -8,6 +8,7 @@ import { checkoutSchema, sessionIdSchema, type CheckoutResult } from './schema';
 import { prepareCheckoutCart } from './cart';
 import { checkoutSettings, stripeClient, validCheckoutUrl, CHECKOUT_SOURCE, INTEGRATION_IDENTIFIER } from './stripe';
 import { quoteCartShipping } from '@/lib/shipping/service';
+import { takeActionSlot } from '@/lib/rate-limit';
 
 export async function createCheckout(input: unknown): Promise<CheckoutResult> {
   const parsed = checkoutSchema.safeParse(input);
@@ -17,6 +18,8 @@ export async function createCheckout(input: unknown): Promise<CheckoutResult> {
     if (!user) return { ok: false, error: 'signIn' };
     const settings = checkoutSettings();
     if (!settings) return { ok: false, error: 'configuration' };
+    // Each attempt may create Stripe objects: a per-account limit keeps one account from flooding them.
+    if (!(await takeActionSlot('checkout'))) return { ok: false, error: 'unavailable' };
     const { locale, lines, subtotalCents, requestId, shipping } = parsed.data;
     const products = await getCartProducts({ locale, ids: [...new Set(lines.map((line) => line.id))] });
     if (!products.ok) return { ok: false, error: 'unavailable' };

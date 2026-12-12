@@ -42,3 +42,9 @@ test('every page gets a strict script policy with a fresh nonce, also passed to 
   // Next.js reads the nonce from the forwarded request header.
   expect(first.headers.get('x-middleware-request-content-security-policy')).toBe(policy);
 });
+
+test('only the admin pages may compile code (3D optimiser); the public site may not', async () => {
+  const scriptSrc = async (path: string) => ((await run(path)).headers.get('content-security-policy') ?? '').split('; ').find((part) => part.startsWith('script-src')) ?? '';
+  for (const path of ['/admin/', '/pt/admin/', '/fr/admin/messages/', '/admin/orders/x/']) expect(await scriptSrc(path), path).toContain("'unsafe-eval'");
+  for (const path of ['/', '/pt/', '/products/', '/checkout/', '/orders/', '/administrator/', '/pt/products/admin/']) expect(await scriptSrc(path), path).not.toContain("'unsafe-eval'");
+});

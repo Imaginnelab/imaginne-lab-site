@@ -9,12 +9,14 @@ export function createNonce(): string {
   return btoa(String.fromCharCode(...bytes));
 }
 
-export function contentSecurityPolicy(nonce: string, supabaseUrl: string, development = false): string {
+// allowEval: the admin's in-browser 3D optimiser (gltf-transform → ndarray) compiles code with
+// Function(); only the admin pages, which require an administrator, get 'unsafe-eval'.
+export function contentSecurityPolicy(nonce: string, supabaseUrl: string, development = false, allowEval = false): string {
   const supabase = new URL(supabaseUrl).origin;
   return [
     "default-src 'self'",
     // React needs eval only for its development build.
-    `script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval'${development ? " 'unsafe-eval'" : ''}`,
+    `script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval'${development || allowEval ? " 'unsafe-eval'" : ''}`,
     // style attributes set by React and the 3D viewer cannot carry a nonce.
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: ${supabase}`,

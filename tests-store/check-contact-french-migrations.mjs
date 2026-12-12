@@ -217,7 +217,30 @@ try {
   const definer = (await db.query("select prosecdef, proconfig from pg_proc where oid='public.submit_contact_message(text,text,text,text,text,text,text)'::regprocedure")).rows[0];
   assert.equal(definer.prosecdef, true);
   assert.deepEqual(definer.proconfig, ['search_path=""']);
-  console.log('French and contact migrations passed: French columns/colours with Spanish preserved, admin-only writes, contact inbox RLS, field checks, per-sender limit and the server token gate.');
+
+  // 20261212_action_limits: per-account limits decided by the database, from the JWT.
+  await db.exec(`create or replace function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('test.uid', true), '')::uuid $$`);
+  await db.exec(await readMigration('20261212_action_limits'));
+  const slot = async (action) => (await db.query('select public.take_action_slot($1) as ok', [action])).rows[0].ok;
+  await db.exec("set role anon");
+  await assert.rejects(slot('checkout'), { code: '42501' }, 'visitors cannot even call it');
+  await db.exec("reset role; set test.uid=''; set role authenticated");
+  assert.equal(await slot('checkout'), false, 'no account, no slot');
+  await db.exec("reset role; set test.uid='30000000-0000-4000-8000-000000000001'; set role authenticated");
+  for (let i = 0; i < 20; i += 1) assert.equal(await slot('checkout'), true);
+  assert.equal(await slot('checkout'), false, 'the 21st checkout in ten minutes is refused');
+  assert.equal(await slot('shipping_quote'), true, 'limits are per action');
+  await assert.rejects(slot('anything'), { code: '22023' });
+  await assert.rejects(db.query('select * from public.action_hits'), { code: '42501' });
+  await assert.rejects(db.query("insert into public.action_hits (user_id, action) values ('30000000-0000-4000-8000-000000000001', 'checkout')"), { code: '42501' });
+  await db.exec("reset role; set test.uid='30000000-0000-4000-8000-000000000002'; set role authenticated");
+  assert.equal(await slot('checkout'), true, 'another account has its own budget');
+  await db.exec('reset role');
+  await db.query("update public.action_hits set at = now() - interval '11 minutes' where user_id = '30000000-0000-4000-8000-000000000001'");
+  await db.exec("set test.uid='30000000-0000-4000-8000-000000000001'; set role authenticated");
+  assert.equal(await slot('checkout'), true, 'the window slides');
+  await db.exec('reset role');
+  console.log('French and contact migrations passed: French columns/colours with Spanish preserved, admin-only writes, contact inbox RLS, field checks, per-sender limit, the server token gate and per-account provider limits.');
 } catch (error) {
   console.error(error.stack, { code: error.code, message: error.message, detail: error.detail, position: error.position, where: error.where });
   process.exitCode = 1;

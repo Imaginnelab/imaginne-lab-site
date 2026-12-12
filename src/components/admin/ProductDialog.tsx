@@ -103,7 +103,7 @@ export function ProductDialog({ source, duplicate, locale, copy, close, done }: 
       price_cad_cents: cents, sort_order: order, is_active: active };
   }
   return <Dialog id="product-dialog" title={title} close={close} busy={pending} initialFocus={'#product-name-' + locale}>
-    <form ref={form} id="product-form" className="product-form" noValidate onSubmit={(event) => {
+    <form ref={form} id="product-form" method="post" className="product-form" noValidate onSubmit={(event) => {
       event.preventDefault();
       if (lock.current || mediaLock.current || uncertain) return;
       const input = validate(); if (!input) return;

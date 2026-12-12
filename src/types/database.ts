@@ -333,6 +333,7 @@ export type Database = {
         Args: { p_email: string; p_locale: string; p_message: string; p_name: string; p_phone: string; p_sender_hash: string; p_token?: string }
         Returns: string
       }
+      take_action_slot: { Args: { p_action: string }; Returns: boolean }
       track_product_view: { Args: { product_id: string }; Returns: undefined }
     }
     Enums: {

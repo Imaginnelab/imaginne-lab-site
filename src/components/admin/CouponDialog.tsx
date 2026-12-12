@@ -66,7 +66,7 @@ export function CouponDialog({ source, copy, close, done }: {
     </div>;
   };
   return <Dialog id="coupon-dialog" title={title} close={close} busy={pending} size="admin-dialog-medium" initialFocus="#coupon-code">
-    <form ref={form} id="coupon-form" className="product-form" noValidate onSubmit={(event) => {
+    <form ref={form} id="coupon-form" method="post" className="product-form" noValidate onSubmit={(event) => {
       event.preventDefault(); if (lock.current || uncertain) return;
       const input = validate(); if (!input) return; lock.current = true;
       start(async () => {
