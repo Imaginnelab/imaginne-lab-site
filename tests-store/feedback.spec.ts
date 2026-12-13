@@ -417,7 +417,7 @@ test('every scrollbar is amber: the page, inner areas and the open select lists'
   expect(rules.found['.site-select::picker(select)']).toContain('scrollbar-color: var(--amber) transparent');
 });
 
-test('the product page shows its photos like the catalogue: 4:5, edge to edge, thumbnails uncut', async ({ page }) => {
+test('the product page photo is 4:5 edge to edge, with small square previews and no scrollbar', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/products/' + id + '/');
   const main = page.locator('.product-detail-photo');
@@ -426,13 +426,23 @@ test('the product page shows its photos like the catalogue: 4:5, edge to edge, t
   expect(box.width / box.height).toBeCloseTo(0.8, 1);
   // The photo fills the frame: no bands of background beside a tall picture.
   expect(await main.locator('> img').first().evaluate((image) => getComputedStyle(image).objectFit)).toBe('cover');
-  const thumb = (await page.locator('.product-thumbnail').first().boundingBox())!;
-  expect(thumb.width / thumb.height).toBeCloseTo(0.8, 1);
-  // Many photos: the column never runs past the main photo; it scrolls instead.
+  // Six photos and the 3D model, the most a product has: every preview square, all in view, no scrolling.
   const column = page.locator('.product-thumbnails');
-  await column.evaluate((list) => { const first = list.querySelector('.product-thumbnail')!; for (let index = 0; index < 8; index++) list.append(first.cloneNode(true)); });
+  await column.evaluate((list) => { const first = list.querySelector('.product-thumbnail')!; for (let index = 0; index < 4; index++) list.append(first.cloneNode(true)); });
+  await expect(page.locator('.product-thumbnail')).toHaveCount(7);
+  for (const thumb of await page.locator('.product-thumbnail').all()) {
+    const size = (await thumb.boundingBox())!;
+    expect(size.width).toBeLessThanOrEqual(56.5);
+    expect(Math.abs(size.width - size.height)).toBeLessThan(0.5);
+  }
+  expect(await column.evaluate((list) => getComputedStyle(list).overflowY)).toBe('visible');
+  // The selected ring is drawn inside the preview (border), never outside where it could be clipped.
+  expect(await page.locator('.product-thumbnail[aria-pressed="true"]').first().evaluate((thumb) => [getComputedStyle(thumb).boxShadow, getComputedStyle(thumb).borderTopWidth])).toEqual(['none', '2px']);
+  expect(await column.evaluate((list) => list.scrollHeight <= list.clientHeight + 1)).toBe(true);
   const [rail, photo] = [(await column.boundingBox())!, (await main.boundingBox())!];
   expect(rail.y + rail.height).toBeLessThanOrEqual(photo.y + photo.height + 1);
-  expect(await column.evaluate((list) => list.scrollHeight > list.clientHeight)).toBe(true);
-  await page.locator('.product-gallery').screenshot({ path: 'test-results/product-gallery-4x5.png' });
+  await page.locator('.product-gallery').screenshot({ path: 'test-results/product-gallery-thumbs.png' });
+  // On a phone the previews wrap under the photo instead of scrolling sideways.
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await column.evaluate((list) => [getComputedStyle(list).flexWrap, getComputedStyle(list).overflowX])).toEqual(['wrap', 'visible']);
 });

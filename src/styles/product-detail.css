@@ -18,15 +18,14 @@
 
 /* Gallery: thumbnails down the side preview on hover; the photo is a white square, its arrows
    appear over it while pointed at, with the count at its foot. */
-.product-gallery { grid-area: gallery; position: sticky; top: 100px; display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: .85rem; min-width: 0; }
-/* As tall as the main photo and no taller: more photos scroll inside the column (amber bar).
-   The padding keeps the selected ring from being clipped. */
-.product-thumbnails { display: flex; flex-direction: column; gap: .6rem; height: 0; min-height: 100%; padding: 3px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--amber) transparent; }
-/* 4:5 like the photos, so nothing of the piece is cut off. */
-.product-thumbnail { display: grid; place-items: center; flex: none; width: 64px; height: 80px; overflow: hidden; padding: 3px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elevated); color: var(--ink); cursor: pointer; transition: border-color .2s, box-shadow .2s; }
-.product-thumbnail img { width: 100%; height: 100%; border-radius: 9px; object-fit: cover; }
+.product-gallery { grid-area: gallery; position: sticky; top: 100px; display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: .85rem; min-width: 0; }
+/* Small square previews in a column beside the photo: no scrolling, all of them in view. */
+.product-thumbnails { display: flex; flex-direction: column; gap: .5rem; }
+.product-thumbnail { display: grid; place-items: center; flex: none; width: 56px; height: 56px; overflow: hidden; padding: 2px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-elevated); color: var(--ink); cursor: pointer; transition: border-color .2s, box-shadow .2s; }
+.product-thumbnail img { width: 100%; height: 100%; border-radius: 8px; object-fit: cover; }
 .product-thumbnail:hover { border-color: var(--border-strong); }
-.product-thumbnail[aria-pressed="true"] { border-color: var(--amber); box-shadow: 0 0 0 2px var(--amber); }
+/* The ring sits inside the preview, so no edge of the page can clip it. */
+.product-thumbnail[aria-pressed="true"] { border: 2px solid var(--amber); padding: 1px; }
 .product-thumbnail-model { font-family: var(--font-mono); font-size: .85rem; font-weight: 500; }
 .product-gallery-main { position: relative; min-width: 0; }
 /* The same 4:5 frame as the catalogue cards, filled edge to edge (no side bands). */
@@ -135,8 +134,8 @@ html:has(.product-zoom[open]) { overflow: hidden; }
   .product-gallery, .product-purchase { position: static; }
   .product-gallery { grid-template-columns: minmax(0, 1fr); }
   .product-gallery-main { grid-row: 1; }
-  .product-thumbnails { flex-direction: row; height: auto; min-height: 0; overflow-x: auto; overflow-y: hidden; padding: 3px; }
-  .product-thumbnail { width: 58px; height: 72px; }
+  .product-thumbnails { flex-direction: row; flex-wrap: wrap; }
+  .product-thumbnail { width: 52px; height: 52px; }
   .product-information dl { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 }
 @media (prefers-reduced-motion: reduce) {
