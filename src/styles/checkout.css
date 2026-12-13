@@ -2,7 +2,6 @@
 .checkout-heading { margin-bottom: 1.5rem; }
 .checkout-heading h1, .checkout-result h1 { margin: .5rem 0 .75rem; font-size: clamp(1.8rem, 4vw, 2.6rem); letter-spacing: -.035em; }
 .checkout-heading > p:last-child { color: var(--ink-soft); }
-.checkout-test-notice { margin: 0 0 1.5rem; padding: 1rem 1.25rem; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-sunken); color: var(--ink-soft); font-size: .9rem; }
 .checkout-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 370px); gap: 2rem; align-items: start; }
 .checkout-items, .checkout-summary, .checkout-empty { min-width: 0; padding: 1.5rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-elevated); }
 .checkout-page h2 { margin: 0 0 1.25rem; font-size: 1.2rem; }

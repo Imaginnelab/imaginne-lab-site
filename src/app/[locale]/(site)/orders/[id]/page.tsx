@@ -19,7 +19,6 @@ export default async function MyOrderPage({ params }: Props) {
   return <article className="orders-page wrap">
     <BackLink href={localePath(locale, '/orders')} label={copy.back} />
     {result.ok ? <OrderTitle order={result.order} locale={locale} copy={copy} /> : <h1>{copy.title}</h1>}
-    <p className="orders-test-notice">{copy.testNotice}</p>
     {result.ok ? <OrderDetails order={result.order} locale={locale} copy={copy} /> :
       <section className="order-empty"><p role="alert">{copy[result.error === 'notFound' ? 'unavailable' : result.error]}</p>{result.error === 'unavailable' ? <CheckPaymentStatus label={copy.retry} /> : null}</section>}
   </article>;

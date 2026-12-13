@@ -23,7 +23,6 @@ export default async function AdminOrderPage({ params }: Props) {
   return <article className="orders-page admin-orders-page wrap">
     <BackLink href={adminTabHref(locale, 'orders')} label={copy.back} />
     {result.ok ? <OrderTitle order={result.order} locale={locale} copy={copy} /> : <h1>{copy.admin.title}</h1>}
-    <p className="orders-test-notice">{copy.testNotice}</p>
     {result.ok ? <>
       <OrderStatusEditor key={result.order.id + ':' + result.order.revision} order={result.order} copy={copy.admin} labels={copy.status} />
       <OrderDetails receiptDownload={false} order={result.order} locale={locale} copy={copy} />

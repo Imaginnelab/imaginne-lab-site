@@ -35,16 +35,17 @@ test('cart checkout reviews current items and completes a simulated Stripe payme
   await chooseShipping(page);
   await expect(page.locator('.checkout-total')).toContainText('54,90');
   await expect(page.locator('.checkout-summary')).not.toContainText('Impostos');
-  await page.getByRole('button', { name: 'Continuar para pagamento de teste' }).click();
+  await page.getByRole('button', { name: 'Continuar para o pagamento' }).click();
   await expect(page).toHaveURL(/localhost:4312\/checkout\/cs_test_/);
   const checkoutId = new URL(page.url()).pathname.split('/').at(-1);
   const session = await (await request.get('http://127.0.0.1:4312/v1/checkout/sessions/' + checkoutId)).json();
   expect(session.customer).toMatch(/^cus_isolated/);
   expect(session.customer_details.address).toEqual({ line1: '123 Test Street', line2: '', city: 'Vancouver', state: 'BC', postal_code: 'V6B1A1', country: 'CA' });
   await page.getByRole('button', { name: 'Complete test payment' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pagamento de teste confirmado');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pagamento confirmado');
   await expect(page.locator('.checkout-total')).toContainText('54,90');
-  await expect(page.locator('.checkout-test-notice')).toContainText('Nenhum pagamento real');
+  // A real store: no test or simulation notice anywhere on the result.
+  await expect(page.locator('main')).not.toContainText(/teste|simulad/i);
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('imaginne-cart-v1')!))).toEqual([]);
   await expect(page.getByRole('button', { name: 'Abrir carrinho', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Ver detalhes do pedido', exact: true }).click();
@@ -74,12 +75,12 @@ test('cancellation keeps the cart and an unpaid return never claims payment succ
   }, { id, colorId });
   await page.goto('/pt/checkout/');
   await chooseShipping(page);
-  await page.getByRole('button', { name: 'Continuar para pagamento de teste' }).click();
+  await page.getByRole('button', { name: 'Continuar para o pagamento' }).click();
   await page.getByRole('link', { name: 'Cancel test payment' }).click();
   await expect(page.locator('.checkout-summary')).toContainText('O pagamento foi cancelado');
   await expect(page.locator('.checkout-item-info')).toContainText('Vaso escultural');
   await chooseShipping(page);
-  await page.getByRole('button', { name: 'Continuar para pagamento de teste' }).click();
+  await page.getByRole('button', { name: 'Continuar para o pagamento' }).click();
   await page.getByRole('button', { name: 'Simulate delayed payment' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Aguardando confirmação do pagamento');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('imaginne-cart-v1')!))).toEqual([{ id, colorId, quantity: 1 }]);
@@ -89,12 +90,12 @@ test('requires sign-in and blocks aggregate stock excess across colour variants'
   await page.addInitScript(({ id, colorId }) => localStorage.setItem('imaginne-cart-v1', JSON.stringify([{ id, colorId, quantity: 1 }])), { id, colorId });
   await page.goto('/pt/checkout/');
   await expect(page.locator('.checkout-summary')).toContainText('Use Entrar');
-  await expect(page.getByRole('button', { name: 'Continuar para pagamento de teste' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Continuar para o pagamento' })).toBeDisabled();
   await signInLocally(context);
   await page.goto('/pt/checkout/');
   await page.locator('.checkout-item input').fill('9');
   await expect(page.locator('.checkout-summary')).toContainText('ultrapassam o estoque');
-  await expect(page.getByRole('button', { name: 'Continuar para pagamento de teste' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Continuar para o pagamento' })).toBeDisabled();
 });
 
 test('empty checkout and invalid return links are safe on mobile in each locale', async ({ page }) => {
@@ -128,7 +129,7 @@ test('shipping service, destination and cart changes require a fresh valid quote
   await signInLocally(context);
   await page.addInitScript(({ id, colorId }) => localStorage.setItem('imaginne-cart-v1', JSON.stringify([{ id, colorId, quantity: 1 }])), { id, colorId });
   await page.goto('/pt/checkout/');
-  const pay = page.getByRole('button', { name: 'Continuar para pagamento de teste' });
+  const pay = page.getByRole('button', { name: 'Continuar para o pagamento' });
   await expect(pay).toBeDisabled();
   await chooseShipping(page);
   await page.getByRole('radio', { name: /Xpresspost/ }).check();
@@ -269,7 +270,7 @@ test('paid checkout removes only bought quantities and colours, once across refr
   await page.evaluate(({ id, colorId }) => localStorage.setItem('imaginne-cart-v1', JSON.stringify([{ id, colorId, quantity: 1 }])), { id, colorId });
   await page.goto('/pt/checkout/');
   await chooseShipping(page);
-  await page.getByRole('button', { name: 'Continuar para pagamento de teste' }).click();
+  await page.getByRole('button', { name: 'Continuar para o pagamento' }).click();
   await expect(page).toHaveURL(/localhost:4312\/checkout\/cs_test_/);
   // Changes in another tab while the hosted payment is open must survive its return.
   const otherTab = await context.newPage();
@@ -278,15 +279,15 @@ test('paid checkout removes only bought quantities and colours, once across refr
     { id: '10000000-0000-4000-8000-000000000002', quantity: 2 }];
   await otherTab.evaluate((lines) => localStorage.setItem('imaginne-cart-v1', JSON.stringify(lines)), laterCart);
   await page.getByRole('button', { name: 'Complete test payment' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pagamento de teste confirmado');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pagamento confirmado');
   const remaining = [{ id, colorId, quantity: 2 }, laterCart[1], laterCart[2]];
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('imaginne-cart-v1')!));
   await expect.poll(stored).toEqual(remaining);
   await expect(page.getByRole('button', { name: 'Abrir carrinho (5)', exact: true })).toBeVisible();
-  await page.reload(); await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pagamento de teste confirmado');
+  await page.reload(); await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pagamento confirmado');
   expect(await stored()).toEqual(remaining);
   await otherTab.goto(page.url());
-  await expect(otherTab.getByRole('heading', { level: 1 })).toHaveText('Pagamento de teste confirmado');
+  await expect(otherTab.getByRole('heading', { level: 1 })).toHaveText('Pagamento confirmado');
   expect(await stored()).toEqual(remaining);
   await otherTab.close();
 });
@@ -297,7 +298,7 @@ test('delayed payment keeps the cart until a verified refresh confirms it', asyn
   await page.evaluate(({ id, colorId }) => localStorage.setItem('imaginne-cart-v1', JSON.stringify([{ id, colorId, quantity: 1 }])), { id, colorId });
   await page.goto('/pt/checkout/');
   await chooseShipping(page);
-  await page.getByRole('button', { name: 'Continuar para pagamento de teste' }).click();
+  await page.getByRole('button', { name: 'Continuar para o pagamento' }).click();
   await page.getByRole('button', { name: 'Simulate delayed payment' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Aguardando confirmação do pagamento');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('imaginne-cart-v1')!))).toEqual([{ id, colorId, quantity: 1 }]);
@@ -306,7 +307,7 @@ test('delayed payment keeps the cart until a verified refresh confirms it', asyn
   const completed = await request.get('http://127.0.0.1:4312/checkout/' + sessionId + '/complete', { maxRedirects: 0 });
   expect(completed.status()).toBe(303);
   await page.locator('.checkout-summary button').click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pagamento de teste confirmado');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pagamento confirmado');
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('imaginne-cart-v1')!))).toEqual([]);
 });
 
@@ -324,7 +325,7 @@ test('a paid checkout holds the stock first and the signed webhook fulfils it on
   await page.getByRole('button', { name: 'Adicionar ao carrinho', exact: true }).click();
   await page.goto('/pt/checkout/');
   await chooseShipping(page);
-  await page.getByRole('button', { name: 'Continuar para pagamento de teste' }).click();
+  await page.getByRole('button', { name: 'Continuar para o pagamento' }).click();
   await expect(page).toHaveURL(/localhost:4312\/checkout\/cs_test_/);
   const sessionId = new URL(page.url()).pathname.split('/').at(-1)!;
   const rpc = async () => ((await (await request.get('http://127.0.0.1:4312/__rpc')).json()) as { name: string; body: Record<string, unknown> }[])
@@ -337,7 +338,7 @@ test('a paid checkout holds the stock first and the signed webhook fulfils it on
   expect(expiry).toBeLessThan(36 * 60_000);
 
   await page.getByRole('button', { name: 'Complete test payment' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pagamento de teste confirmado');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pagamento confirmado');
   const event = { id: 'evt_isolated_paid', object: 'event', livemode: false, type: 'checkout.session.completed', data: { object: { id: sessionId, object: 'checkout.session' } } };
   for (let delivery = 0; delivery < 2; delivery++) {
     const answer = await request.post('/api/stripe/webhook/', signedEvent(event));
@@ -364,7 +365,7 @@ test('when the last unit is already held, the new checkout is closed and the buy
   await page.getByRole('button', { name: 'Adicionar ao carrinho', exact: true }).click();
   await page.goto('/pt/checkout/');
   await chooseShipping(page);
-  await page.getByRole('button', { name: 'Continuar para pagamento de teste' }).click();
+  await page.getByRole('button', { name: 'Continuar para o pagamento' }).click();
   await expect(page.locator('.checkout-summary')).toContainText('ultrapassam o estoque');
   await expect(page).toHaveURL(/\/pt\/checkout\/$/);
   const sessions = (await (await request.get('http://127.0.0.1:4312/v1/checkout/sessions?limit=100')).json()).data as { status: string; client_reference_id: string }[];
@@ -378,7 +379,7 @@ test('an address is saved once, shown as a card, quoted on its own and kept per 
   await signInLocally(context, buyer);
   await page.addInitScript(({ id, colorId }) => localStorage.setItem('imaginne-cart-v1', JSON.stringify([{ id, colorId, quantity: 1 }])), { id, colorId });
   await page.goto('/pt/checkout/');
-  const pay = page.getByRole('button', { name: 'Continuar para pagamento de teste' });
+  const pay = page.getByRole('button', { name: 'Continuar para o pagamento' });
   // No address yet: the form, with saving on by default.
   const remember = page.getByLabel('Salvar este endereço para as próximas compras');
   await expect(remember).toBeChecked();
@@ -447,4 +448,14 @@ test('an address is saved once, shown as a card, quoted on its own and kept per 
   await page.reload();
   await expect(page.locator('.saved-address')).toHaveCount(0);
   await expect(page.getByLabel('Nome do destinatário', { exact: true })).toBeVisible();
+});
+
+test('no screen calls the store a test or a simulation, in any language', async ({ page, context }) => {
+  await signInLocally(context);
+  await page.addInitScript(({ id, colorId }) => localStorage.setItem('imaginne-cart-v1', JSON.stringify([{ id, colorId, quantity: 1 }])), { id, colorId });
+  for (const path of ['/pt/checkout/', '/checkout/', '/fr/checkout/', '/pt/orders/', '/orders/', '/fr/orders/', '/pt/admin/?tab=orders']) {
+    await page.goto(path);
+    await expect(page.locator('main')).toBeVisible();
+    await expect(page.locator('main')).not.toContainText(/\b(teste|test|essai|simulad[oa]s?|simulated|simulée?s?)\b/i);
+  }
 });

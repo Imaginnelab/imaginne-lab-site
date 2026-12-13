@@ -25,7 +25,6 @@ export default async function CheckoutPage({ params, searchParams }: Props) {
   return <article className="checkout-page wrap">
     <BackLink href={localePath(locale, '/products')} label={t.store.detail.back} />
     <div className="checkout-heading"><p className="eyebrow">Imaginne Lab</p><h1>{t.store.checkout.title}</h1><p>{t.store.checkout.description}</p></div>
-    <p className="checkout-test-notice" role="note">{t.store.checkout.testNotice}</p>
     <CheckoutReview locale={locale} copy={t.store.checkout} cartCopy={t.store.cart} signedIn={!!user} configured={configured} carrierEnabled={carrierEnabled}
       shippingCents={settings?.shippingCents ?? 0} canceled={query.canceled === '1'} savedAddresses={savedAddresses} />
   </article>;
