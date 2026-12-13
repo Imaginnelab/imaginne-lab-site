@@ -15,7 +15,16 @@
 }
 .auth-dialog::backdrop { background: rgba(0, 0, 0, .55); backdrop-filter: blur(5px); }
 .auth-dialog [hidden] { display: none !important; }
-.auth-dialog .eyebrow { margin-right: 2rem; }
+/* Centred like the title: equal room on both sides clears the close button, and the indent
+   balances the letter spacing that trails after the last letter. */
+.auth-dialog .eyebrow { display: flex; justify-content: center; margin-inline: 2rem; padding-left: .16em; }
+/* The window lays itself out the same wherever it opens (page or maintenance screen, which
+   centres its text): brand and title centred, labels and hints at the start of their field. */
+.auth-dialog { text-align: start; }
+.auth-dialog h2 { text-align: center; }
+/* The dialog itself takes focus only as a container (a click on empty space): its fields and
+   buttons carry the focus ring, so the box gets no outline of its own. */
+.auth-dialog:focus, .auth-dialog:focus-visible { outline: none; }
 .auth-dialog h2 { font-size: 1.9rem; margin: .75rem 0 1.5rem; }
 .auth-close { position: absolute; top: .6rem; right: .6rem; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: var(--ink); font-size: 1.8rem; }
 .auth-close:hover { background: var(--bg-sunken); }
