@@ -48,11 +48,19 @@ test('optional by default: the first factor opens the dashboard, and the switch 
   await expect(toggle).toBeEnabled();
   expect(await toggle.evaluate((element) => getComputedStyle(element).cursor)).toBe('pointer');
 
-  // Without a confirmed authenticator, the switch unfolds the accordion on the setup.
+  // Without a confirmed authenticator, the switch first spins while the QR code and key are
+  // made, the accordion still folded; it unfolds on the setup only once they are there.
   await toggle.click();
   const setup = page.locator('#security-mfa-setup');
+  await expect(toggle).toHaveAttribute('aria-busy', 'true');
+  await expect(page.locator('.mfa-accordion-chip')).toHaveText('Gerando código…');
+  await expect(accordion).toHaveAttribute('aria-expanded', 'false');
+  await expect(setup.getByRole('img', { name: /QR code/ })).not.toBeVisible();
   await expect(setup).toBeVisible();
   await expect(accordion).toHaveAttribute('aria-expanded', 'true');
+  await expect(toggle).not.toHaveAttribute('aria-busy', 'true');
+  await expect(setup.getByRole('img', { name: /QR code/ })).toBeVisible();
+  await expect(setup.getByLabel('Código de 6 dígitos')).toBeFocused();
   await expect(page.locator('.mfa-accordion-chip')).toHaveText('Falta o código');
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   // The switch shows "on" at once, waiting for the code.

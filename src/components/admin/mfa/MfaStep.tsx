@@ -10,7 +10,9 @@ type Copy = AdminDictionary['mfa'];
 // Second step for administrators: shows the QR code the first time (enrollment), then asks for the
 // 6-digit code. On success the session is at aal2 and the dashboard opens, or, inside another
 // screen (the security page), onDone takes over.
-export function MfaStep({ copy, next = '', onDone, embedded = false, secondary }: { copy: Copy; next?: string; onDone?: () => Promise<void>; embedded?: boolean; secondary?: ReactNode }) {
+export function MfaStep({ copy, next = '', onDone, onReady, embedded = false, secondary }: {
+  copy: Copy; next?: string; onDone?: () => Promise<void>; onReady?: () => void; embedded?: boolean; secondary?: ReactNode;
+}) {
   const router = useRouter();
   const [step, setStep] = useState<MfaStart | null>(null);
   const [error, setError] = useState('');
@@ -25,6 +27,16 @@ export function MfaStep({ copy, next = '', onDone, embedded = false, secondary }
   // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once, on arrival
   useEffect(load, []);
   useEffect(() => { if (step?.ok) input.current?.focus(); }, [step]);
+  // Ready once the answer is on screen, the QR code drawn: whoever shows this step may wait for it.
+  const form = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!step) return;
+    let live = true;
+    const image = form.current?.querySelector<HTMLImageElement>('.mfa-qr');
+    void (image ? image.decode().catch(() => {}) : Promise.resolve()).then(() => { if (live) onReady?.(); });
+    return () => { live = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once per answer
+  }, [step]);
 
   const submit = (form: FormData) => start(async () => {
     if (!step?.ok) return;
@@ -44,7 +56,7 @@ export function MfaStep({ copy, next = '', onDone, embedded = false, secondary }
     <button type="button" className="btn btn-primary" disabled={pending} aria-busy={pending || undefined} onClick={load}>{copy.start}</button></div>;
   const Heading = embedded ? 'h3' : 'h2';
   // React posts a form whose action is a function by itself (and never puts the code in the address).
-  return <form className={'mfa-step' + (embedded ? ' is-embedded' : '')} action={submit}>
+  return <form ref={form} className={'mfa-step' + (embedded ? ' is-embedded' : '')} action={submit}>
     {step.mode === 'enroll' ? <section aria-labelledby="mfa-enroll-title">
       <Heading id="mfa-enroll-title">{copy.enrollTitle}</Heading>
       <p>{copy.enrollHelp}</p>

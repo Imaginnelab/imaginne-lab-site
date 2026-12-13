@@ -320,6 +320,9 @@ test('the admin lists products in a table with the main photo, twenty a page, an
   await expect(rows.first().getByRole('button', { name: 'Editar Vaso escultural' })).toHaveCount(0);
   const dots = page.getByRole('button', { name: 'Opções de Vaso escultural', exact: true });
   await dots.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  // Hovering the dots fills them softly; no border appears.
+  await dots.hover();
+  expect(await dots.evaluate((element) => getComputedStyle(element).borderTopStyle)).toBe('none');
   await dots.click();
   const menu = page.getByRole('menu', { name: 'Opções de Vaso escultural' });
   await expect(menu).toBeVisible();

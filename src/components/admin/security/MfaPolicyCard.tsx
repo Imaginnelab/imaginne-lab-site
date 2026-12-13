@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import type { AdminDictionary } from '@/i18n/admin-dictionaries';
 import { MfaStep } from '@/components/admin/mfa/MfaStep';
@@ -24,9 +24,26 @@ export function MfaPolicyCard({ required, verified, copy, mfaCopy }: { required:
   const [on, setOn] = useState(required);
   const [setup, setSetup] = useState(false);
   const [open, setOpen] = useState(false);
+  // Switched on without an authenticator: the QR code and key are being made. The accordion
+  // opens only once they are on screen; until then the switch spins.
+  const [preparing, setPreparing] = useState(false);
   const [error, setError] = useState('');
   const [pending, start] = useTransition();
   const router = useRouter();
+
+  // Once unfolded, the code field takes the focus (as soon as it is enabled: the step may still
+  // be finishing its first request for a frame or two).
+  useEffect(() => {
+    if (!open || !setup || preparing) return;
+    let frame = 0, tries = 0;
+    const focus = () => {
+      const field = document.querySelector<HTMLInputElement>('#security-mfa-setup input[name="code"]');
+      if (field && !field.disabled) { field.focus(); return; }
+      if (++tries < 60) frame = requestAnimationFrame(focus);
+    };
+    focus();
+    return () => cancelAnimationFrame(frame);
+  }, [open, setup, preparing]);
 
   async function save(next: boolean) {
     setError('');
@@ -37,7 +54,7 @@ export function MfaPolicyCard({ required, verified, copy, mfaCopy }: { required:
   }
   function toggle() {
     if (pending) return;
-    if (!on && !verified) { setError(''); setSetup(!setup); setOpen(!setup); return; }
+    if (!on && !verified) { setError(''); if (setup) { setSetup(false); setOpen(false); } else { setSetup(true); setPreparing(true); } return; }
     setOpen(true);
     start(() => save(!on));
   }
@@ -45,8 +62,9 @@ export function MfaPolicyCard({ required, verified, copy, mfaCopy }: { required:
   // While the setup is open the switch already shows "on", waiting for the code; "Not now"
   // puts it back and folds the accordion. The requirement itself only changes once the code is accepted.
   const waiting = setup && !on;
-  const chip = on ? copy.mfaChipOn : waiting ? copy.mfaChipWaiting : copy.mfaChipOff;
-  return <section className={'mfa-accordion security-mfa' + (on ? ' is-on' : '') + (waiting ? ' is-waiting' : '') + (open ? ' is-open' : '')} aria-labelledby="security-mfa-title">
+  const busy = pending || preparing;
+  const chip = on ? copy.mfaChipOn : preparing ? copy.mfaChipPreparing : waiting ? copy.mfaChipWaiting : copy.mfaChipOff;
+  return <section className={'mfa-accordion security-mfa' + (on ? ' is-on' : '') + (waiting ? ' is-waiting' : '') + (preparing ? ' is-preparing' : '') + (open ? ' is-open' : '')} aria-labelledby="security-mfa-title">
     <div className="mfa-accordion-head">
       <button className="mfa-accordion-toggle" type="button" id="security-mfa-toggle" aria-expanded={open} aria-controls="security-mfa-body"
         aria-label={copy.mfaToggle} onClick={() => setOpen(!open)}>
@@ -58,14 +76,14 @@ export function MfaPolicyCard({ required, verified, copy, mfaCopy }: { required:
       <button className="switch is-icon" id="security-mfa-switch" type="button" role="switch" aria-checked={on || waiting}
         aria-labelledby="security-mfa-title" aria-describedby="security-mfa-state" aria-expanded={!on && !verified ? setup : undefined}
         aria-controls={!on && !verified ? 'security-mfa-setup' : undefined}
-        disabled={pending} aria-busy={pending ? 'true' : undefined} onClick={toggle}><span className="switch-thumb" /></button>
+        disabled={busy} aria-busy={busy ? 'true' : undefined} onClick={toggle}><span className="switch-thumb" /></button>
     </div>
     <div className="mfa-accordion-body" id="security-mfa-body" inert={!open}>
       <div className="mfa-accordion-inner">
         <p id="security-mfa-help" className="mfa-accordion-explain">{copy.mfaExplain}</p>
         <p className="security-mfa-state" id="security-mfa-state" aria-live="polite">
           <span className="security-mfa-dot" aria-hidden="true" />
-          {pending ? copy.mfaSaving : on ? copy.mfaStateOn : waiting ? copy.mfaStateWaiting : copy.mfaStateOff}
+          {pending ? copy.mfaSaving : on ? copy.mfaStateOn : preparing ? copy.mfaStatePreparing : waiting ? copy.mfaStateWaiting : copy.mfaStateOff}
         </p>
         {verified && !on ? <p className="security-mfa-note">{copy.mfaVerified}</p> : null}
         {setup && !on ? <div className="security-mfa-setup" id="security-mfa-setup">
@@ -73,8 +91,8 @@ export function MfaPolicyCard({ required, verified, copy, mfaCopy }: { required:
             <h3>{copy.mfaSetupTitle}</h3>
             <p>{copy.mfaSetupHelp}</p>
           </div>
-          <MfaStep copy={mfaCopy} embedded onDone={() => save(true)}
-            secondary={<button className="btn btn-ghost" type="button" onClick={() => { setSetup(false); setOpen(false); }}>{copy.mfaCancel}</button>} />
+          <MfaStep copy={mfaCopy} embedded onDone={() => save(true)} onReady={() => { setPreparing(false); setOpen(true); }}
+            secondary={<button className="btn btn-ghost" type="button" onClick={() => { setSetup(false); setOpen(false); setPreparing(false); }}>{copy.mfaCancel}</button>} />
         </div> : null}
         <p className="form-error" id="security-mfa-error" role="alert">{error}</p>
       </div>
