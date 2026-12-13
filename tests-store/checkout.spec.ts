@@ -207,9 +207,46 @@ test('the postal code comes first and fills in the province and, when known, the
   await postal.fill('T0A 1A0');
   await expect(province).toHaveValue('AB');
   await expect(city).toHaveValue('');
-  await expect(city).toHaveAttribute('list', 'shipping-city-list');
-  await expect(page.locator('#shipping-city-list option[value="Calgary"]')).toHaveCount(1);
-  await expect(page.locator('#shipping-city-list option[value="Toronto"]')).toHaveCount(0);
+  // The towns show in the site's own list (no browser datalist), filtered as the person types.
+  await expect(city).toHaveAttribute('role', 'combobox');
+  await expect(city).not.toHaveAttribute('list');
+  await expect(city).toHaveAttribute('autocomplete', 'off');
+  const towns = page.getByRole('listbox', { name: 'Cidades de Alberta' });
+  await city.click();
+  await expect(towns).toBeVisible();
+  await expect(city).toHaveAttribute('aria-expanded', 'true');
+  await city.pressSequentially('calg');
+  await expect(towns.getByRole('option').first()).toHaveText('Calgary');
+  await expect(towns.getByRole('option', { name: 'Toronto' })).toHaveCount(0);
+  // Same look as the selects: the panel's border, radius and surface, under the field and as wide.
+  const [field, panel] = [await city.boundingBox(), await towns.boundingBox()];
+  expect(Math.abs(field!.x - panel!.x)).toBeLessThan(2);
+  expect(Math.abs(field!.width - panel!.width)).toBeLessThan(2);
+  expect(panel!.y).toBeGreaterThan(field!.y + field!.height);
+  expect(await towns.evaluate((list) => getComputedStyle(list).borderRadius)).toBe('12px');
+  await page.locator('.checkout-shipping').screenshot({ path: 'test-results/city-combobox.png' });
+  // Keyboard: arrows move, Enter picks, the list closes; Escape closes without picking.
+  await city.press('ArrowDown');
+  await expect(city).toHaveAttribute('aria-activedescendant', /.+/);
+  await city.press('Enter');
+  await expect(city).toHaveValue('Calgary');
+  await expect(towns).toBeHidden();
+  await city.fill('ban');
+  await expect(towns).toBeVisible();
+  await city.press('Escape');
+  await expect(towns).toBeHidden();
+  await expect(city).toHaveValue('ban');
+  // A click on a town picks it; accents do not matter when typing.
+  await city.fill('');
+  await city.press('Escape');
+  await expect(towns).toBeHidden();
+  const toggle = page.getByRole('button', { name: 'Mostrar cidades' });
+  await toggle.click();
+  await expect(towns).toBeVisible();
+  await expect(city).toBeFocused();
+  await towns.getByRole('option', { name: 'Calgary', exact: true }).click();
+  await expect(city).toHaveValue('Calgary');
+  await city.fill('');
   // The data is credited, as its licence asks.
   await expect(form.getByRole('link', { name: 'GeoNames' })).toHaveAttribute('href', 'https://www.geonames.org/');
   // A filled-in address is quoted like a typed one.

@@ -105,3 +105,23 @@
 @keyframes saved-address-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .saved-address, .saved-address-confirm, .saved-address-notice, .shipping-form.is-panel { animation: none; } .saved-address-spinner { animation-duration: 1.6s; } }
 @media (max-width: 500px) { .saved-address { flex-wrap: wrap; } .saved-address-confirm { width: 100%; } }
+
+/* City field: typed freely, with the province's towns in a list styled like the site's selects. */
+.city-combobox { position: relative; }
+.checkout-shipping .city-combobox input { padding-right: 2.6rem; }
+.city-combobox-toggle { position: absolute; top: 50%; right: .45rem; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; padding: 0; translate: 0 -50%; border: 0; border-radius: 50%; background: transparent; color: var(--ink-soft); cursor: pointer; }
+.city-combobox-toggle:hover:not(:disabled) { background: var(--bg-sunken); color: var(--ink); }
+.city-combobox-toggle svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: rotate .25s var(--ease-out); }
+.city-combobox.is-open .city-combobox-toggle svg { rotate: 180deg; }
+.city-combobox.is-open input { border-color: var(--ink); }
+.city-combobox-list { z-index: 60; margin: 0; padding: .35rem; overflow-y: auto; list-style: none;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-elevated); color: var(--ink);
+  box-shadow: 0 1px 2px rgba(var(--shadow-color), .06), 0 18px 40px -16px rgba(var(--shadow-color), .35);
+  scrollbar-width: thin; scrollbar-color: var(--amber) transparent; animation: city-list-in .18s var(--ease-out); }
+.city-combobox-list[hidden] { display: none; }
+.city-combobox-list li { padding: .6rem .75rem; border-radius: 8px; font-size: .95rem; cursor: pointer; }
+.city-combobox-list li[aria-selected="true"] { background: var(--bg-sunken); }
+.city-combobox-list li.is-current { background: color-mix(in srgb, var(--amber) 30%, var(--bg-elevated)); font-weight: 600; }
+.city-combobox-list mark { background: none; color: inherit; font-weight: 700; text-decoration: underline; text-decoration-color: var(--amber); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+@keyframes city-list-in { from { opacity: 0; translate: 0 -4px; } }
+@media (prefers-reduced-motion: reduce) { .city-combobox-list { animation: none; } .city-combobox-toggle svg { transition: none; } }
