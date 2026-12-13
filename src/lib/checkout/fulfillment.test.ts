@@ -7,6 +7,7 @@ const state = vi.hoisted(() => ({
   fulfill: { ok: true, value: 'fulfilled' } as { ok: boolean; value?: string },
   refund: { ok: true, value: 'partial' } as { ok: boolean; value?: string },
   simple: { ok: true, value: null } as { ok: boolean; value?: null },
+  email: 'sent' as string, emails: [] as unknown[][],
 }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/security/events', () => ({ noteSecurityEvent: async (...args: unknown[]) => { state.events.push(args); } }));
@@ -15,6 +16,10 @@ vi.mock('./inventory', () => ({
   recordRefund: async (...args: unknown[]) => { state.calls.push(['refund', ...args]); return state.refund; },
   releaseReservation: async (...args: unknown[]) => { state.calls.push(['release', ...args]); return state.simple; },
   extendReservation: async (...args: unknown[]) => { state.calls.push(['extend', args[0]]); return state.simple; },
+}));
+vi.mock('@/lib/email/order-emails', () => ({
+  sendOrderPaidEmail: async (_stripe: unknown, session: { id: string }) => { state.emails.push(['paid', session.id]); return state.email; },
+  sendOrderRefundEmail: async (_stripe: unknown, session: { id: string }, amount: number, total: number) => { state.emails.push(['refund', session.id, amount, total]); return state.email; },
 }));
 import { handleStoreEvent, reconcile } from './fulfillment';
 
@@ -48,7 +53,7 @@ beforeEach(() => {
   lines = [line(LAMP, 2, 9980), line(VASE, 1, 0)];
   session.amount_total = 9980 + 1500;
   listed = [session];
-  Object.assign(state, { calls: [], events: [], fulfill: { ok: true, value: 'fulfilled' }, refund: { ok: true, value: 'partial' }, simple: { ok: true, value: null } });
+  Object.assign(state, { email: 'sent', emails: [], calls: [], events: [], fulfill: { ok: true, value: 'fulfilled' }, refund: { ok: true, value: 'partial' }, simple: { ok: true, value: null } });
 });
 
 test('a paid session is read again from Stripe, reconciled and fulfilled once', async () => {
@@ -164,4 +169,36 @@ test('reconcile accepts exactly the sum of lines plus shipping', () => {
   expect(reconcile({ ...s, amount_total: 11481 } as Stripe.Checkout.Session, ls)).toBeNull();
   expect(reconcile({ ...s, shipping_cost: null, amount_total: 9980 } as Stripe.Checkout.Session, ls)).toEqual([{ product_id: LAMP, quantity: 2 }, { product_id: VASE, quantity: 1 }]);
   expect(reconcile(s, [])).toBeNull();
+});
+
+test('a paid order e-mails the buyer once; a temporary e-mail failure asks Stripe to send the event again', async () => {
+  expect((await handleStoreEvent(stripe, event('checkout.session.completed'))).status).toBe(200);
+  expect(state.emails).toEqual([['paid', 'cs_test_paid']]);
+  // A repeated delivery (already fulfilled) still makes sure the e-mail went out.
+  state.fulfill = { ok: true, value: 'duplicate' };
+  await handleStoreEvent(stripe, event('checkout.session.completed'));
+  expect(state.emails).toHaveLength(2);
+  state.email = 'retry';
+  expect(await handleStoreEvent(stripe, event('checkout.session.completed'))).toEqual({ status: 500, body: { received: false, reason: 'email' } });
+  // Over the e-mail budget: Stripe delivers the event again later, when there is room.
+  state.email = 'limited';
+  expect((await handleStoreEvent(stripe, event('checkout.session.completed'))).status).toBe(500);
+  // A refused message or no e-mail set up never blocks the order.
+  for (const answer of ['failed', 'skipped']) {
+    state.email = answer;
+    expect((await handleStoreEvent(stripe, event('checkout.session.completed'))).status).toBe(200);
+  }
+  // An oversold order is not confirmed to the buyer.
+  state.emails = []; state.email = 'sent'; state.fulfill = { ok: true, value: 'oversold' };
+  await handleStoreEvent(stripe, event('checkout.session.completed'));
+  expect(state.emails).toEqual([]);
+});
+
+test('a new refund e-mails the amount just refunded', async () => {
+  session.metadata = { source: 'imaginne-lab-test', order_refunded_cents: '200' };
+  await handleStoreEvent(stripe, event('charge.refunded', { id: 'ch_1', livemode: false, payment_intent: 'pi_1', amount_refunded: 500 }));
+  expect(state.emails).toEqual([['refund', 'cs_test_paid', 300, 500]]);
+  // Failure to e-mail does not undo or retry the recorded refund.
+  state.emails = []; state.email = 'retry'; session.metadata = { source: 'imaginne-lab-test', order_refunded_cents: '500' };
+  expect((await handleStoreEvent(stripe, event('charge.refunded', { id: 'ch_1', livemode: false, payment_intent: 'pi_1', amount_refunded: 900 }))).status).toBe(200);
 });

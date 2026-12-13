@@ -53,6 +53,9 @@ function pageOf(url, response, rows) {
   return page;
 }
 const checkoutSessions = new Map();
+// What the site asked Resend to send, and the password resets it asked the auth server for.
+const sentEmails = [];
+const recoveries = [];
 const checkoutAttempts = new Map();
 const checkoutItems = new Map();
 const billingCustomers = new Map();
@@ -126,7 +129,7 @@ createServer(async (request, response) => {
       // Backdated sessions are only available to this isolated test fixture.
       created: request.headers['x-fixture-created'] ? Number(request.headers['x-fixture-created']) : Math.floor(Date.now() / 1000),
       customer: customer?.id ?? null, customer_details: { email: customer?.email ?? form.get('customer_email'), name: customer?.name ?? null, address: customer?.address ?? null },
-      client_reference_id: form.get('client_reference_id'), metadata: Object.fromEntries([...form.entries()].filter(([key]) => /^metadata\[/.test(key)).map(([key, value]) => [key.slice(9, -1), value])),
+      locale: form.get('locale'), client_reference_id: form.get('client_reference_id'), metadata: Object.fromEntries([...form.entries()].filter(([key]) => /^metadata\[/.test(key)).map(([key, value]) => [key.slice(9, -1), value])),
       amount_subtotal: subtotal, amount_total: subtotal + shipping + tax, shipping_cost: { amount_subtotal: shipping, amount_total: shipping, amount_tax: 0 }, total_details: { amount_tax: tax, amount_shipping: shipping, amount_discount: 0 },
       collected_information: { shipping_details: { name: 'Cliente Teste', address: { line1: '123 Test Street', line2: '', city: 'Vancouver', state: 'BC', postal_code: 'V6B1A1', country: 'CA' } } },
       url: `http://localhost:4312/checkout/${id}`, success_url: form.get('success_url').replace('{CHECKOUT_SESSION_ID}', id), cancel_url: form.get('cancel_url') };
@@ -296,6 +299,22 @@ createServer(async (request, response) => {
     savedAddresses.set(body.userId, body.rows.map((row, index) => ({ ...row, id: row.id ?? crypto.randomUUID(), updated_at: Date.now() - index })));
     response.writeHead(200, { 'Content-Type': 'application/json' }); response.end('true'); return;
   }
+  if (request.method === 'POST' && url.pathname === '/rest/v1/rpc/take_email_slot') {
+    const body = await readBody(request);
+    rpcCalls.push({ name: 'take_email_slot', body });
+    response.writeHead(200, { 'Content-Type': 'application/json' }); response.end('true'); return;
+  }
+  if (request.method === 'POST' && url.pathname === '/resend/emails') {
+    const body = await readBody(request);
+    const key = request.headers['idempotency-key'];
+    // Resend's idempotency: the same key within 24 hours sends nothing new.
+    if (!sentEmails.some((mail) => mail.key === key)) sentEmails.push({ key, authorization: request.headers.authorization, ...body });
+    response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify({ id: 'email_' + sentEmails.length })); return;
+  }
+  if (request.method === 'POST' && url.pathname === '/auth/v1/recover') {
+    recoveries.push({ ...(await readBody(request)), redirect_to: url.searchParams.get('redirect_to') });
+    response.writeHead(200, { 'Content-Type': 'application/json' }); response.end('{}'); return;
+  }
   if (!['GET', 'HEAD'].includes(request.method)) { response.writeHead(405); response.end(); return; }
   if (url.pathname.startsWith('/storage/') && url.pathname.endsWith('.jpg')) {
     response.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': image.length }); response.end(request.method === 'HEAD' ? undefined : image); return;
@@ -305,6 +324,8 @@ createServer(async (request, response) => {
   }
   let data;
   if (url.pathname === '/health') data = { ok: true };
+  else if (url.pathname === '/__emails') data = sentEmails;
+  else if (url.pathname === '/__recoveries') data = recoveries;
   else if (url.pathname === '/__writes') data = writes;
   else if (url.pathname === '/__rpc') data = rpcCalls;
   else if (['/rest/v1/security_events', '/rest/v1/admin_audit'].includes(url.pathname)) {
@@ -316,6 +337,8 @@ createServer(async (request, response) => {
       ? [{ id: 2, at: new Date().toISOString(), kind: 'payment_mismatch', details: { session_id: 'cs_test_isolated_mismatch', amount_total: 100 } },
         { id: 1, at: new Date().toISOString(), kind: 'login_throttled', details: {} }]
       : [{ id: 1, at: new Date().toISOString(), actor: user.id, action: 'product_update', target: product.id, details: { name: '<b>Vaso</b>' } }, ...archiveAudit];
+    // E-mails that did not go out: asked for on their own by the dashboard warning (kind=eq.email_unsent).
+    if (url.searchParams.get('kind') === 'eq.email_unsent') data = admin ? [{ id: 3, at: new Date().toISOString(), kind: 'email_unsent', details: { email: 'order_paid', reason: 'limit', order: 'cs_test_isolated_mail' } }] : [];
     if (url.searchParams.has('at')) data = data.filter((row) => Date.parse(row.at) >= Date.parse(url.searchParams.get('at').slice(4)));
     data = pageOf(url, response, data);
     if (request.method === 'HEAD') data = undefined;

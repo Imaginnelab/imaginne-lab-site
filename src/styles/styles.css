@@ -40,6 +40,11 @@
 .auth-form small { color: var(--ink-soft); margin-top: -.5rem; }
 .auth-dialog button:disabled { opacity: .6; cursor: wait; }
 .auth-switch { text-align: center; margin-top: 1rem; color: var(--ink-soft); }
+.auth-intro { margin: -.2rem 0 1rem; text-align: center; color: var(--ink-soft); line-height: 1.55; }
+.auth-forgot { justify-self: end; margin-top: -.55rem; padding: .35rem 0; border: 0; background: transparent; color: var(--ink-soft); font: inherit; font-size: .9rem;
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.auth-forgot:hover { color: var(--ink); }
+.auth-forgot[hidden] { display: none; }
 .auth-switch button { border: 0; background: transparent; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; font: inherit; padding: .6rem .2rem; }
 .auth-message { margin-top: 1rem; color: var(--ink-soft); }
 .auth-message:empty { margin: 0; }

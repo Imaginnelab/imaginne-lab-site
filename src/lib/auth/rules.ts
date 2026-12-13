@@ -17,10 +17,17 @@ export const signUpSchema = z
   })
   .refine((value) => value.password === value.confirm, { path: ['confirm'] });
 
+export const resetRequestSchema = z.object({ email: z.string().trim().toLowerCase().pipe(z.email().max(254)) });
+
+export const newPasswordSchema = z
+  .object({ password: z.string().min(8).max(1024), confirm: z.string(), code: z.union([z.literal(''), z.string().regex(/^[0-9]{6}$/)]) })
+  .refine((value) => value.password === value.confirm, { path: ['confirm'] });
+
 // Keys of messages/account/*.json that an action may answer with.
 export type AccountMessage =
   | 'credentials' | 'checkEmail' | 'signedUp' | 'weak' | 'pwned' | 'rate' | 'emailRate' | 'signupDisabled' | 'invalidEmail'
-  | 'serverError' | 'unavailable' | 'generic' | 'mismatch' | 'nameRequired';
+  | 'serverError' | 'unavailable' | 'generic' | 'mismatch' | 'nameRequired'
+  | 'resetSent' | 'resetExpired' | 'passwordChanged' | 'samePassword' | 'mfaCode' | 'mfaInvalid';
 
 export type AccountState = { ok: boolean; message?: AccountMessage; email?: string };
 

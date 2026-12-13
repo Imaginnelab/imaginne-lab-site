@@ -1,0 +1,27 @@
+{
+  "footer": { "tagline": "Cadeaux personnalisés imprimés en 3D", "help": "Une question? Répondez simplement à ce courriel.", "site": "imaginnelab.com" },
+  "order": "Commande no {number}",
+  "viewOrder": "Voir ma commande",
+  "labels": { "subtotal": "Sous-total", "shipping": "Livraison", "tax": "Taxes", "total": "Total payé", "summary": "Récapitulatif", "address": "Livraison à", "tracking": "Numéro de suivi", "estimate": "Livraison prévue", "refunded": "Montant remboursé" },
+  "steps": { "confirmed": "Confirmée", "in_production": "En production", "packing": "Emballage", "shipped": "Expédiée", "delivered": "Livrée" },
+  "paid": {
+    "subject": "Nous avons reçu votre commande no {number}",
+    "preheader": "Paiement confirmé. Votre reçu PDF est joint.",
+    "title": "Merci pour votre commande!",
+    "text": "Bonjour{name}, votre paiement est confirmé et votre commande est entre nos mains. Nous vous écrirons à chaque étape, de la production à la livraison.",
+    "receipt": "Votre reçu PDF est joint à ce courriel."
+  },
+  "status": {
+    "in_production": { "subject": "Votre commande no {number} est en production", "title": "On s'y met!", "text": "Votre commande est en production dans notre atelier. Chaque pièce est imprimée et finie avec soin." },
+    "packing": { "subject": "Votre commande no {number} est en cours d'emballage", "title": "Presque prête à partir", "text": "Votre commande est prête et elle est emballée avec soin pour le voyage." },
+    "shipped": { "subject": "Votre commande no {number} a été expédiée", "title": "Votre commande est en route!", "text": "Votre commande a quitté notre atelier et elle est maintenant chez Postes Canada.", "track": "Suivre avec Postes Canada" },
+    "delivered": { "subject": "Votre commande no {number} a été livrée", "title": "Elle est arrivée!", "text": "Votre commande a été livrée. Nous espérons que vous en aimerez chaque détail. Merci d'avoir choisi Imaginne Lab!" },
+    "canceled": { "subject": "Votre commande no {number} a été annulée", "title": "Commande annulée", "text": "Votre commande a été annulée. Si un montant vous est dû, vous recevrez un autre courriel une fois le remboursement effectué." }
+  },
+  "refund": {
+    "subject": "Remboursement de la commande no {number}",
+    "preheader": "Votre remboursement a été traité.",
+    "title": "Remboursement effectué",
+    "text": "Nous avons remboursé {amount} sur le moyen de paiement utilisé. Selon votre banque, il peut falloir de 5 à 10 jours ouvrables pour le voir."
+  }
+}

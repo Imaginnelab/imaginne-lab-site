@@ -8,6 +8,7 @@ import { checkoutSettings, stripeClient } from '@/lib/checkout/stripe';
 import { orderUpdateSchema, isStoreOrder, orderStatus, orderRevision, canTransition } from './model';
 import { withOrderLock } from './lock';
 import { logAdminAction } from '@/lib/security/audit';
+import { sendOrderStatusEmail } from '@/lib/email/order-emails';
 
 export type OrderUpdateResult = { ok: true } | { ok: false; error: 'forbidden' | 'invalid' | 'conflict' | 'transition' | 'unavailable' };
 
@@ -37,6 +38,8 @@ export async function updateOrderStatus(input: unknown): Promise<OrderUpdateResu
       const key = createHash('sha256').update(JSON.stringify({ id: value.id, revision: value.revision, metadata })).digest('hex');
       await stripe.checkout.sessions.update(value.id, { metadata }, { idempotencyKey: 'order-status-' + key });
       await logAdminAction('order_status', value.id, { from: before, to: value.status, revision: value.revision + 1 });
+      // The buyer hears about each new stage. Saving the order never depends on the e-mail.
+      if (before !== value.status) await sendOrderStatusEmail(stripe, value.id, value.status);
       for (const locale of locales) {
         revalidatePath(localePath(locale, '/orders')); revalidatePath(localePath(locale, '/orders/' + value.id));
         revalidatePath(localePath(locale, '/admin')); revalidatePath(localePath(locale, '/admin/orders/' + value.id));

@@ -4,7 +4,7 @@ import { NavigationLink } from '@/components/navigation/NavigationLink';
 import { type FormEvent, useEffect, useRef, useState, useTransition } from 'react';
 import type { AccountDictionary } from '@/i18n/account-dictionaries';
 import type { Locale } from '@/i18n/config';
-import { signIn, signOut, signUp } from '@/lib/auth/actions';
+import { requestPasswordReset, signIn, signOut, signUp } from '@/lib/auth/actions';
 import type { AccountView } from '@/lib/auth/profile';
 
 type Props = {
@@ -18,7 +18,7 @@ type Props = {
   label?: string;
 };
 
-type Mode = 'login' | 'signup';
+type Mode = 'login' | 'signup' | 'forgot';
 
 // The account button and its dialog: sign in, sign up, "My account" and sign out.
 // Markup and classes are the ones of the previous site, so the existing CSS applies unchanged.
@@ -37,6 +37,7 @@ export function AccountMenu({ user, t, locale, adminHref, variant = 'nav', label
 
   const busy = pending || leaving;
   const registration = mode === 'signup';
+  const forgot = mode === 'forgot';
   const field = (name: string) => form.current?.elements.namedItem(name) as HTMLInputElement | null;
 
   useEffect(() => () => clearTimeout(toastTimer.current), []);
@@ -73,14 +74,14 @@ export function AccountMenu({ user, t, locale, adminHref, variant = 'nav', label
     trigger.current?.focus();
   }
 
-  function switchMode() {
+  function switchMode(to?: Mode) {
     dismissToast();
     setMessage('');
     const password = field('password');
     const confirm = field('confirm');
     if (password) password.value = '';
     if (confirm) { confirm.value = ''; confirm.setCustomValidity(''); }
-    const next: Mode = registration ? 'login' : 'signup';
+    const next: Mode = to ?? (registration || forgot ? 'login' : 'signup');
     setMode(next);
     // The name field is enabled by the render that follows.
     requestAnimationFrame(() => field(next === 'signup' ? 'name' : 'email')?.focus());
@@ -107,9 +108,17 @@ export function AccountMenu({ user, t, locale, adminHref, variant = 'nav', label
     dismissToast();
     setMessage('');
     startTransition(async () => {
-      const result = await (registration ? signUp(data) : signIn(data));
+      const result = await (registration ? signUp(data) : forgot ? requestPasswordReset(data) : signIn(data));
       if (!result.ok) {
         setMessage(t[result.message ?? 'generic']);
+        return;
+      }
+      if (forgot) {
+        // Back at sign-in, the e-mail kept, with the "check your inbox" note on top.
+        setMode('login');
+        const email = field('email');
+        if (email) email.value = result.email ?? '';
+        showToast(t[result.message ?? 'resetSent']);
         return;
       }
       target.reset();
@@ -193,7 +202,8 @@ export function AccountMenu({ user, t, locale, adminHref, variant = 'nav', label
       <dialog ref={dialog} className="auth-dialog" id="auth-dialog" aria-labelledby="auth-title" aria-busy={busy} onClose={closed}>
         <button type="button" className="auth-close" aria-label={t.close} onClick={() => dialog.current?.close()}>×</button>
         <p className="eyebrow">Imaginne Lab</p>
-        <h2 id="auth-title">{user ? t.account : registration ? t.signup : t.login}</h2>
+        <h2 id="auth-title">{user ? t.account : registration ? t.signup : forgot ? t.forgotTitle : t.login}</h2>
+        {forgot && !user ? <p className="auth-intro">{t.forgotIntro}</p> : null}
         <div className="auth-toast" role="status" aria-live="polite" aria-atomic="true" hidden={!toast}>
           <button type="button" aria-label={toast ? `${toast} — ${t.close}` : undefined} onClick={dismissToast}>
             <span>{toast}</span>
@@ -218,24 +228,26 @@ export function AccountMenu({ user, t, locale, adminHref, variant = 'nav', label
               {t.email}
               <input name="email" type="email" autoComplete="email" required />
             </label>
-            <label>
+            <label hidden={forgot}>
               {t.password}
               <input
                 name="password"
                 type="password"
-                required
+                required={!forgot}
+                disabled={forgot}
                 minLength={registration ? 8 : 1}
                 autoComplete={registration ? 'new-password' : 'current-password'}
                 aria-describedby={registration ? 'auth-password-hint' : undefined}
               />
             </label>
             <small data-registration id="auth-password-hint" hidden={!registration}>{t.hint}</small>
+            <button type="button" className="auth-forgot" hidden={mode !== 'login'} onClick={() => switchMode('forgot')}>{t.forgot}</button>
             <label data-registration hidden={!registration}>
               {t.confirm}
               <input name="confirm" type="password" autoComplete="new-password" required={registration} disabled={!registration} />
             </label>
             <button className="btn btn-primary" type="submit" aria-busy={pending || undefined}>
-              {pending ? t.wait : registration ? t.signup : t.login}
+              {pending ? t.wait : registration ? t.signup : forgot ? t.sendLink : t.login}
             </button>
           </fieldset>
         </form>
@@ -261,8 +273,8 @@ export function AccountMenu({ user, t, locale, adminHref, variant = 'nav', label
         </div>
         <p className={`auth-message${message ? ' is-error' : ''}`} role="status" aria-live="polite" aria-atomic="true">{message}</p>
         <p className="auth-switch" hidden={!!user}>
-          <span>{registration ? '' : t.invitation}</span>{' '}
-          <button type="button" disabled={busy} onClick={switchMode}>{registration ? t.back : t.register}</button>
+          <span>{registration || forgot ? '' : t.invitation}</span>{' '}
+          <button type="button" disabled={busy} onClick={() => switchMode()}>{forgot ? t.backToLogin : registration ? t.back : t.register}</button>
         </p>
       </dialog>
     </>

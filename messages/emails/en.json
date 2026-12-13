@@ -1,0 +1,27 @@
+{
+  "footer": { "tagline": "Personalised 3D-printed gifts", "help": "Questions? Just reply to this email.", "site": "imaginnelab.com" },
+  "order": "Order #{number}",
+  "viewOrder": "View my order",
+  "labels": { "subtotal": "Subtotal", "shipping": "Shipping", "tax": "Taxes", "total": "Total paid", "summary": "Summary", "address": "Shipping to", "tracking": "Tracking number", "estimate": "Estimated delivery", "refunded": "Amount refunded" },
+  "steps": { "confirmed": "Confirmed", "in_production": "In production", "packing": "Packing", "shipped": "Shipped", "delivered": "Delivered" },
+  "paid": {
+    "subject": "We received your order #{number}",
+    "preheader": "Payment confirmed. Your PDF receipt is attached.",
+    "title": "Thank you for your order!",
+    "text": "Hi{name}, your payment is confirmed and your order is with us. We will email you at every step, from production to delivery.",
+    "receipt": "Your PDF receipt is attached to this email."
+  },
+  "status": {
+    "in_production": { "subject": "Your order #{number} is in production", "title": "We're on it!", "text": "Your order is now in production in our studio. Every piece is printed and finished with care." },
+    "packing": { "subject": "Your order #{number} is being packed", "title": "Almost ready to go", "text": "Your order is ready and is being carefully packed for the trip." },
+    "shipped": { "subject": "Your order #{number} has shipped", "title": "Your order is on its way!", "text": "Your order has left our studio and is now with Canada Post.", "track": "Track with Canada Post" },
+    "delivered": { "subject": "Your order #{number} was delivered", "title": "It's there!", "text": "Your order was delivered. We hope you love every detail. Thank you for choosing Imaginne Lab!" },
+    "canceled": { "subject": "Your order #{number} was canceled", "title": "Order canceled", "text": "Your order was canceled. If any amount is due back to you, you will get another email once the refund is made." }
+  },
+  "refund": {
+    "subject": "Refund for order #{number}",
+    "preheader": "Your refund has been processed.",
+    "title": "Refund processed",
+    "text": "We refunded {amount} to the payment method you used. Depending on your bank, it may take 5 to 10 business days to appear."
+  }
+}

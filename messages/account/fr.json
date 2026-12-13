@@ -31,7 +31,18 @@
     "weak": "Ce mot de passe ne respecte pas les exigences de sécurité. Choisissez un mot de passe plus robuste.",
     "pwned": "Ce mot de passe figure déjà dans des fuites de données d’autres sites. Choisissez-en un autre.",
     "rate": "Trop de tentatives. Patientez quelques minutes et réessayez.",
-    "emailRate": "La limite temporaire d’envoi de courriels est atteinte. Attendez que la limite du service soit réinitialisée avant de réessayer de vous inscrire."
+    "emailRate": "La limite temporaire d’envoi de courriels est atteinte. Attendez que la limite du service soit réinitialisée avant de réessayer de vous inscrire.",
+    "forgot": "Mot de passe oublié",
+    "forgotTitle": "Réinitialiser le mot de passe",
+    "forgotIntro": "Entrez le courriel de votre compte. Nous vous enverrons un lien pour créer un nouveau mot de passe.",
+    "sendLink": "Envoyer le lien",
+    "backToLogin": "Retour à la connexion",
+    "resetSent": "Si un compte utilise ce courriel, nous lui avons envoyé un lien de réinitialisation. Vérifiez votre boîte de réception.",
+    "resetExpired": "Ce lien a expiré ou a déjà été utilisé. Demandez-en un nouveau avec « Mot de passe oublié ».",
+    "passwordChanged": "Mot de passe modifié. Vous êtes connecté.",
+    "samePassword": "Le nouveau mot de passe doit être différent de l’actuel.",
+    "mfaCode": "Ce compte utilise la vérification en deux étapes. Entrez le code à 6 chiffres de votre application d’authentification.",
+    "mfaInvalid": "Code invalide. Vérifiez votre application d’authentification et réessayez."
   },
   "maintenance": {
     "eyebrow": "En maintenance",
@@ -43,5 +54,21 @@
     "banner": "Le mode maintenance est activé : seuls les administrateurs voient le site.",
     "bannerLink": "Ouvrir le tableau de bord",
     "bannerLabel": "Avis de maintenance"
+  },
+  "page": {
+    "passwordTitle": "Créez un nouveau mot de passe",
+    "passwordIntro": "Choisissez un nouveau mot de passe pour votre compte. Utilisez au moins 8 caractères.",
+    "newPassword": "Nouveau mot de passe",
+    "confirm": "Confirmez le nouveau mot de passe",
+    "code": "Code de l’application d’authentification",
+    "save": "Enregistrer le mot de passe",
+    "saving": "Enregistrement…",
+    "doneTitle": "Mot de passe modifié!",
+    "doneText": "C’est fait. Votre nouveau mot de passe est actif et vous êtes connecté.",
+    "goStore": "Aller à la boutique",
+    "confirmedTitle": "Courriel confirmé!",
+    "confirmedText": "Votre compte est actif et vous êtes connecté. Bon magasinage!",
+    "invalidTitle": "Lien invalide ou expiré",
+    "invalidText": "Ce lien a déjà été utilisé ou a expiré. Retournez à la boutique et demandez-en un nouveau avec le bouton « Se connecter »."
   }
 }

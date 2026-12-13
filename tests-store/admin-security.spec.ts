@@ -15,6 +15,11 @@ async function signIn(context: BrowserContext, id: string, aal: 'aal1' | 'aal2')
 test('the dashboard counts recent alerts and the security page lists them and the admin activity', async ({ page, context }) => {
   await signIn(context, '20000000-0000-4000-8000-000000000001', 'aal2');
   await page.goto('/pt/admin/');
+  // E-mails that did not go out (here, one over the free plan limit) are announced on top.
+  const warning = page.getByRole('alert').filter({ hasText: 'e-mail não foi enviado' });
+  await expect(warning).toContainText('1 e-mail não foi enviado nos últimos 7 dias');
+  await expect(warning.getByRole('link', { name: 'Ver alertas' })).toHaveAttribute('href', '/pt/admin/?tab=security');
+  await warning.screenshot({ path: 'test-results/admin-email-alert.png' });
   // Security is a tab of the dashboard: every alert counted, red while there are recent ones.
   const tab = page.locator('#tab-security');
   await expect(tab).toHaveAttribute('aria-label', 'Segurança, 2 no total · 2 nas últimas 24 horas');

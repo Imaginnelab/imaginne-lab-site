@@ -340,6 +340,7 @@
     "skip": "Agora não, voltar ao painel"
   },
   "security": {
+    "emailAlert": {"one": "1 e-mail não foi enviado nos últimos 7 dias", "many": "{n} e-mails não foram enviados nos últimos 7 dias", "text": "Pode ter sido o limite diário do plano gratuito do Resend ou um erro de envio. Veja qual e-mail e o motivo nos alertas de Segurança. Se o motivo for “limit”, é hora de aumentar o limite ou o plano.", "link": "Ver alertas"},
     "title": "Segurança",
     "intro": "Logins bloqueados, alertas de pagamento e cada alteração feita por um administrador.",
     "open": "Segurança",
@@ -361,7 +362,8 @@
       "oversold": "Vendido mais que o estoque",
       "refund": "Reembolso",
       "reservation_failed": "Checkout recusado: estoque insuficiente",
-      "mfa_enrolled": "Autenticador adicionado"
+      "mfa_enrolled": "Autenticador adicionado",
+      "email_unsent": "E-mail não enviado"
     },
     "actions": {
       "product_create": "Produto criado",

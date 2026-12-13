@@ -31,7 +31,18 @@
     "weak": "This password does not meet the security requirements. Use a stronger password.",
     "pwned": "This password has appeared in data breaches on other sites. Choose a different one.",
     "rate": "Too many attempts. Wait a few minutes and try again.",
-    "emailRate": "The temporary email sending limit has been reached. Wait for the service limit to reset before trying to sign up again."
+    "emailRate": "The temporary email sending limit has been reached. Wait for the service limit to reset before trying to sign up again.",
+    "forgot": "Forgot my password",
+    "forgotTitle": "Reset password",
+    "forgotIntro": "Enter your account email. We will send you a link to create a new password.",
+    "sendLink": "Send link",
+    "backToLogin": "Back to sign in",
+    "resetSent": "If an account uses this email, we sent it a link to reset the password. Check your inbox.",
+    "resetExpired": "This link has expired or was already used. Ask for a new one with “Forgot my password”.",
+    "passwordChanged": "Password changed. You are signed in.",
+    "samePassword": "The new password must be different from the current one.",
+    "mfaCode": "This account uses two-step verification. Enter the 6-digit code from your authenticator app.",
+    "mfaInvalid": "Invalid code. Check your authenticator app and try again."
   },
   "maintenance": {
     "eyebrow": "Under maintenance",
@@ -43,5 +54,21 @@
     "banner": "Maintenance mode is on: only administrators can see the site.",
     "bannerLink": "Open dashboard",
     "bannerLabel": "Maintenance notice"
+  },
+  "page": {
+    "passwordTitle": "Create a new password",
+    "passwordIntro": "Choose a new password for your account. Use at least 8 characters.",
+    "newPassword": "New password",
+    "confirm": "Confirm the new password",
+    "code": "Authenticator app code",
+    "save": "Save new password",
+    "saving": "Saving…",
+    "doneTitle": "Password changed!",
+    "doneText": "All set. Your new password is active and you are signed in.",
+    "goStore": "Go to the store",
+    "confirmedTitle": "Email confirmed!",
+    "confirmedText": "Your account is active and you are signed in. Happy shopping!",
+    "invalidTitle": "Invalid or expired link",
+    "invalidText": "This link was already used or has expired. Go back to the store and ask for a new one with the Sign in button."
   }
 }
