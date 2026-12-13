@@ -12,6 +12,9 @@
   "status": { "payment_pending": "Waiting for payment", "confirmed": "Payment confirmed", "in_production": "In production", "packing": "Preparing shipment", "shipped": "Shipped", "delivered": "Delivered", "canceled": "Canceled" },
   "receipt": {
     "download": "Download receipt (PDF)",
+    "downloading": "Preparing receipt…",
+    "downloaded": "Receipt downloaded",
+    "downloadFailed": "The receipt could not be downloaded. Try again.",
     "title": "PAYMENT RECEIPT",
     "tagline": "Personalized 3D Printed Gifts",
     "date": "DATE",

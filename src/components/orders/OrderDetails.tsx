@@ -5,6 +5,7 @@ import { localePath } from '@/i18n/config';
 import type { OrderDictionary } from '@/i18n/order-dictionaries';
 import { formatPrice } from '@/lib/products/format';
 import { OrderImage } from './OrderImage';
+import { ReceiptDownload } from './ReceiptDownload';
 import { orderDate } from './OrderList';
 
 const steps = ['confirmed', 'in_production', 'packing', 'shipped', 'delivered'] as const;
@@ -38,6 +39,7 @@ export function OrderDetails({ order, locale, copy, receiptDownload = true }: { 
         .map(([label, amount]) => <div key={label} className={label === copy.total ? 'order-total' : undefined}><dt>{label}</dt><dd>{formatPrice(amount, locale)}</dd></div>)}
       {order.refundedCents > 0 ? <div className="order-refund"><dt>{copy.refunded}</dt><dd>−{formatPrice(order.refundedCents, locale)}</dd></div> : null}
     </dl>{order.shippingService ? <p>{order.shippingService}</p> : null}
-      {receiptDownload && order.paymentConfirmed ? <a className="btn btn-ghost btn-sm order-receipt" href={'/api/orders/' + order.id + '/receipt/?locale=' + locale} download>{copy.receipt.download}</a> : null}</aside></div>
+      {receiptDownload && order.paymentConfirmed ? <ReceiptDownload href={'/api/orders/' + order.id + '/receipt/?locale=' + locale}
+        copy={{ download: copy.receipt.download, downloading: copy.receipt.downloading, downloaded: copy.receipt.downloaded, downloadFailed: copy.receipt.downloadFailed }} /> : null}</aside></div>
   </>;
 }

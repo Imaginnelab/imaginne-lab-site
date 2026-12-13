@@ -54,6 +54,15 @@ test('customer opens order history from the account menu and sees original purch
   await page.getByRole('link', { name: 'Baixar recibo (PDF)', exact: true }).click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toMatch(/^receipt-IMG-.*\.pdf$/);
+  // The store-coloured button confirms the download with a drawn check, then goes back to rest.
+  const receipt = page.locator('.order-receipt');
+  await expect(receipt).toHaveClass(/is-done/);
+  await expect(receipt).toContainText('Recibo baixado');
+  await expect(page.getByRole('status').filter({ hasText: 'Recibo baixado' })).toHaveCount(1);
+  expect(await receipt.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgb(255, 203, 41)');
+  await page.waitForTimeout(500);
+  await page.locator('.order-summary').screenshot({ path: 'test-results/receipt-downloaded.png' });
+  await expect(receipt).toHaveClass(/is-idle/, { timeout: 5_000 });
   await download.saveAs('test-results/receipts/browser.pdf');
   const pdf = await context.request.get('/api/orders/' + order.id + '/receipt/?locale=pt');
   expect(pdf.status()).toBe(200);

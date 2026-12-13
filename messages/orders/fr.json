@@ -12,6 +12,9 @@
   "status": { "payment_pending": "En attente du paiement", "confirmed": "Paiement confirmé", "in_production": "En fabrication", "packing": "Préparation de l’envoi", "shipped": "Expédiée", "delivered": "Livrée", "canceled": "Annulée" },
   "receipt": {
     "download": "Télécharger le reçu (PDF)",
+    "downloading": "Préparation du reçu…",
+    "downloaded": "Reçu téléchargé",
+    "downloadFailed": "Le reçu n’a pas pu être téléchargé. Réessayez.",
     "title": "REÇU DE PAIEMENT",
     "tagline": "Cadeaux personnalisés imprimés en 3D",
     "date": "DATE",

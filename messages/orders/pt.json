@@ -12,6 +12,9 @@
   "status": { "payment_pending": "Aguardando pagamento", "confirmed": "Pagamento confirmado", "in_production": "Em produção", "packing": "Preparando envio", "shipped": "Enviado", "delivered": "Entregue", "canceled": "Cancelado" },
   "receipt": {
     "download": "Baixar recibo (PDF)",
+    "downloading": "Gerando recibo…",
+    "downloaded": "Recibo baixado",
+    "downloadFailed": "Não foi possível baixar o recibo. Tente de novo.",
     "title": "RECIBO DE PAGAMENTO",
     "tagline": "Presentes personalizados impressos em 3D",
     "date": "DATA",
