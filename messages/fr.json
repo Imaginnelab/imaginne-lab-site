@@ -199,6 +199,9 @@
         "title": "Envoyez-nous un message",
         "name": "Nom complet",
         "phone": "Téléphone",
+        "phoneCountry": "Pays du téléphone",
+        "phoneSuggested": "Les plus utilisés",
+        "phoneAll": "Tous les pays",
         "email": "Courriel",
         "message": "Commentaires",
         "messagePlaceholder": "Votre idée, la taille souhaitée, une échéance ou une question sur une commande…",
@@ -209,7 +212,7 @@
         "success": "Merci ! Votre message est bien arrivé au studio. Nous vous répondrons bientôt par courriel.",
         "fieldErrors": {
           "name": "Indiquez votre nom.",
-          "phone": "Utilisez seulement des chiffres, des espaces et + ( ) - .",
+          "phone": "Saisissez un numéro valide pour le pays choisi, ou laissez le champ vide.",
           "email": "Indiquez une adresse courriel valide.",
           "message": "Écrivez votre message (4 000 caractères au maximum)."
         },
