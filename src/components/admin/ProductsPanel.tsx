@@ -15,11 +15,12 @@ import { SearchBox } from '@/components/catalogue/SearchBox';
 import { ConfirmDialog } from './ConfirmDialog';
 import { ListFeedback } from './ListFeedback';
 import { useAdminList } from './useAdminList';
+import { RowMenu } from './RowMenu';
 import type { PagerCopy } from '@/components/navigation/Pager';
 import { usePanel } from './panel-context';
 const ProductDialog = dynamic(() => import('./ProductDialog').then((module) => module.ProductDialog));
-export function ProductsPanel({ locale, copy, pager, initial, mostViewedId }: {
-  locale: Locale; copy: AdminDictionary['products']; pager: PagerCopy; initial: AdminPage<AdminProduct> | null;
+export function ProductsPanel({ locale, copy, pager, menuLabel, initial, mostViewedId }: {
+  locale: Locale; copy: AdminDictionary['products']; pager: PagerCopy; menuLabel: string; initial: AdminPage<AdminProduct> | null;
   mostViewedId: string | null;
 }) {
   const { onCount } = usePanel('products');
@@ -74,23 +75,22 @@ export function ProductsPanel({ locale, copy, pager, initial, mostViewedId }: {
             <td className="is-number product-views" data-label={copy.colViews}>{new Intl.NumberFormat(locale).format(count)}</td>
             <td className="is-number product-order" data-label={copy.colOrder}>{row.sort_order}</td>
             <td className="product-status" data-label={copy.colStatus}><span className={'status-pill ' + (row.is_active ? 'is-on' : 'is-off')}>{row.is_active ? copy.active : copy.inactive}</span></td>
-            <td className="data-table-action"><div className="product-actions">
-              <button className="btn btn-ghost btn-sm" type="button" disabled={pending} aria-label={fill(copy.editLabel, { name })} onClick={() => setEditing({ row, duplicate: false })}>{copy.edit}</button>
-              <button className="btn btn-ghost btn-sm" type="button" disabled={pending} aria-label={fill(copy.duplicateLabel, { name })} onClick={() => setEditing({ row, duplicate: true })}>{copy.duplicate}</button>
-              <button className="btn btn-ghost btn-sm" type="button" disabled={pending} aria-label={fill(row.is_active ? copy.deactivateLabel : copy.activateLabel, { name })}
-                aria-busy={waiting ? 'true' : undefined} onClick={() => {
-                  if (locked.current) return; locked.current = true; setBusyId(row.id);
-                  start(async () => {
-                    try {
-                      const result = await setProductActive(row.id, !row.is_active);
-                      if (result.ok) { list.replaceRow({ ...row, is_active: !row.is_active }); setNotice({ text: row.is_active ? copy.deactivated : copy.activated, error: false }); router.refresh(); void list.reload(); }
-                      else setNotice({ text: failureMessage(result.code, copy, copy.toggleError), error: true });
-                    } catch { setNotice({ text: copy.toggleError, error: true }); }
-                    finally { locked.current = false; setBusyId(null); }
-                  });
-                }}>{row.is_active ? copy.deactivate : copy.activate}</button>
-              <button className="btn btn-ghost btn-sm product-delete-btn" type="button" disabled={pending} aria-label={fill(copy.deleteLabel, { name })} onClick={() => setDeleting(row)}>{copy.delete}</button>
-            </div></td>
+            <td className="data-table-action"><RowMenu label={fill(menuLabel, { name })} busy={waiting} items={[
+              { key: 'edit', label: copy.edit, name: fill(copy.editLabel, { name }), disabled: pending, onSelect: () => setEditing({ row, duplicate: false }) },
+              { key: 'duplicate', label: copy.duplicate, name: fill(copy.duplicateLabel, { name }), disabled: pending, onSelect: () => setEditing({ row, duplicate: true }) },
+              { key: 'toggle', label: row.is_active ? copy.deactivate : copy.activate, name: fill(row.is_active ? copy.deactivateLabel : copy.activateLabel, { name }), disabled: pending, onSelect: () => {
+                if (locked.current) return; locked.current = true; setBusyId(row.id);
+                start(async () => {
+                  try {
+                    const result = await setProductActive(row.id, !row.is_active);
+                    if (result.ok) { list.replaceRow({ ...row, is_active: !row.is_active }); setNotice({ text: row.is_active ? copy.deactivated : copy.activated, error: false }); router.refresh(); void list.reload(); }
+                    else setNotice({ text: failureMessage(result.code, copy, copy.toggleError), error: true });
+                  } catch { setNotice({ text: copy.toggleError, error: true }); }
+                  finally { locked.current = false; setBusyId(null); }
+                });
+              } },
+              { key: 'delete', label: copy.delete, name: fill(copy.deleteLabel, { name }), danger: true, disabled: pending, onSelect: () => setDeleting(row) },
+            ]} /></td>
           </tr>;
         })}
         </tbody>

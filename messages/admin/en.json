@@ -3,6 +3,7 @@
   "brand": "Imaginne Lab",
   "pageHeading": "Dashboard admin",
   "interface": {
+    "rowActions": "Options for {name}",
     "back": "Back to site",
     "checking": "Checking access…",
     "denied": "Administrators only. Sign in with an authorized account on the website.",

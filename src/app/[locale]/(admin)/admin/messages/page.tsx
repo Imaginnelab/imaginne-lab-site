@@ -51,7 +51,7 @@ export default async function AdminMessagesPage({ params, searchParams }: Props)
             : message.message}</td>
           <td data-label={copy.language}>{language(message.locale)}</td>
           <td data-label={copy.colStatus}><span className={'status-pill inbox-badge ' + (message.handled ? 'is-on is-handled' : 'is-wait')}>{message.handled ? copy.handled : copy.pending}</span></td>
-          <td className="data-table-action"><MessageActions id={message.id} name={message.name} handled={message.handled} copy={copy} /></td>
+          <td className="data-table-action"><MessageActions id={message.id} name={message.name} handled={message.handled} copy={copy} menuLabel={t.interface.rowActions} /></td>
         </tr>)}</tbody>
       </table></div>}
     {result.ok ? <Pager copy={t.pager} page={page} pages={result.pages} total={result.total} size={INBOX_PAGE}

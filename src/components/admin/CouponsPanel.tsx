@@ -13,12 +13,13 @@ import { SearchBox } from '@/components/catalogue/SearchBox';
 import { ConfirmDialog } from './ConfirmDialog';
 import { ListFeedback } from './ListFeedback';
 import { useAdminList } from './useAdminList';
+import { RowMenu } from './RowMenu';
 import type { PagerCopy } from '@/components/navigation/Pager';
 import { usePanel } from './panel-context';
 import { useCouponClock } from './useCouponClock';
 const CouponDialog = dynamic(() => import('./CouponDialog').then((module) => module.CouponDialog));
-export function CouponsPanel({ locale, copy, pager, initial, initialNow }: {
-  locale: Locale; copy: AdminDictionary['coupons']; pager: PagerCopy; initial: AdminPage<AdminCoupon> | null; initialNow: number;
+export function CouponsPanel({ locale, copy, pager, menuLabel, initial, initialNow }: {
+  locale: Locale; copy: AdminDictionary['coupons']; pager: PagerCopy; menuLabel: string; initial: AdminPage<AdminCoupon> | null; initialNow: number;
 }) {
   const { onCount } = usePanel('coupons');
   const reader = useCallback(async (input: Parameters<typeof readCoupons>[0]) => {
@@ -60,18 +61,18 @@ export function CouponsPanel({ locale, copy, pager, initial, initialNow }: {
             <td className="coupon-period" data-label={copy.colPeriod}>{period}</td>
             <td className="is-number coupon-uses" data-label={copy.colUses}>{row.max_uses === null ? fill(copy.uses, { used: row.used_count }) : fill(copy.usesOf, { used: row.used_count, max: row.max_uses })}</td>
             <td className="product-status" data-label={copy.colStatus}><span className={'status-pill ' + (status === 'active' ? 'is-on' : status === 'scheduled' ? 'is-wait' : 'is-off')}>{copy[status]}</span></td>
-            <td className="data-table-action"><div className="product-actions">
-              <button className="btn btn-ghost btn-sm" type="button" disabled={pending} aria-label={fill(copy.editLabel, { code: row.code })} onClick={() => setEditing({ row })}>{copy.edit}</button>
-              <button className="btn btn-ghost btn-sm" type="button" disabled={pending} aria-label={fill(row.is_active ? copy.deactivateLabel : copy.activateLabel, { code: row.code })} aria-busy={waiting ? 'true' : undefined}
-                onClick={() => { if (locked.current) return; locked.current = true; setBusyId(row.id); start(async () => {
+            <td className="data-table-action"><RowMenu label={fill(menuLabel, { name: row.code })} busy={waiting} items={[
+              { key: 'edit', label: copy.edit, name: fill(copy.editLabel, { code: row.code }), disabled: pending, onSelect: () => setEditing({ row }) },
+              { key: 'toggle', label: row.is_active ? copy.deactivate : copy.activate, name: fill(row.is_active ? copy.deactivateLabel : copy.activateLabel, { code: row.code }), disabled: pending,
+                onSelect: () => { if (locked.current) return; locked.current = true; setBusyId(row.id); start(async () => {
                   try { const result = await setCouponActive(row.id, !row.is_active);
                     if (result.ok) { list.replaceRow({ ...row, is_active: !row.is_active }); setNotice({ text: row.is_active ? copy.deactivated : copy.activated, error: false }); router.refresh(); void list.reload(); }
                     else setNotice({ text: failureMessage(result.code, copy, copy.toggleError), error: true });
                   } catch { setNotice({ text: copy.toggleError, error: true }); }
                   finally { locked.current = false; setBusyId(null); }
-                }); }}>{row.is_active ? copy.deactivate : copy.activate}</button>
-              <button className="btn btn-ghost btn-sm product-delete-btn" type="button" disabled={pending} aria-label={fill(copy.deleteLabel, { code: row.code })} onClick={() => setDeleting(row)}>{copy.delete}</button>
-            </div></td>
+                }); } },
+              { key: 'delete', label: copy.delete, name: fill(copy.deleteLabel, { code: row.code }), danger: true, disabled: pending, onSelect: () => setDeleting(row) },
+            ]} /></td>
           </tr>;
         })}
         </tbody>

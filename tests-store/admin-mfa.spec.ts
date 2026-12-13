@@ -81,7 +81,7 @@ test('optional by default: the first factor opens the dashboard, and the switch 
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   await expect(setup).toHaveCount(0);
   await expect(page.locator('.mfa-accordion-chip')).toHaveText('Ligada');
-  await page.locator('.mfa-accordion').screenshot({ path: 'test-results/security-mfa-on.png', animations: 'disabled' });
+  await page.screenshot({ path: 'test-results/security-mfa-on.png' });
   await page.reload();
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   // The Security page keeps only the logs now.

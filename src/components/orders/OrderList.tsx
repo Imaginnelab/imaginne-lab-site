@@ -7,6 +7,7 @@ import { Pager } from '@/components/navigation/Pager';
 import { ORDER_TIME_ZONE } from '@/lib/orders/model';
 import { formatPrice } from '@/lib/products/format';
 import { OrderImage } from './OrderImage';
+import { RowMenu } from '@/components/admin/RowMenu';
 import { orderListHref, type AdminOrderFilters } from '@/lib/orders/filters';
 
 export function orderDate(value: string, locale: Locale): string {
@@ -59,8 +60,9 @@ function OrderTable({ orders, copy, locale }: { orders: OrderSummary[]; copy: Or
         <td data-label={t.status}><span className={'status-pill order-status-' + order.status}>{copy.status[order.status]}</span></td>
         <td data-label={t.delivery}>{order.estimatedDelivery && open ? orderDate(order.estimatedDelivery, locale) : <span className="data-table-none">{t.none}</span>}</td>
         <td data-label={t.total} className="is-number">{formatPrice(order.amountCents, locale)}</td>
-        <td className="data-table-action"><NavigationLink className="btn btn-ghost btn-sm" href={localePath(locale, '/admin/orders/' + order.id)}
-          aria-label={copy.admin.edit + ' ' + copy.number.replace('{number}', order.number)}>{copy.admin.edit}</NavigationLink></td>
+        <td className="data-table-action"><RowMenu label={copy.admin.rowActions.replace('{name}', copy.number.replace('{number}', order.number))} items={[
+          { key: 'manage', label: copy.admin.edit, href: localePath(locale, '/admin/orders/' + order.id) },
+        ]} /></td>
       </tr>;
     })}</tbody>
   </table></div>;

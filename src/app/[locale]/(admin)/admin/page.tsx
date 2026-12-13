@@ -66,8 +66,8 @@ export default async function AdminPage({ params, searchParams }: Props) {
           <MfaPolicyCard key={String(user.mfaRequired) + user.mfa} required={user.mfaRequired} verified={user.mfa} copy={t.security} mfaCopy={t.mfa} />
           <AdminTabs locale={locale} copy={{ tabs: m.tabs, tabProducts: m.tabProducts, tabCoupons: m.tabCoupons, tabCount: m.tabCount }}
             initialCounts={{ products: products?.total ?? null, coupons: coupons?.total ?? null }}
-            products={<ProductsPanel locale={locale} copy={t.products} pager={t.pager} initial={products} mostViewedId={star} />}
-            coupons={<CouponsPanel locale={locale} copy={t.coupons} pager={t.pager} initial={coupons} initialNow={now} />}
+            products={<ProductsPanel locale={locale} copy={t.products} pager={t.pager} menuLabel={m.rowActions} initial={products} mostViewedId={star} />}
+            coupons={<CouponsPanel locale={locale} copy={t.coupons} pager={t.pager} menuLabel={m.rowActions} initial={coupons} initialNow={now} />}
             links={<AdminSectionLinks locale={locale} copy={sections.copy} counts={sections.counts} />} />
         </section>
       </div>

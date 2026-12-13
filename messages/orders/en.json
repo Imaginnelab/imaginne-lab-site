@@ -31,6 +31,7 @@
     "test": "TEST PAYMENT - No real charge was made."
   },
   "admin": {
+    "rowActions": "Options for {name}",
     "table": {"label": "Order list", "order": "Order", "date": "Date", "items": "Items", "status": "Status", "delivery": "Estimated delivery", "total": "Total", "actions": "Actions", "none": "—"},
     "filters": { "open": "Filters", "openOne": "Filters (1 active)", "openMany": "Filters ({n} active)", "close": "Close filters", "active": "Filtering by", "fromShort": "from {date}", "toShort": "until {date}", "title": "Filter orders", "status": "Status", "all": "All statuses", "from": "Created from", "to": "Created through", "apply": "Apply filters", "clear": "Clear filters", "timezone": "Creation dates use São Paulo time. The final day is included.", "invalid": "Check the status and dates. The start date must be on or before the end date.", "empty": "No matching orders", "emptyHelp": "Change or clear the filters to see more orders." },
     "title": "Orders", "intro": "Manage production, shipment and delivery progress.", "back": "Back to dashboard", "edit": "Manage order", "status": "Order status", "tracking": "Canada Post tracking number (optional)",

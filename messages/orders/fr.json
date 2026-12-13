@@ -31,6 +31,7 @@
     "test": "PAIEMENT DE TEST - Aucun montant réel n’a été prélevé."
   },
   "admin": {
+    "rowActions": "Options pour {name}",
     "table": {"label": "Liste des commandes", "order": "Commande", "date": "Date", "items": "Articles", "status": "Statut", "delivery": "Livraison prévue", "total": "Total", "actions": "Actions", "none": "—"},
     "filters": { "open": "Filtres", "openOne": "Filtres (1 actif)", "openMany": "Filtres ({n} actifs)", "close": "Fermer les filtres", "active": "Filtré par", "fromShort": "depuis le {date}", "toShort": "jusqu’au {date}", "title": "Filtrer les commandes", "status": "État", "all": "Tous les états", "from": "Créées à partir du", "to": "Créées jusqu’au", "apply": "Appliquer les filtres", "clear": "Effacer les filtres", "timezone": "Les dates de création utilisent l’heure de São Paulo. Le dernier jour est inclus.", "invalid": "Vérifiez l’état et les dates. La date de début doit précéder ou égaler la date de fin.", "empty": "Aucune commande correspondante", "emptyHelp": "Modifiez ou effacez les filtres pour voir plus de commandes." },
     "title": "Commandes", "intro": "Gérez la fabrication, l’expédition et la livraison.", "back": "Retour au tableau de bord", "edit": "Gérer la commande", "status": "État de la commande", "tracking": "Numéro de suivi Postes Canada (facultatif)",

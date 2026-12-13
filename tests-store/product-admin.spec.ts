@@ -72,7 +72,8 @@ test('admin photo opens the product and the new form groups translated specifica
 test('editing validates stock before writing and sends the new fields through the authorized action', async ({ page, context, request }) => {
   await signInLocally(context);
   await page.goto('/pt/admin/');
-  await page.getByRole('button', { name: 'Editar Vaso personalizado', exact: true }).click();
+  await page.getByRole('button', { name: 'Opções de Vaso personalizado', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Editar Vaso personalizado', exact: true }).click();
   const dialog = page.locator('#product-dialog');
   await dialog.locator('#product-stock_quantity').fill('-1');
   await dialog.locator('#product-save').click();
@@ -252,7 +253,8 @@ test('clicking the product photo opens it centred and a click outside closes it'
 test('admin selects a featured photo and can reorder it without losing any gallery photos', async ({ page, context }) => {
   await signInLocally(context);
   await page.goto('/pt/admin/');
-  await page.getByRole('button', { name: 'Editar Vaso escultural', exact: true }).click();
+  await page.getByRole('button', { name: 'Opções de Vaso escultural', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Editar Vaso escultural', exact: true }).click();
   const dialog = page.locator('#product-dialog');
   const photos = dialog.locator('#product-photos .photo-item');
   await expect(photos).toHaveCount(2);
@@ -308,10 +310,52 @@ test('the admin lists products in a table with the main photo, twenty a page, an
   await pager.getByRole('button', { name: 'Anterior' }).click();
   await expect(rows).toHaveCount(20);
   await expect(rows.first()).toContainText('Vaso escultural');
+  // A row's options live behind its "⋯" button, in a list that floats beside it.
+  await expect(rows.first().getByRole('button', { name: 'Editar Vaso escultural' })).toHaveCount(0);
+  const dots = page.getByRole('button', { name: 'Opções de Vaso escultural', exact: true });
+  await dots.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  await dots.click();
+  const menu = page.getByRole('menu', { name: 'Opções de Vaso escultural' });
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole('menuitem')).toHaveText(['Editar', 'Duplicar', 'Desativar', 'Excluir']);
+  await expect(menu.getByRole('menuitem').first()).toBeFocused();
+  const [anchor, floating] = [(await dots.boundingBox())!, (await menu.boundingBox())!];
+  expect(Math.abs(floating.x + floating.width - (anchor.x + anchor.width))).toBeLessThanOrEqual(1);
+  expect(floating.y).toBeGreaterThanOrEqual(anchor.y + anchor.height);
+  await page.keyboard.press('ArrowDown');
+  await expect(menu.getByRole('menuitem', { name: /^Duplicar/ })).toBeFocused();
+  await page.screenshot({ path: 'test-results/admin-row-menu.png' });
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(dots).toBeFocused();
+  // The same button closes it again.
+  await dots.click();
+  await expect(menu).toBeVisible();
+  await dots.click();
+  await expect(menu).toBeHidden();
+  // Near the bottom of the screen it opens upwards; it never leaves the screen.
+  const last = page.getByRole('button', { name: /^Opções de / }).last();
+  await last.scrollIntoViewIfNeeded();
+  await page.evaluate(() => scrollBy(0, -(innerHeight - (document.querySelector('#products-list > tr:last-child')!.getBoundingClientRect().bottom) - 4)));
+  await last.click();
+  const lastMenu = page.getByRole('menu').filter({ visible: true });
+  const box = (await lastMenu.boundingBox())!, view = page.viewportSize()!;
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(view.height);
+  expect(box.x + box.width).toBeLessThanOrEqual(view.width);
+  expect(box.y + box.height).toBeLessThanOrEqual((await last.boundingBox())!.y + 1);
+  await page.mouse.click(5, 5);
+  await expect(lastMenu).toHaveCount(0);
   // On a phone each product is a card, photo beside the name, and nothing overflows.
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(await rows.first().evaluate((element) => getComputedStyle(element).display)).toBe('grid');
   await expect(rows.first().locator('img.product-thumb')).toBeVisible();
+  // The options open from the card's corner and stay inside the screen.
+  await dots.click();
+  const phone = (await menu.boundingBox())!;
+  expect(phone.x).toBeGreaterThanOrEqual(0);
+  expect(phone.x + phone.width).toBeLessThanOrEqual(390);
+  await page.keyboard.press('Escape');
   await page.screenshot({ path: 'test-results/admin-products-cards.png', fullPage: true });
 });

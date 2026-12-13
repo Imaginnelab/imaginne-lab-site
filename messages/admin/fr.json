@@ -3,6 +3,7 @@
   "brand": "Imaginne Lab",
   "pageHeading": "Tableau de bord admin",
   "interface": {
+    "rowActions": "Options pour {name}",
     "back": "Retour au site",
     "checking": "Vérification de l’accès…",
     "denied": "Réservé aux administrateurs. Connectez-vous avec un compte autorisé sur le site.",

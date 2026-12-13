@@ -35,7 +35,8 @@ async function purge(page: Page, panel: 'products' | 'coupons') {
   await search(page, panel, token);
   const mine = rows(page, panel).filter({ hasText: new RegExp(token, 'i') });
   for (let left = await mine.count(); left > 0; left = await mine.count()) {
-    await mine.first().locator('.product-delete-btn').click();
+    await mine.first().locator('.row-menu-trigger').click();
+    await page.locator('.row-menu:popover-open .row-menu-item.is-danger').click();
     const confirm = page.locator(`#${panel === 'products' ? 'product' : 'coupon'}-delete`);
     await confirm.locator('.btn-danger').click();
     await expect(confirm).toHaveCount(0, { timeout: 30_000 });
@@ -150,7 +151,8 @@ test.describe('coupon', () => {
     await expect(dialog).toHaveCount(0);
     await expect(row).toHaveCount(1);
 
-    await row.locator('.product-actions button').nth(0).click();
+    await row.locator('.row-menu-trigger').click();
+    await page.locator('.row-menu:popover-open .row-menu-item').nth(0).click();
     await expect(dialog.locator('#coupon-code')).toHaveValue(couponCode);
     await expect(dialog.locator('#coupon-active')).not.toBeChecked();
     await dialog.locator('#coupon-value').fill('20');
@@ -161,11 +163,13 @@ test.describe('coupon', () => {
     await expect(row.locator('.coupon-uses')).toContainText('3');
     await expect(row).toHaveClass(/is-inactive/);
 
-    await row.locator('.product-actions button').nth(1).click();
+    await row.locator('.row-menu-trigger').click();
+    await page.locator('.row-menu:popover-open .row-menu-item').nth(1).click();
     await expect(row).not.toHaveClass(/is-inactive/, { timeout: 30_000 });
     await page.screenshot({ path: shot('admin-cupom-ativo') });
 
-    await row.locator('.product-delete-btn').click();
+    await row.locator('.row-menu-trigger').click();
+    await page.locator('.row-menu:popover-open .row-menu-item.is-danger').click();
     const confirm = page.locator('#coupon-delete');
     await expect(confirm).toContainText(couponCode);
     await confirm.locator('.btn-danger').click();
@@ -220,7 +224,8 @@ test.describe('product', () => {
     expect((await page.request.get(stored!)).status()).toBe(200);
     await page.screenshot({ path: shot('admin-produto-criado') });
 
-    await mine.locator('.product-actions button').nth(1).click();
+    await mine.locator('.row-menu-trigger').click();
+    await page.locator('.row-menu:popover-open .row-menu-item').nth(1).click();
     await expect(dialog.locator('#product-name-pt')).not.toHaveValue(productName);
     await expect(dialog.locator('#product-name-pt')).toHaveValue(new RegExp(token));
     await expect(dialog.locator('#product-active')).not.toBeChecked();

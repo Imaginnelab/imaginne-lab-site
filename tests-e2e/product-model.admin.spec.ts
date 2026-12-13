@@ -21,7 +21,8 @@ async function find(page: Page) {
 test.afterEach(async ({ page }) => {
   await find(page);
   for (let left = await mine(page).count(); left > 0; left = await mine(page).count()) {
-    await mine(page).first().locator('.product-delete-btn').click();
+    await mine(page).first().locator('.row-menu-trigger').click();
+    await page.locator('.row-menu:popover-open .row-menu-item.is-danger').click();
     const confirm = page.locator('#product-delete');
     await confirm.locator('.btn-danger').click();
     await expect(confirm).toHaveCount(0, { timeout: 30_000 });
@@ -66,7 +67,8 @@ test('create a product with a 3D model, edit it and delete it', async ({ page })
   await page.screenshot({ path: 'test-results/shots/admin-produto-3d-criado.png' });
 
   // Edit: the form comes back with the saved values, model included, and keeps them.
-  await mine(page).locator('.product-actions button').first().click();
+  await mine(page).locator('.row-menu-trigger').click();
+    await page.locator('.row-menu:popover-open .row-menu-item').nth(0).click();
   await expect(dialog.locator('#product-name-pt')).toHaveValue(name);
   await expect(dialog.locator('#product-model-item')).toBeVisible();
   await expect(dialog.locator('#product-photos .photo-item')).toHaveCount(1);

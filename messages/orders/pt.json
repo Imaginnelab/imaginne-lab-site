@@ -31,6 +31,7 @@
     "test": "PAGAMENTO DE TESTE - Nenhuma cobrança real foi feita."
   },
   "admin": {
+    "rowActions": "Opções de {name}",
     "table": {"label": "Lista de pedidos", "order": "Pedido", "date": "Data", "items": "Itens", "status": "Status", "delivery": "Entrega prevista", "total": "Total", "actions": "Ações", "none": "—"},
     "filters": { "open": "Filtros", "openOne": "Filtros (1 ativo)", "openMany": "Filtros ({n} ativos)", "close": "Fechar filtros", "active": "Filtrando por", "fromShort": "desde {date}", "toShort": "até {date}", "title": "Filtrar pedidos", "status": "Status", "all": "Todos os status", "from": "Criados a partir de", "to": "Criados até", "apply": "Aplicar filtros", "clear": "Limpar filtros", "timezone": "Datas de criação no horário de São Paulo. O dia final está incluído.", "invalid": "Confira o status e as datas. A data inicial deve ser anterior ou igual à final.", "empty": "Nenhum pedido encontrado", "emptyHelp": "Altere ou limpe os filtros para ver outros pedidos." },
     "title": "Pedidos", "intro": "Gerencie as etapas de produção, envio e entrega.", "back": "Voltar para o painel", "edit": "Gerenciar pedido", "status": "Status do pedido", "tracking": "Código de rastreio da Canada Post (opcional)",
