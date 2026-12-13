@@ -59,6 +59,9 @@ test('optional by default: the first factor opens the dashboard, and the switch 
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('#security-mfa-state')).toHaveText('Quase ligada: confirme o código do app abaixo para concluir.');
   await expect(setup.getByRole('img', { name: /QR code/ })).toBeVisible();
+  // One background: the setup is not a second box inside the accordion.
+  expect(await setup.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+  expect(await setup.evaluate((element) => getComputedStyle(element).borderLeftStyle)).toBe('none');
   await expect(setup.locator('.mfa-secret code')).toHaveText('ISOL ATED SECR ET23');
   await page.locator('.security-mfa').screenshot({ path: 'test-results/security-mfa-setup.png', animations: 'disabled' });
   await setup.getByRole('button', { name: 'Agora não', exact: true }).click();

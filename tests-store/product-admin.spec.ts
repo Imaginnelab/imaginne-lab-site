@@ -285,6 +285,12 @@ test('the admin lists products in a table with the main photo, twenty a page, an
   const bar = page.locator('.admin-tabs').first();
   await expect(bar.locator('.admin-tab')).toHaveText([/Produtos/, /Cupons/, /Pedidos/, /Mensagens/, /Segurança/]);
   await expect(page.locator('.admin-heading-links')).toHaveCount(0);
+  // One row with even spacing: no divider, and the link tabs follow right after Coupons.
+  const tabs = bar.locator('.admin-tab');
+  expect(await bar.locator('.admin-tabs-links').evaluate((element) => getComputedStyle(element).borderLeftStyle)).toBe('none');
+  const [coupons, orders] = [(await tabs.nth(1).boundingBox())!, (await tabs.nth(2).boundingBox())!];
+  const [products] = [(await tabs.nth(0).boundingBox())!];
+  expect(Math.round(orders.x - (coupons.x + coupons.width))).toBe(Math.round(coupons.x - (products.x + products.width)));
   // Only administrators get here: no "access permission" card, a badge on the account instead.
   await expect(page.getByText('Permissão de acesso')).toHaveCount(0);
   await expect(page.locator('.admin-account .admin-role-badge')).toHaveText('Administrador');
