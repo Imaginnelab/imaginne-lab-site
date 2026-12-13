@@ -340,6 +340,7 @@
     "skip": "Pas maintenant, retour au tableau de bord"
   },
   "security": {
+    "emailAlert": {"one": "1 courriel n’a pas été envoyé ces 7 derniers jours", "many": "{n} courriels n’ont pas été envoyés ces 7 derniers jours", "text": "Il peut s’agir de la limite quotidienne du forfait gratuit de Resend ou d’une erreur d’envoi. Voyez quel courriel et pourquoi dans les alertes de Sécurité. Si la raison est « limit », il est temps d’augmenter la limite ou le forfait.", "link": "Voir les alertes"},
     "title": "Sécurité",
     "intro": "Connexions bloquées, alertes de paiement et chaque modification faite par un administrateur.",
     "open": "Sécurité",
@@ -361,7 +362,8 @@
       "oversold": "Vendu plus que le stock",
       "refund": "Remboursement",
       "reservation_failed": "Paiement refusé : stock insuffisant",
-      "mfa_enrolled": "Authentificateur ajouté"
+      "mfa_enrolled": "Authentificateur ajouté",
+      "email_unsent": "Courriel non envoyé"
     },
     "actions": {
       "product_create": "Produit créé",

@@ -2,7 +2,7 @@ import 'server-only';
 import { createClient } from '@/lib/supabase/server';
 import { serverToken } from './server-token';
 
-export type SecurityEventKind = 'login_throttled' | 'webhook_rejected' | 'payment_mismatch' | 'oversold' | 'refund' | 'reservation_failed' | 'mfa_enrolled';
+export type SecurityEventKind = 'login_throttled' | 'webhook_rejected' | 'payment_mismatch' | 'oversold' | 'refund' | 'reservation_failed' | 'mfa_enrolled' | 'email_unsent';
 
 // Records something administrators must see (admin → Security). Details never carry
 // passwords, card data, e-mails or network addresses. Best effort: a failed record never

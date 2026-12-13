@@ -105,6 +105,8 @@ export async function countAdminOrders(): Promise<{ count: number; more: boolean
   } catch { return null; }
 }
 
+type OrderReader = Pick<Stripe, 'checkout'> & Partial<Pick<Stripe, 'paymentIntents'>>;
+
 async function readOrder(id: unknown, user: CurrentUser, admin: boolean, receipt = false): Promise<OrderDetailResult> {
   const parsed = sessionIdSchema.safeParse(id);
   if (!parsed.success) return { ok: false, error: 'notFound' };
@@ -114,10 +116,19 @@ async function readOrder(id: unknown, user: CurrentUser, admin: boolean, receipt
     const stripe = stripeClient(settings);
     const session = await stripe.checkout.sessions.retrieve(parsed.data);
     if (!isStoreOrder(session) || (!admin && session.client_reference_id !== user.id)) return { ok: false, error: 'notFound' };
+    if (receipt && session.payment_status !== 'paid') return { ok: false, error: 'notFound' };
+    return await orderDetail(stripe, session, receipt);
+  } catch { return { ok: false, error: 'unavailable' }; }
+}
+
+// The whole order as the pages, the receipt and the e-mails show it, read from Stripe. The caller
+// has already checked that the session is a store order and who may see it. withMethod also asks
+// Stripe which payment method was used (the receipt shows it).
+export async function orderDetail(stripe: OrderReader, session: Stripe.Checkout.Session, withMethod = false): Promise<OrderDetailResult> {
+  try {
     const paymentConfirmed = session.payment_status === 'paid';
-    if (receipt && !paymentConfirmed) return { ok: false, error: 'notFound' };
     let paymentMethod: string | null = null;
-    if (receipt && session.payment_intent) {
+    if (withMethod && session.payment_intent && stripe.paymentIntents) {
       try {
         // Inspect the method actually used, never the list of methods offered by Checkout.
         const intent = typeof session.payment_intent === 'string'

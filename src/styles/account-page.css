@@ -1,0 +1,21 @@
+/* Pages the account e-mails open: address confirmed, new password. One centred card with the
+   mascot, the same look as the e-mails themselves. */
+.account-page { min-height: 100dvh; display: grid; place-items: center; padding: 2rem 1rem;
+  background: radial-gradient(circle at 50% 0%, rgba(255, 203, 41, .18), transparent 55%), var(--bg-sunken); }
+.account-card { width: min(100%, 28rem); padding: 2.4rem 2rem 2rem; text-align: center; background: var(--bg);
+  border: 1px solid var(--border); border-radius: 28px; box-shadow: 0 30px 60px -40px rgba(28, 33, 24, .45); }
+.account-card-mascot { display: block; width: 72px; height: auto; margin: 0 auto .6rem; }
+.account-card-brand { margin: 0 0 1.1rem; font-size: .78rem; font-weight: 700; letter-spacing: .32em; text-transform: uppercase; color: var(--ink); }
+.account-card h1 { margin: 0 0 .7rem; font-size: clamp(1.5rem, 4vw, 1.85rem); line-height: 1.2; color: var(--ink); }
+.account-card-text { margin: 0 0 1.4rem; color: var(--ink-soft); line-height: 1.6; }
+.account-card-success { margin: 0 0 .4rem; font-size: 1.15rem; font-weight: 700; color: var(--ink); }
+.account-card-action { display: inline-flex; justify-content: center; min-width: 12rem; }
+.account-form fieldset { display: grid; gap: 1rem; margin: 0; padding: 0; border: 0; text-align: start; }
+.account-form label { display: grid; gap: .4rem; font-weight: 600; color: var(--ink); }
+.account-form input { width: 100%; min-width: 0; padding: .8rem; font: inherit; font-size: 16px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm, 10px);
+  background: var(--bg); color: var(--ink); }
+.account-form input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.account-form .account-code { letter-spacing: .4em; font-size: 1.3rem; }
+.account-form .btn { justify-content: center; margin-top: .3rem; }
+.account-form-message { min-height: 1.4em; margin: 1rem 0 0; color: var(--ink-soft); line-height: 1.5; }
+.account-form-message.is-error { color: #b3261e; }

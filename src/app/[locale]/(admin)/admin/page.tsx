@@ -5,6 +5,7 @@ import { requireAdminPage } from '@/lib/admin/guard';
 import { listCoupons, listProducts, maintenanceState, mostViewedProductId } from '@/lib/admin/queries';
 import { AdminTabs } from '@/components/admin/AdminTabs';
 import { MfaPolicyCard } from '@/components/admin/security/MfaPolicyCard';
+import { EmailAlert } from '@/components/admin/EmailAlert';
 import '@/styles/mfa.css';
 import { adminSectionTabs } from '@/components/admin/AdminSections';
 import { AdminSection } from '@/components/admin/sections/AdminSection';
@@ -56,6 +57,7 @@ export default async function AdminPage({ params, searchParams }: Props) {
             <h1 className="heading" id="admin-title">{t.pageHeading}</h1>
           </div>
           <p id="admin-welcome" className="lede">{m.welcome}</p>
+          <Suspense fallback={null}><EmailAlert locale={locale} copy={t.security.emailAlert} /></Suspense>
           <div className="admin-grid">
             <article className="admin-card admin-account" aria-labelledby="profile-heading">
               <span className="admin-avatar" aria-hidden="true">{initials(user.fullName || user.email || "")}</span>

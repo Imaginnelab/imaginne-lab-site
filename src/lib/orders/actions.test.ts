@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import type Stripe from 'stripe';
 
-const state = vi.hoisted(() => ({ admin: true, retrieve: vi.fn(), update: vi.fn(), revalidate: vi.fn(),
+const state = vi.hoisted(() => ({ admin: true, retrieve: vi.fn(), update: vi.fn(), revalidate: vi.fn(), emails: [] as unknown[][],
   // A simulated database lease shared by "every server instance" (take_order_lock).
   leases: new Map<string, string>(), lockError: null as unknown, audit: [] as unknown[][], released: [] as string[] }));
 vi.mock('server-only', () => ({}));
@@ -22,6 +22,7 @@ vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ rpc: (nam
 vi.mock('@/lib/dal', () => ({ getAdmin: async () => state.admin ? { id: 'admin' } : null }));
 vi.mock('next/cache', () => ({ revalidatePath: state.revalidate }));
 vi.mock('@/lib/checkout/stripe', () => ({ checkoutSettings: () => ({}), stripeClient: () => ({ checkout: { sessions: { retrieve: state.retrieve, update: state.update } } }) }));
+vi.mock('@/lib/email/order-emails', () => ({ sendOrderStatusEmail: async (_stripe: unknown, id: string, status: string) => { state.emails.push([id, status]); return 'retry'; } }));
 import { updateOrderStatus } from './actions';
 
 const base = { id: 'cs_test_order', mode: 'payment', currency: 'cad', status: 'complete', payment_status: 'paid', livemode: false, metadata: { source: 'imaginne-lab-test' } } as unknown as Stripe.Checkout.Session;
@@ -29,7 +30,7 @@ let session: Stripe.Checkout.Session;
 const input = { id: base.id, revision: 0, status: 'in_production', trackingNumber: '', estimatedDelivery: '' };
 beforeEach(() => {
   state.admin = true; vi.clearAllMocks(); session = structuredClone(base);
-  state.leases.clear(); state.lockError = null; state.audit = []; state.released = [];
+  state.leases.clear(); state.lockError = null; state.audit = []; state.released = []; state.emails = [];
   state.retrieve.mockImplementation(async () => structuredClone(session));
   state.update.mockImplementation(async (_id: string, value: { metadata: Record<string, string> }) => { session.metadata = { ...session.metadata, ...value.metadata }; return session; });
 });
@@ -95,4 +96,11 @@ test('a failed Stripe update still releases the lease and is not audited', async
   expect(await updateOrderStatus(input)).toEqual({ ok: false, error: 'unavailable' });
   expect(state.leases.size).toBe(0);
   expect(state.audit).toEqual([]);
+});
+
+test('each new stage e-mails the buyer; saving does not depend on the e-mail, and the same stage again sends nothing', async () => {
+  expect(await updateOrderStatus(input)).toEqual({ ok: true });
+  expect(state.emails).toEqual([['cs_test_order', 'in_production']]);
+  expect(await updateOrderStatus({ ...input, revision: 1, estimatedDelivery: '2026-12-30' })).toEqual({ ok: true });
+  expect(state.emails).toHaveLength(1);
 });

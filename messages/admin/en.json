@@ -340,6 +340,7 @@
     "skip": "Not now, back to the dashboard"
   },
   "security": {
+    "emailAlert": {"one": "1 email was not sent in the last 7 days", "many": "{n} emails were not sent in the last 7 days", "text": "It may have been the daily limit of the free Resend plan or a sending error. See which email and why in the Security alerts. If the reason is “limit”, it is time to raise the limit or the plan.", "link": "See alerts"},
     "title": "Security",
     "intro": "Blocked sign-ins, payment alerts and every change made by an administrator.",
     "open": "Security",
@@ -361,7 +362,8 @@
       "oversold": "Sold more than the stock",
       "refund": "Refund",
       "reservation_failed": "Checkout refused: not enough stock",
-      "mfa_enrolled": "Authenticator added"
+      "mfa_enrolled": "Authenticator added",
+      "email_unsent": "Email not sent"
     },
     "actions": {
       "product_create": "Product created",

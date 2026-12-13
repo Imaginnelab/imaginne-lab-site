@@ -388,6 +388,18 @@ test('a paid checkout holds the stock first and the signed webhook fulfils it on
   expect(fulfilled[0].body).toMatchObject({ p_user: '20000000-0000-4000-8000-000000000001', p_amount: session.amount_total, p_currency: 'cad',
     p_items: [{ product_id: id, quantity: 1 }] });
 
+  // The buyer got one confirmation e-mail (two deliveries, one e-mail), in Portuguese, with the PDF receipt.
+  const mails = ((await (await request.get('http://127.0.0.1:4312/__emails')).json()) as { key: string; to: string[]; subject: string; html: string; attachments?: { filename: string; content: string }[] }[])
+    .filter((mail) => mail.key === 'order-paid-' + sessionId);
+  expect(mails).toHaveLength(1);
+  expect(mails[0].to).toEqual(['admin@isolated.test']);
+  expect(mails[0].subject).toBe('Recebemos seu pedido #' + sessionId.slice(-10).toUpperCase());
+  expect(mails[0].html).toContain('Obrigado pela sua compra!');
+  expect(mails[0].attachments?.[0].filename).toMatch(/^receipt-IMG-.+\.pdf$/);
+  expect(Buffer.from(mails[0].attachments![0].content, 'base64').subarray(0, 5).toString()).toBe('%PDF-');
+  const marked = await (await request.get('http://127.0.0.1:4312/v1/checkout/sessions/' + sessionId)).json();
+  expect(marked.metadata.order_email_paid).toBe('1');
+
   // A forged signature changes nothing. (Always a different first digit: replacing a 0 by a 0 would forge nothing.)
   const forged = signedEvent(event);
   const tampered = await request.post('/api/stripe/webhook/', { ...forged, headers: { ...forged.headers, 'stripe-signature': forged.headers['stripe-signature'].replace(/v1=(.)/, (_, first: string) => 'v1=' + (first === '0' ? '1' : '0')) } });

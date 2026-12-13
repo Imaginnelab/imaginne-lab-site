@@ -116,7 +116,10 @@ describe('redirects and outbound requests (SEC-033, SEC-079, SEC-104, SEC-107)',
   test('the server fetches only fixed hosts', () => {
     expect(hits(/\bfetch\(/).map((hit) => hit!.split(':')[0]).sort()).toEqual([
       'src/components/catalogue/model-runtime.ts', 'src/components/orders/ReceiptDownload.tsx', 'src/lib/admin/client/storage.ts', 'src/lib/admin/storage.ts', 'src/lib/admin/storage.ts',
-      'src/lib/shipping/canada-post.ts', 'src/lib/shipping/canada-post.ts']);
+      'src/lib/email/send.ts', 'src/lib/shipping/canada-post.ts', 'src/lib/shipping/canada-post.ts']);
+    // Order e-mails go only to the Resend API (or the isolated test backend).
+    expect(code.get('src/lib/email/send.ts')).toContain("const API_URL = 'https://api.resend.com/emails';");
+    expect(code.get('src/lib/email/send.ts')).toContain("isolatedCheckoutBackend() ? 'http://127.0.0.1:4312/resend/emails' : API_URL");
     expect(code.get('src/lib/auth/pwned.ts')).toContain("const RANGE_URL = 'https://api.pwnedpasswords.com/range/';");
     // The receipt button fetches only the site's own receipt route, a relative same-origin path.
     expect(code.get('src/components/orders/OrderDetails.tsx')).toContain("<ReceiptDownload href={'/api/orders/' + order.id + '/receipt/?locale=' + locale}");

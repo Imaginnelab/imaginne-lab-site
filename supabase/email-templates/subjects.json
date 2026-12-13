@@ -1,0 +1,8 @@
+{
+  "confirmation": "{{ $l := \"en\" }}{{ with .Data.locale }}{{ $l = . }}{{ end }}{{ if eq $l \"pt\" }}Confirme seu e-mail na Imaginne Lab{{ else if eq $l \"fr\" }}Confirmez votre courriel chez Imaginne Lab{{ else }}Confirm your email at Imaginne Lab{{ end }}",
+  "recovery": "{{ $l := \"en\" }}{{ with .Data.locale }}{{ $l = . }}{{ end }}{{ if eq $l \"pt\" }}Redefina sua senha da Imaginne Lab{{ else if eq $l \"fr\" }}Réinitialisez votre mot de passe Imaginne Lab{{ else }}Reset your Imaginne Lab password{{ end }}",
+  "mfa_factor_enrolled_notification": "{{ $l := \"en\" }}{{ with .Data.locale }}{{ $l = . }}{{ end }}{{ if eq $l \"pt\" }}Verificação em duas etapas ativada{{ else if eq $l \"fr\" }}Vérification en deux étapes activée{{ else }}Two-step verification turned on{{ end }}",
+  "email_change": "{{ $l := \"en\" }}{{ with .Data.locale }}{{ $l = . }}{{ end }}{{ if eq $l \"pt\" }}Confirme seu novo e-mail{{ else if eq $l \"fr\" }}Confirmez votre nouveau courriel{{ else }}Confirm your new email{{ end }}",
+  "magic_link": "{{ $l := \"en\" }}{{ with .Data.locale }}{{ $l = . }}{{ end }}{{ if eq $l \"pt\" }}Seu link de acesso à Imaginne Lab{{ else if eq $l \"fr\" }}Votre lien de connexion Imaginne Lab{{ else }}Your Imaginne Lab sign-in link{{ end }}",
+  "reauthentication": "{{ $l := \"en\" }}{{ with .Data.locale }}{{ $l = . }}{{ end }}{{ if eq $l \"pt\" }}Seu código de verificação: {{ .Token }}{{ else if eq $l \"fr\" }}Votre code de vérification : {{ .Token }}{{ else }}Your verification code: {{ .Token }}{{ end }}"
+}

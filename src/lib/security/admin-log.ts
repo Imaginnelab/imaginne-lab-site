@@ -51,6 +51,17 @@ export async function securityEventCounts(now = Date.now()): Promise<{ total: nu
   } catch { return { total: 0, recent: 0 }; }
 }
 
+// E-mails that should have gone out and did not, in the last seven days (admin dashboard warning).
+export async function unsentEmailCount(now = Date.now()): Promise<number> {
+  if (!(await getAdmin())) return 0;
+  try {
+    const supabase = await createClient();
+    const { count, error } = await supabase.from('security_events').select('id', { count: 'exact', head: true })
+      .eq('kind', 'email_unsent').gte('at', new Date(now - 7 * 24 * 60 * 60_000).toISOString());
+    return error ? 0 : count ?? 0;
+  } catch { return 0; }
+}
+
 // Details as short "key: value" text. React escapes it; long values are cut.
 export function describeDetails(details: Details): string {
   return Object.entries(details).slice(0, 8)

@@ -1,0 +1,27 @@
+{
+  "footer": { "tagline": "Presentes personalizados impressos em 3D", "help": "Ficou com alguma dúvida? É só responder este e-mail.", "site": "imaginnelab.com" },
+  "order": "Pedido #{number}",
+  "viewOrder": "Ver meu pedido",
+  "labels": { "subtotal": "Subtotal", "shipping": "Frete", "tax": "Impostos", "total": "Total pago", "summary": "Resumo", "address": "Entrega em", "tracking": "Código de rastreio", "estimate": "Previsão de entrega", "refunded": "Valor reembolsado" },
+  "steps": { "confirmed": "Confirmado", "in_production": "Em produção", "packing": "Preparando", "shipped": "Enviado", "delivered": "Entregue" },
+  "paid": {
+    "subject": "Recebemos seu pedido #{number}",
+    "preheader": "Pagamento confirmado. Seu recibo em PDF está anexado.",
+    "title": "Obrigado pela sua compra!",
+    "text": "Olá{name}, seu pagamento foi confirmado e seu pedido já está com a gente. Vamos te avisar por e-mail a cada etapa, da produção até a entrega.",
+    "receipt": "O recibo em PDF está anexado a este e-mail."
+  },
+  "status": {
+    "in_production": { "subject": "Seu pedido #{number} está em produção", "title": "Mãos à obra!", "text": "Seu pedido entrou em produção no nosso estúdio. Cada peça é impressa e finalizada com cuidado." },
+    "packing": { "subject": "Seu pedido #{number} está sendo embalado", "title": "Quase pronto para sair", "text": "Seu pedido ficou pronto e está sendo embalado com carinho para a viagem." },
+    "shipped": { "subject": "Seu pedido #{number} foi enviado", "title": "Seu pedido está a caminho!", "text": "Seu pedido saiu do nosso estúdio e já está com a Canada Post.", "track": "Rastrear na Canada Post" },
+    "delivered": { "subject": "Seu pedido #{number} foi entregue", "title": "Chegou!", "text": "Seu pedido foi entregue. Esperamos que você ame cada detalhe. Obrigado por escolher a Imaginne Lab!" },
+    "canceled": { "subject": "Seu pedido #{number} foi cancelado", "title": "Pedido cancelado", "text": "Seu pedido foi cancelado. Se houver valor a devolver, você receberá outro e-mail quando o reembolso for feito." }
+  },
+  "refund": {
+    "subject": "Reembolso do pedido #{number}",
+    "preheader": "Seu reembolso foi processado.",
+    "title": "Reembolso processado",
+    "text": "Fizemos o reembolso de {amount} para o mesmo meio de pagamento da compra. Dependendo do banco, ele pode levar de 5 a 10 dias úteis para aparecer."
+  }
+}

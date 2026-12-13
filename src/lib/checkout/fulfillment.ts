@@ -4,6 +4,7 @@ import { CHECKOUT_SOURCE } from './constants';
 import { paymentStatus } from './status';
 import { extendReservation, fulfillCheckout, recordRefund, releaseReservation, type StockItem } from './inventory';
 import { noteSecurityEvent } from '@/lib/security/events';
+import { sendOrderPaidEmail, sendOrderRefundEmail } from '@/lib/email/order-emails';
 
 // What the store does with a verified Stripe event (the route checks the signature first).
 // The event payload is only a hint: the session is read again from Stripe before anything
@@ -65,7 +66,15 @@ async function sessionEvent(stripe: Client, type: string, id: string): Promise<F
     return ok({ status: 'mismatch' });
   }
   const result = await fulfillCheckout(session.id, session.client_reference_id, session.amount_total ?? 0, 'cad', items);
-  return result.ok ? ok({ status: 'paid', fulfillment: result.value }) : retry('fulfill');
+  if (!result.ok) return retry('fulfill');
+  // The buyer's confirmation, with the receipt. A temporary failure asks Stripe for the event
+  // again (everything above is idempotent); the e-mail is marked on the order once it is sent.
+  if (result.value === 'fulfilled' || result.value === 'duplicate') {
+    const email = await sendOrderPaidEmail(stripe, session);
+    // Over the e-mail budget, Stripe's later deliveries (for up to three days) send it then.
+    if (email === 'retry' || email === 'limited') return retry('email');
+  }
+  return ok({ status: 'paid', fulfillment: result.value });
 }
 
 async function refundEvent(stripe: Client, charge: Stripe.Charge): Promise<FulfillmentAnswer> {
@@ -84,6 +93,9 @@ async function refundEvent(stripe: Client, charge: Stripe.Charge): Promise<Fulfi
     if (!(before >= charge.amount_refunded)) {
       await stripe.checkout.sessions.update(session.id, { metadata: { order_refunded_cents: String(charge.amount_refunded) } },
         { idempotencyKey: 'order-refund-' + session.id + '-' + charge.amount_refunded });
+      // Best effort: the refund itself is already recorded and shown on the order page.
+      const earlier = Number.isSafeInteger(before) && before > 0 ? before : 0;
+      await sendOrderRefundEmail(stripe, session, charge.amount_refunded - earlier, charge.amount_refunded);
     }
   }
   return ok({ status: 'refund', refund: recorded.value });

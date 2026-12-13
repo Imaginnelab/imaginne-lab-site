@@ -31,7 +31,18 @@
     "weak": "A senha não atende aos requisitos de segurança. Use uma senha mais forte.",
     "pwned": "Essa senha já apareceu em vazamentos de dados de outros sites. Escolha uma senha diferente.",
     "rate": "Muitas tentativas. Aguarde alguns minutos e tente novamente.",
-    "emailRate": "O limite temporário de envio de e-mails foi atingido. Aguarde a liberação do serviço antes de tentar cadastrar novamente."
+    "emailRate": "O limite temporário de envio de e-mails foi atingido. Aguarde a liberação do serviço antes de tentar cadastrar novamente.",
+    "forgot": "Esqueci minha senha",
+    "forgotTitle": "Redefinir senha",
+    "forgotIntro": "Informe o e-mail da sua conta. Enviaremos um link para você criar uma nova senha.",
+    "sendLink": "Enviar link",
+    "backToLogin": "Voltar para o login",
+    "resetSent": "Se houver uma conta com este e-mail, enviamos um link para redefinir a senha. Confira sua caixa de entrada.",
+    "resetExpired": "Este link expirou ou já foi usado. Peça um novo em “Esqueci minha senha”.",
+    "passwordChanged": "Senha alterada. Você já está conectado.",
+    "samePassword": "A nova senha precisa ser diferente da atual.",
+    "mfaCode": "Esta conta usa verificação em duas etapas. Informe o código de 6 dígitos do seu app autenticador.",
+    "mfaInvalid": "Código inválido. Confira o app autenticador e tente de novo."
   },
   "maintenance": {
     "eyebrow": "Em manutenção",
@@ -43,5 +54,21 @@
     "banner": "Modo manutenção ligado: só administradores veem o site.",
     "bannerLink": "Abrir painel",
     "bannerLabel": "Aviso de manutenção"
+  },
+  "page": {
+    "passwordTitle": "Crie uma nova senha",
+    "passwordIntro": "Escolha uma senha nova para a sua conta. Use pelo menos 8 caracteres.",
+    "newPassword": "Nova senha",
+    "confirm": "Confirme a nova senha",
+    "code": "Código do app autenticador",
+    "save": "Salvar nova senha",
+    "saving": "Salvando…",
+    "doneTitle": "Senha alterada!",
+    "doneText": "Pronto. Sua nova senha já está valendo e você está conectado.",
+    "goStore": "Ir para a loja",
+    "confirmedTitle": "E-mail confirmado!",
+    "confirmedText": "Sua conta está ativa e você já está conectado. Boas compras!",
+    "invalidTitle": "Link inválido ou expirado",
+    "invalidText": "Este link já foi usado ou passou da validade. Volte para a loja e peça um novo pelo botão Entrar."
   }
 }
