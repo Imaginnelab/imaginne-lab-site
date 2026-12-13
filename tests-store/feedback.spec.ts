@@ -398,23 +398,34 @@ test('no form can put a password or message into the address bar, even before th
   expect(await methods()).toEqual((await methods()).map(() => 'post'));
 });
 
-test('every scrollbar is amber: the page, inner areas and the open select lists', async ({ page }) => {
+test('every scrollbar is the site green: the page, inner areas, the city list and the open select lists', async ({ page }) => {
   await page.goto('/pt/');
-  const rules = await page.evaluate(() => {
-    const amber = getComputedStyle(document.documentElement).getPropertyValue('--amber').trim();
+  const read = () => page.evaluate(() => {
+    const root = getComputedStyle(document.documentElement);
     const found: Record<string, string> = {};
     const walk = (list: CSSRuleList) => { for (const rule of Array.from(list)) {
       if (rule instanceof CSSStyleRule) found[rule.selectorText] = (found[rule.selectorText] ?? '') + rule.style.cssText;
       else if ('cssRules' in rule) walk((rule as CSSGroupingRule).cssRules);
     } };
     for (const sheet of Array.from(document.styleSheets)) { try { walk(sheet.cssRules); } catch { /* other origin */ } }
-    return { amber, found };
+    return { bar: root.getPropertyValue('--scrollbar').trim(), forest: root.getPropertyValue('--forest').trim(), found };
   });
-  expect(rules.amber).not.toBe('');
-  expect(rules.found['::-webkit-scrollbar-thumb']).toContain('var(--amber)');
-  // Inner areas keep the amber thumb: no other colour overrides it.
-  expect(rules.found['body ::-webkit-scrollbar-thumb'] ?? rules.found['body *::-webkit-scrollbar-thumb']).not.toMatch(/background/);
-  expect(rules.found['.site-select::picker(select)']).toContain('scrollbar-color: var(--amber) transparent');
+  const light = await read();
+  expect(light.bar).not.toBe('');
+  expect(await page.evaluate(() => { const probe = document.createElement('i'); probe.style.color = 'var(--scrollbar)'; document.body.append(probe); const color = getComputedStyle(probe).color; probe.remove(); return color; })).toBe('rgb(52, 61, 48)');
+  expect(light.found['::-webkit-scrollbar-thumb']).toContain('var(--scrollbar)');
+  expect(light.found['::-webkit-scrollbar-thumb:hover']).toContain('var(--scrollbar-hover)');
+  expect(light.found['::-webkit-scrollbar-thumb:active']).toContain('var(--scrollbar-active)');
+  // Inner areas keep the same thumb: no other colour overrides it.
+  expect(light.found['body ::-webkit-scrollbar-thumb'] ?? light.found['body *::-webkit-scrollbar-thumb']).not.toMatch(/background/);
+  expect(light.found['.site-select::picker(select)']).toContain('scrollbar-color: var(--scrollbar) transparent');
+  // No scrollbar anywhere is still amber.
+  const scrollRules = Object.entries(light.found).filter(([selector, text]) => /scrollbar/.test(selector) || /scrollbar-color/.test(text));
+  expect(scrollRules.length).toBeGreaterThan(5);
+  for (const [selector, text] of scrollRules) expect(text, selector).not.toMatch(/amber/);
+  // The dark theme uses a lighter sage of the same green, which stays visible on its dark background.
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+  expect(await page.evaluate(() => { const probe = document.createElement('i'); probe.style.color = 'var(--scrollbar)'; document.body.append(probe); const color = getComputedStyle(probe).color; probe.remove(); return color; })).toBe('rgb(127, 139, 112)');
 });
 
 test('the product page photo is 4:5 edge to edge, with small square previews and no scrollbar', async ({ page }) => {
