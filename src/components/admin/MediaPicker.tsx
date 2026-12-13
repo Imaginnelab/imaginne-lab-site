@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type { AdminDictionary } from '@/i18n/admin-dictionaries';
+import { PhotoGuide } from './PhotoGuide';
 import { formatFileSize } from '@/lib/products/format';
 import { fill } from '@/lib/admin/client/text';
 import { isPhotoType, MAX_SOURCE_BYTES, preparePhoto } from '@/lib/admin/client/photos';
@@ -86,6 +87,7 @@ export function MediaPicker({ locale, copy, photos, setPhotos, model, setModel, 
     });
   }
   return <div className="product-media">
+    <PhotoGuide guide={copy.photoGuide} />
     <div className="product-photo">
       <p className="field-label" id="product-photos-label">{copy.photos}</p>
       <p className="field-hint">{copy.coverHint}</p>

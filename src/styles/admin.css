@@ -748,3 +748,30 @@ html { scrollbar-gutter: stable; }
   .admin-main .admin-grid { grid-template-columns: minmax(0, 1fr); }
   .admin-avatar { width: 52px; height: 52px; font-size: 1.1rem; }
 }
+
+/* Photo and listing guide, folded above the photos and the model. */
+.photo-guide { grid-column: 1 / -1; border: 1px solid var(--border); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--amber) 6%, var(--bg-elevated)); overflow: hidden; }
+.photo-guide summary { display: flex; align-items: center; gap: .75rem; padding: .85rem 1rem; cursor: pointer; list-style: none; }
+.photo-guide summary::-webkit-details-marker { display: none; }
+.photo-guide summary:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; border-radius: var(--radius-sm); }
+.photo-guide-icon { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--amber); color: var(--amber-ink); }
+.photo-guide-icon svg, .photo-guide-chevron { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.photo-guide-title { flex: 1; min-width: 0; font-weight: 600; font-size: .92rem; }
+.photo-guide-badge { flex: none; padding: .2rem .6rem; border-radius: var(--radius-pill); background: var(--bg-sunken); color: var(--ink-soft); font-family: var(--font-mono); font-size: .72rem; white-space: nowrap; }
+.photo-guide-chevron { flex: none; color: var(--ink-soft); transition: rotate .25s var(--ease-out); }
+.photo-guide[open] .photo-guide-chevron { rotate: 180deg; }
+.photo-guide-body { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 1.25rem; padding: .25rem 1rem 1.1rem; border-top: 1px solid var(--border); animation: photo-guide-in .25s var(--ease-out); }
+.photo-guide-frame { position: sticky; top: 0; display: grid; place-content: center; gap: .15rem; margin: .9rem 0 0; aspect-ratio: 4 / 5; border: 2px dashed var(--amber); border-radius: 10px; background: var(--bg-elevated); text-align: center; }
+.photo-guide-frame span { font-weight: 700; font-size: 1.3rem; }
+.photo-guide-frame small { color: var(--ink-soft); font-family: var(--font-mono); font-size: .7rem; }
+.photo-guide-sections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem 1.5rem; }
+.photo-guide-sections h4 { margin: .9rem 0 .35rem; font-size: .85rem; font-weight: 600; }
+.photo-guide-sections ul { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; }
+.photo-guide-sections li { position: relative; padding-left: .9rem; color: var(--ink-soft); font-size: .82rem; line-height: 1.45; }
+.photo-guide-sections li::before { content: ''; position: absolute; left: 0; top: .55em; width: .35rem; height: .35rem; border-radius: 50%; background: var(--amber); }
+@keyframes photo-guide-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (max-width: 760px) { .photo-guide-body { grid-template-columns: minmax(0, 1fr); } .photo-guide-frame { position: static; width: 6rem; } .photo-guide-sections { grid-template-columns: minmax(0, 1fr); } .photo-guide-badge { display: none; } }
+@media (prefers-reduced-motion: reduce) { .photo-guide-body { animation: none; } .photo-guide-chevron { transition: none; } }
+.photo-guide-sections ol { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; counter-reset: guide-step; }
+.photo-guide-sections ol li { padding-left: 1.75rem; counter-increment: guide-step; }
+.photo-guide-sections ol li::before { content: counter(guide-step); top: .05em; display: grid; place-items: center; width: 1.25rem; height: 1.25rem; background: var(--amber); color: var(--amber-ink); font-size: .7rem; font-weight: 700; }

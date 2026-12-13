@@ -377,3 +377,28 @@ test('the admin lists products in a table with the main photo, twenty a page, an
   await page.keyboard.press('Escape');
   await page.screenshot({ path: 'test-results/admin-products-cards.png', fullPage: true });
 });
+
+test('the product form explains the photo format and how to list a piece, folded in an accordion', async ({ page, context }) => {
+  await signInLocally(context);
+  await page.goto('/pt/admin/');
+  await page.locator('#product-new').click();
+  const dialog = page.locator('#product-dialog');
+  const guide = dialog.locator('#product-media-section details.photo-guide');
+  // Closed by default, with the format already on the head and beside the upload button.
+  await expect(guide).not.toHaveAttribute('open');
+  await expect(guide.locator('summary')).toContainText('Como fotografar e cadastrar para o melhor resultado');
+  await expect(guide.locator('summary')).toContainText('4:5 · 1120 × 1400 px');
+  await expect(dialog.locator('#product-photo-hint')).toContainText('Vertical 4:5, ideal 1120 × 1400 px.');
+  await guide.locator('summary').click();
+  await expect(guide).toHaveAttribute('open');
+  for (const title of ['Formato das fotos', 'Como fotografar', 'Sequência sugerida (até 6 fotos)', 'Textos', 'Medidas, peso e frete', 'Modelo 3D (opcional)'])
+    await expect(guide.getByRole('heading', { name: title, exact: true })).toBeVisible();
+  await expect(guide).toContainText('A primeira frase da descrição aparece no card do catálogo');
+  await expect(guide.locator('ol li')).toHaveCount(6);
+  await expect(guide.locator('ol li').first()).toHaveText(/^Capa: a peça inteira/);
+  await guide.locator('summary').scrollIntoViewIfNeeded();
+  await guide.screenshot({ path: 'test-results/product-photo-guide.png' });
+  await guide.locator('ol').screenshot({ path: 'test-results/product-photo-guide-order.png' });
+  await guide.locator('summary').press('Enter');
+  await expect(guide).not.toHaveAttribute('open');
+});
