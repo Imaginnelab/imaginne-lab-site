@@ -27,6 +27,11 @@ describe('phone field', () => {
     expect(formatPhoneInput('60a4<script>', 'CA')).toBe('(604)');
     expect(phoneDigits('1'.repeat(30))).toHaveLength(15);
     expect(formatPhoneInput('', 'CA')).toBe('');
+    // Typing past the country's longest number does nothing: the format stays.
+    expect(formatPhoneInput('123123123123123', 'CA')).toBe('1 (231) 231-2312');
+    expect(formatPhoneInput('60455501011234', 'CA')).toBe('(604) 555-0101');
+    expect(formatPhoneInput('119123456789', 'BR')).toBe('(11) 91234-5678');
+    expect(formatPhoneInput('061234567899', 'FR')).toBe('06 12 34 56 78');
   });
 
   it('sends the number in international form, and refuses a length the country does not use', () => {

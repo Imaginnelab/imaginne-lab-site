@@ -33,6 +33,23 @@ let adminMfaRequired = false;
 const claimsOf = (request) => { try { return JSON.parse(Buffer.from(request.headers.authorization.slice(7).split('.')[1], 'base64url').toString()); } catch { return {}; } };
 // Contact messages sent through the RPC, as the database would keep them.
 const contactMessages = [];
+const archiveProducts = Array.from({ length: 21 }, (_, index) => ({ ...product, id: '10000000-0000-4000-8000-1' + String(index).padStart(11, '0'),
+  name_pt: 'Peça arquivada ' + String(index + 1).padStart(2, '0'), name_en: 'Archived piece ' + String(index + 1).padStart(2, '0'), name_fr: 'Pièce archivée ' + String(index + 1).padStart(2, '0'),
+  is_active: false, sort_order: 100 + index, view_count: 0, model_path: null, model_bytes: null }));
+// Older rows, so every admin list has more than one page of twenty. Handled and dated in
+// January, they sit after anything a test creates and never count as new or recent.
+const archiveMessages = Array.from({ length: 24 }, (_, index) => ({ id: '40000000-0000-4000-8000-1' + String(index).padStart(11, '0'),
+  name: 'Arquivo ' + String(index + 1).padStart(2, '0'), email: 'archive' + index + '@isolated.test', phone: '', message: 'Mensagem antiga número ' + (index + 1) + '.',
+  locale: 'pt', sender_hash: 'archive', handled: true, created_at: new Date(Date.UTC(2026, 0, 28 - index)).toISOString() }));
+const archiveAudit = Array.from({ length: 22 }, (_, index) => ({ id: -index, at: new Date(Date.UTC(2026, 0, 28 - index)).toISOString(), actor: '20000000-0000-4000-8000-000000000001',
+  action: 'coupon_update', target: 'ARQUIVO' + index, details: {} }));
+// supabase-js sends .range(from, to) as offset and limit; the answer says which rows and how many in all.
+function pageOf(url, response, rows) {
+  const offset = Number(url.searchParams.get('offset') ?? 0), limit = url.searchParams.has('limit') ? Number(url.searchParams.get('limit')) : rows.length;
+  const page = rows.slice(offset, offset + limit);
+  response.setHeader('Content-Range', (page.length ? offset + '-' + (offset + page.length - 1) : '*') + '/' + rows.length);
+  return page;
+}
 const checkoutSessions = new Map();
 const checkoutAttempts = new Map();
 const checkoutItems = new Map();
@@ -265,8 +282,10 @@ createServer(async (request, response) => {
     data = !admin ? [] : url.pathname.endsWith('security_events')
       ? [{ id: 2, at: new Date().toISOString(), kind: 'payment_mismatch', details: { session_id: 'cs_test_isolated_mismatch', amount_total: 100 } },
         { id: 1, at: new Date().toISOString(), kind: 'login_throttled', details: {} }]
-      : [{ id: 1, at: new Date().toISOString(), actor: user.id, action: 'product_update', target: product.id, details: { name: '<b>Vaso</b>' } }];
-    response.setHeader('Content-Range', '0-' + Math.max(0, data.length - 1) + '/' + data.length);
+      : [{ id: 1, at: new Date().toISOString(), actor: user.id, action: 'product_update', target: product.id, details: { name: '<b>Vaso</b>' } }, ...archiveAudit];
+    if (url.searchParams.has('at')) data = data.filter((row) => Date.parse(row.at) >= Date.parse(url.searchParams.get('at').slice(4)));
+    data = pageOf(url, response, data);
+    if (request.method === 'HEAD') data = undefined;
   }
   else if (url.pathname === '/auth/v1/user') data = { ...user, factors: currentUserId === user.id ? mfaFactors : [], id: currentUserId, email: currentUserId === user.id ? user.email : 'customer-' + currentUserId.slice(-1) + '@isolated.test' };
   else if (url.pathname === '/rest/v1/users') data = { full_name: currentUserId === user.id ? 'Isolated Admin' : 'Cliente Teste', is_admin: currentUserId === user.id };
@@ -275,9 +294,9 @@ createServer(async (request, response) => {
   else if (url.pathname === '/rest/v1/contact_messages') {
     // RLS: only the administrator reads; everybody else sees nothing.
     const admin = request.headers.authorization?.endsWith('.isolated') && currentUserId === user.id;
-    let rows = admin ? contactMessages : [];
+    let rows = admin ? [...contactMessages, ...archiveMessages] : [];
     if (url.searchParams.get('handled') === 'eq.false') rows = rows.filter((message) => !message.handled);
-    response.setHeader('Content-Range', (rows.length ? '0-' + (rows.length - 1) : '*') + '/' + rows.length);
+    rows = pageOf(url, response, rows);
     data = request.method === 'HEAD' ? undefined : rows;
   }
   else if (url.pathname === '/rest/v1/site_settings') data = { maintenance_mode: false, admin_mfa_required: adminMfaRequired };
@@ -298,7 +317,11 @@ createServer(async (request, response) => {
       description_pt: product.description_pt, description_en: product.description_en,
       price_cad_cents: 4990, image_path: 'vase.jpg', extra_image_paths: [], model_path: null, model_bytes: null, view_count: 0 }];
     if (url.searchParams.has('view_count')) data = [];
-    response.setHeader('Content-Range', '0-' + Math.max(0, data.length - 1) + '/' + data.length);
+    // The admin list (every product, counted, never filtered by state) also shows older inactive ones.
+    const adminList = !ids && !url.searchParams.has('is_active') && request.headers.prefer?.includes('count=exact') && !url.searchParams.has('or');
+    if (adminList) data = [...data, ...archiveProducts];
+    if (adminList || url.searchParams.has('offset')) data = pageOf(url, response, data);
+    else response.setHeader('Content-Range', '0-' + Math.max(0, data.length - 1) + '/' + data.length);
     // Single-object queries are used by admin updates.
     if (request.headers.accept?.includes('vnd.pgrst.object')) data = data[0] ?? null;
   } else { response.writeHead(404); response.end(); return; }

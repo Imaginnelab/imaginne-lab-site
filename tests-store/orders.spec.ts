@@ -86,6 +86,7 @@ test('administrator advances an order and the customer sees shipment tracking an
   await expect(page.getByRole('radio', { name: /Pagamento confirmado/ })).toBeChecked();
   await expect(save).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Recarregar pedido', exact: true })).toBeVisible();
+  await expect(page.locator('.order-title .order-date')).toContainText('Pedido realizado em');
   // The tracking number opens only from "Shipped" on, and says so.
   await expect(tracking).toBeDisabled();
   await expect(page.locator('#order-tracking-help')).toHaveText('Liberado a partir da etapa “Enviado”.');
@@ -194,13 +195,21 @@ test('order history and timeline fit mobile, dark theme, and all three languages
   await page.goto('/pt/orders/');
   await expect(page.locator('.order-card').filter({ hasText: order.name })).toBeVisible();
   await page.screenshot({ path: 'test-results/orders-desktop.png', fullPage: true });
+  // The day the order was placed sits beside the order number, at the top of the page.
+  await page.goto('/pt/orders/' + order.id + '/');
+  const title = page.locator('.order-title');
+  await expect(title.locator('.order-date')).toContainText('Pedido realizado em');
+  const [heading, date] = await Promise.all([title.locator('h1').boundingBox(), title.locator('.order-date').boundingBox()]);
+  expect(date!.x).toBeGreaterThan(heading!.x + heading!.width);
+  expect(Math.abs((date!.y + date!.height / 2) - (heading!.y + heading!.height / 2))).toBeLessThan(heading!.height);
+  await expect(page.locator('.order-details > .order-date, main > .order-date')).toHaveCount(0);
   await page.goto('/orders/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your orders');
   await page.goto('/fr/orders/' + order.id + '/');
   await expect(page.locator('.order-progress h2')).toHaveText('Paiement confirmé');
 });
 
-test('admin combines status and inclusive creation dates, then clears the filters', async ({ page, context, request }) => {
+test('admin combines status and inclusive creation dates in the filter panel, then clears the filters', async ({ page, context, request }) => {
   const start = await createOrder(request, customerId, false, { createdAt: '2026-01-15T03:00:00Z', status: 'shipped' });
   const end = await createOrder(request, customerId, false, { createdAt: '2026-01-16T02:59:59Z', status: 'shipped' });
   const nextDay = await createOrder(request, customerId, false, { createdAt: '2026-01-16T03:00:00Z', status: 'shipped' });
@@ -208,37 +217,106 @@ test('admin combines status and inclusive creation dates, then clears the filter
   const differentStatus = await createOrder(request, customerId, false, { createdAt: '2026-01-15T12:00:00Z' });
   await signInLocally(context, adminId);
   await page.goto('/pt/admin/orders/');
-  await page.getByLabel('Status', { exact: true }).selectOption('shipped');
-  await page.getByLabel('Criados a partir de').fill('2026-01-15');
-  await page.getByLabel('Criados até').fill('2026-01-15');
-  await page.getByRole('button', { name: 'Aplicar filtros', exact: true }).click();
+  // The filters live behind an icon; nothing is filtered yet, so the icon is hollow.
+  const trigger = page.getByRole('button', { name: 'Filtros', exact: true });
+  await expect(trigger).not.toHaveClass(/is-active/);
+  await expect(page.getByLabel('Status', { exact: true })).toHaveCount(0);
+  await trigger.click();
+  const drawer = page.getByRole('dialog', { name: 'Filtrar pedidos' });
+  await expect(drawer).toBeVisible();
+  await drawer.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
+  // The panel comes in from the right edge, like the cart.
+  const box = (await drawer.boundingBox())!;
+  // (Flush with the right edge; the page's scrollbar gutter, if any, is the only gap.)
+  expect(page.viewportSize()!.width - (box.x + box.width)).toBeLessThanOrEqual(16);
+  expect(box.x).toBeGreaterThan(page.viewportSize()!.width / 2);
+  await expect(drawer.getByLabel('Status', { exact: true })).toBeFocused();
+  await drawer.getByLabel('Status', { exact: true }).selectOption('shipped');
+  await drawer.getByLabel('Criados a partir de').fill('2026-01-15');
+  await drawer.getByLabel('Criados até').fill('2026-01-15');
+  await page.screenshot({ path: 'test-results/admin-order-filter-drawer.png' });
+  await drawer.getByRole('button', { name: 'Aplicar filtros', exact: true }).click();
   await expect(page).toHaveURL(/status=shipped/);
-  await expect(page.locator('.order-card').filter({ hasText: start.name })).toBeVisible();
-  await expect(page.locator('.order-card').filter({ hasText: end.name })).toBeVisible();
-  for (const order of [nextDay, previousDay, differentStatus]) await expect(page.locator('.orders-list')).not.toContainText(order.name);
+  await expect(drawer).toBeHidden();
+  // Filtering: the icon is filled and says how many filters are on; they are listed beside it.
+  const active = page.getByRole('button', { name: 'Filtros (3 ativos)', exact: true });
+  await expect(active).toHaveClass(/is-active/);
+  await expect(page.locator('.order-filter-chips')).toContainText('Enviado');
+  const rows = page.locator('.orders-table tbody tr');
+  await expect(rows.filter({ hasText: start.name })).toBeVisible();
+  await expect(rows.filter({ hasText: end.name })).toBeVisible();
+  for (const order of [nextDay, previousDay, differentStatus]) await expect(page.locator('.orders-table')).not.toContainText(order.name);
+  // A table with a header row and every fact in its own column.
+  await expect(page.locator('.orders-table thead th')).toHaveText(['Pedido', 'Data', 'Itens', 'Status', 'Entrega prevista', 'Total', 'Ações']);
+  await expect(rows.filter({ hasText: start.name }).locator('td[data-label="Status"]')).toHaveText('Enviado');
+  await page.screenshot({ path: 'test-results/admin-orders-table.png', fullPage: true });
+  // Escape closes the panel and gives the focus back to the icon.
+  await active.click();
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
+  await expect(active).toBeFocused();
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: 'test-results/admin-order-filters-mobile.png', fullPage: true });
   await page.getByRole('link', { name: 'Limpar filtros', exact: true }).click();
   await expect(page).toHaveURL(/\/pt\/admin\/orders\/$/);
+  await page.getByRole('button', { name: 'Filtros', exact: true }).click();
   await expect(page.getByLabel('Status', { exact: true })).toHaveValue('all');
   await expect(page.getByLabel('Criados a partir de')).toHaveValue('');
 });
 
-test('admin pagination preserves filters and applying a new status resets the cursor', async ({ page, context, request }) => {
+test('admin orders turn from a table into cards when the screen is too narrow', async ({ page, context, request }) => {
+  const order = await createOrder(request, customerId, false, { createdAt: '2026-03-03T12:00:00Z', status: 'in_production' });
+  await signInLocally(context, adminId);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/pt/admin/orders/?from=2026-03-03&to=2026-03-03');
+  const row = page.locator('.orders-table tbody tr').filter({ hasText: order.name });
+  await expect(page.locator('.orders-table thead')).toBeVisible();
+  expect(await row.evaluate((element) => getComputedStyle(element).display)).toBe('table-row');
+  for (const width of [1000, 900, 700, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), String(width)).toBe(true);
+  }
+  // On a phone: a card per order, each value under its column's name.
+  expect(await row.evaluate((element) => getComputedStyle(element).display)).toBe('grid');
+  // The column names leave the screen (they stay for screen readers).
+  expect((await page.locator('.orders-table thead').boundingBox())!.width).toBeLessThanOrEqual(1);
+  expect(await row.locator('td[data-label="Status"]').evaluate((cell) => getComputedStyle(cell, '::before').content)).toBe('"Status"');
+  await page.screenshot({ path: 'test-results/admin-orders-cards.png', fullPage: true });
+});
+
+test('admin pagination shows twenty a page, goes forward and back keeping the filters, and a new status starts over', async ({ page, context, request }) => {
   for (let index = 0; index < 22; index++) await createOrder(request, customerId, false, { createdAt: '2026-02-02T12:00:00Z', status: 'delivered' });
   const confirmed = await createOrder(request, customerId, false, { createdAt: '2026-02-02T12:00:00Z' });
   await signInLocally(context, adminId);
   await page.goto('/pt/admin/orders/?status=delivered&from=2026-02-02&to=2026-02-02');
-  await expect(page.locator('.order-card')).toHaveCount(20);
-  await page.getByRole('link', { name: 'Pedidos anteriores', exact: true }).click();
+  const rows = page.locator('.orders-table tbody tr');
+  const pager = page.getByRole('navigation', { name: 'Paginação' });
+  await expect(rows).toHaveCount(20);
+  await expect(pager).toContainText('Página 1');
+  await expect(pager.locator('.pager-step.is-previous')).toHaveAttribute('aria-disabled', 'true');
+  const first = await rows.first().locator('th').innerText();
+  await pager.getByRole('link', { name: 'Próxima' }).click();
   await expect(page).toHaveURL(/status=delivered&from=2026-02-02&to=2026-02-02&after=/);
-  await expect(page.locator('.order-card')).toHaveCount(2);
+  await expect(rows).toHaveCount(2);
+  await expect(pager).toContainText('Página 2');
+  await expect(pager.locator('.pager-step.is-next')).toHaveAttribute('aria-disabled', 'true');
+  // Back to the first page, filters kept, with the same orders on it.
+  await pager.getByRole('link', { name: 'Anterior' }).click();
+  await expect(page).not.toHaveURL(/after=/);
+  await expect(page).toHaveURL(/status=delivered&from=2026-02-02&to=2026-02-02/);
+  await expect(rows).toHaveCount(20);
+  await expect(rows.first().locator('th')).toHaveText(first);
+  await pager.getByRole('link', { name: 'Próxima' }).click();
+  await expect(rows).toHaveCount(2);
+  await page.getByRole('button', { name: /^Filtros/ }).click();
   await page.getByLabel('Status', { exact: true }).selectOption('confirmed');
   await page.getByRole('button', { name: 'Aplicar filtros', exact: true }).click();
   await expect(page).not.toHaveURL(/after=/);
-  await expect(page.locator('.order-card')).toHaveCount(1);
-  await expect(page.locator('.orders-list')).toContainText(confirmed.name);
+  await expect(rows).toHaveCount(1);
+  await expect(page.locator('.orders-table')).toContainText(confirmed.name);
+  // A single page has no page bar.
+  await expect(pager).toHaveCount(0);
 });
 
 test('invalid and empty admin filters show helpful feedback', async ({ page, context }) => {
@@ -248,6 +326,7 @@ test('invalid and empty admin filters show helpful feedback', async ({ page, con
   await page.goto('/pt/admin/orders/?from=2040-01-01');
   await expect(page.getByRole('heading', { name: 'Nenhum pedido encontrado' })).toBeVisible();
   await page.goto('/fr/admin/orders/');
+  await page.getByRole('button', { name: 'Filtres', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Appliquer les filtres', exact: true })).toBeVisible();
   await expect(page.getByLabel('Créées à partir du')).toBeVisible();
 });

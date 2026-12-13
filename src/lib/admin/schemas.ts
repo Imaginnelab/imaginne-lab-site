@@ -70,10 +70,11 @@ export const couponSchema = z
 
 export type CouponInput = z.infer<typeof couponSchema>;
 
-// Paging and search of the admin lists.
+// Paging and search of the admin lists: twenty rows a page, like every list of the site.
+export const ADMIN_PAGE = 20;
 export const listSchema = z.strictObject({
   offset: z.number().int().min(0).max(1_000_000).default(0),
-  limit: z.number().int().min(1).max(120).default(12),
+  limit: z.number().int().min(1).max(120).default(ADMIN_PAGE),
   search: z.string().max(200).default(''),
 });
 

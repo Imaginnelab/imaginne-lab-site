@@ -127,7 +127,7 @@ export function MediaPicker({ locale, copy, photos, setPhotos, model, setModel, 
       <p className="field-hint model-warning" role="status">{model?.kind === 'new' && model.bytes && model.bytes > 5 * 1024 * 1024 && !modelBusy ? copy.modelHeavy : ''}</p>
       <p className="field-error" id="product-model-error">{errors.model}</p>
       <div className="model-quality"><label htmlFor="product-model-quality">{copy.textureQuality}</label>
-        <select id="product-model-quality" disabled={lock} value={quality} onChange={(event) => { const next = Number(event.target.value); setQuality(next); if (model?.original) void chooseModel(model.original, next); }}>
+        <select className="site-select" id="product-model-quality" disabled={lock} value={quality} onChange={(event) => { const next = Number(event.target.value); setQuality(next); if (model?.original) void chooseModel(model.original, next); }}>
           <option value={2048}>{copy.texture2048}</option><option value={1024}>{copy.texture1024}</option>
         </select></div>
     </div>

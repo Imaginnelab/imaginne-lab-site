@@ -27,7 +27,8 @@ export type OrderDetail = OrderSummary & {
   shippingService?: string | null;
 };
 export type OrdersError = 'signIn' | 'configuration' | 'unavailable' | 'notFound';
-export type OrderListResult = { ok: true; orders: OrderSummary[]; next: string | null } | { ok: false; error: OrdersError | 'filters' };
+// `previous` is null on the first page and '' when the page before is the first one (no cursor).
+export type OrderListResult = { ok: true; orders: OrderSummary[]; page: number; previous: string | null; next: string | null } | { ok: false; error: OrdersError | 'filters' };
 export type OrderDetailResult = { ok: true; order: OrderDetail } | { ok: false; error: OrdersError };
 
 export function isStoreOrder(session: Stripe.Checkout.Session): boolean {

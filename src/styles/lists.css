@@ -1,0 +1,79 @@
+/* Lists of the site: tables with ruled rows that turn into cards when they no longer fit, and
+   the page bar under every list (twenty items a page). */
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+.data-table-wrap { container-type: inline-size; margin-bottom: 1rem; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--bg-elevated); overflow-x: auto; }
+.data-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.data-table[aria-busy="true"] tbody { opacity: .55; transition: opacity .2s; }
+.data-table thead th { padding: .75rem 1rem; border-bottom: 1px solid var(--border-strong); background: var(--bg-sunken); color: var(--ink-soft); font-size: .74rem; font-weight: 600; letter-spacing: .04em; text-align: left; text-transform: uppercase; white-space: nowrap; }
+.data-table tbody th, .data-table tbody td { padding: .8rem 1rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; font-weight: 400; }
+/* Ruled columns too, so a row reads across. */
+.data-table th + th, .data-table td + td, .data-table th + td, .data-table td + th { border-left: 1px solid var(--border); }
+.data-table tbody tr:last-child > * { border-bottom: 0; }
+.data-table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--bg-sunken) 45%, transparent); }
+.data-table tbody tr:hover { background: color-mix(in srgb, var(--amber) 8%, var(--bg-elevated)); }
+.data-table .is-number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.data-table .is-photo { width: 76px; }
+.data-table-title { color: var(--ink); font-weight: 600 !important; overflow-wrap: anywhere; }
+.data-table-code { font-family: var(--font-mono); font-size: .85rem; letter-spacing: .02em; }
+.data-table-none { color: var(--ink-faint); }
+.data-table-action { width: 1%; white-space: nowrap; text-align: right !important; }
+.data-table-photo img { display: block; width: 56px; height: 56px; border-radius: 10px; background: var(--bg-sunken); object-fit: cover; }
+
+.status-pill { display: inline-flex; align-items: center; gap: .4rem; padding: .25rem .65rem; border-radius: var(--radius-pill); background: var(--bg-sunken); color: var(--ink-soft); font-size: .78rem; font-weight: 500; white-space: nowrap; }
+.status-pill::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .7; }
+.status-pill.is-on, .status-pill.order-status-delivered { background: color-mix(in srgb, var(--forest) 14%, var(--bg-elevated)); color: var(--forest); }
+.status-pill.is-wait, .status-pill.order-status-confirmed, .status-pill.order-status-payment_pending { background: color-mix(in srgb, var(--amber) 22%, var(--bg-elevated)); color: var(--ink); }
+.status-pill.order-status-in_production, .status-pill.order-status-packing, .status-pill.order-status-shipped { background: color-mix(in srgb, var(--amber) 40%, var(--bg-elevated)); color: var(--amber-ink); }
+.status-pill.order-status-canceled, .status-pill.is-off { color: var(--ink-faint); }
+[data-theme="dark"] .status-pill.is-on, [data-theme="dark"] .status-pill.order-status-delivered { color: var(--ink); }
+
+/* Too narrow for the columns: every row becomes a card, each value under its column's name.
+   Between this width and a table that fits, the box scrolls sideways rather than the page. */
+@container (max-width: 900px) {
+  .data-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .data-table, .data-table tbody, .data-table tr { display: block; }
+  .data-table tbody tr { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .5rem 1rem; padding: 1rem; border-bottom: 1px solid var(--border-strong); }
+  .data-table tbody tr:last-child { border-bottom: 0; }
+  .data-table tbody tr:nth-child(even) { background: none; }
+  .data-table tbody th, .data-table tbody td { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(6.5rem, 34%) minmax(0, 1fr); align-items: baseline; gap: .75rem; padding: 0; border: 0 !important; text-align: left !important; white-space: normal; }
+  .data-table tbody [data-label]::before { content: attr(data-label); color: var(--ink-faint); font-size: .74rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .data-table tbody :is(th, td):not([data-label]) { display: block; }
+  .data-table .data-table-title { font-size: 1rem; }
+  /* With a photo, the photo sits beside the name. */
+  .data-table tbody td.is-photo { grid-column: 1; grid-row: 1; width: auto; }
+  .data-table tbody td.is-photo + .data-table-title { grid-column: 2; grid-row: 1; align-self: center; }
+  /* The options button sits in the card's top right corner. */
+  .data-table tbody tr { position: relative; padding-right: 3.5rem; }
+  .data-table tbody .data-table-action { position: absolute; top: .65rem; right: .65rem; width: auto; }
+}
+
+.pager { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 1rem 0 2rem; }
+.pager-where { display: grid; justify-items: center; gap: .1rem; margin: 0; text-align: center; }
+.pager-where strong { font-size: .92rem; font-weight: 600; }
+.pager-where span { color: var(--ink-faint); font-size: .78rem; font-variant-numeric: tabular-nums; }
+.pager-step { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding: .5rem 1rem; border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: var(--bg-elevated); color: var(--ink); font: inherit; font-size: .9rem; font-weight: 500; text-decoration: none; cursor: pointer; transition: border-color .2s, background .2s; }
+.pager-step:hover:not(.is-disabled, :disabled) { border-color: var(--ink); }
+.pager-step:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.pager-step.is-disabled { color: var(--ink-faint); border-color: var(--border); background: transparent; cursor: default; }
+.pager-arrow { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 500px) { .pager-step span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .pager-step { padding-inline: .75rem; } }
+
+/* Row options: one "⋯" button; the options float beside it (RowMenu places them in the screen). */
+.row-menu-trigger { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid transparent; border-radius: 50%; background: transparent; color: var(--ink-soft); cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+.row-menu-trigger svg { width: 20px; height: 20px; fill: currentColor; }
+.row-menu-trigger:hover, .row-menu-trigger[aria-expanded="true"] { border-color: var(--border-strong); background: var(--bg-elevated); color: var(--ink); }
+.row-menu-trigger:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.row-menu-trigger[aria-busy="true"] svg { visibility: hidden; }
+.row-menu { inset: auto; margin: 0; min-width: 12rem; max-width: min(20rem, calc(100vw - 16px)); max-height: calc(100dvh - 16px); overflow-y: auto; padding: .35rem; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--bg-elevated); color: var(--ink); box-shadow: 0 18px 48px rgba(var(--shadow-color), .18), 0 2px 6px rgba(var(--shadow-color), .08); }
+.row-menu:popover-open { display: grid; animation: row-menu-in .16s var(--ease-out); }
+@keyframes row-menu-in { from { opacity: 0; transform: translateY(-4px) scale(.98); } }
+.row-menu-item { display: flex; align-items: center; width: 100%; min-height: 42px; padding: .55rem .8rem; border: 0; border-radius: 9px; background: none; color: var(--ink); font: inherit; font-size: .92rem; text-align: left; text-decoration: none; cursor: pointer; }
+.row-menu-item:hover, .row-menu-item:focus-visible { background: var(--bg-sunken); outline: none; }
+.row-menu-item.is-danger { color: #b3261e; }
+.row-menu-item.is-danger:hover, .row-menu-item.is-danger:focus-visible { background: color-mix(in srgb, #b3261e 9%, var(--bg-elevated)); }
+.row-menu-item.is-danger::before { content: ''; height: 1px; }
+.row-menu-item.is-danger { margin-top: .25rem; box-shadow: 0 -1px 0 var(--border); border-radius: 0 0 9px 9px; }
+.row-menu-item[aria-disabled="true"] { color: var(--ink-faint); cursor: not-allowed; }
+[data-theme="dark"] .row-menu-item.is-danger { color: #ffb4ab; }
+@media (prefers-reduced-motion: reduce) { .row-menu:popover-open { animation: none; } }

@@ -140,7 +140,10 @@ test('shipping service, destination and cart changes require a fresh valid quote
   await page.getByLabel('Código postal', { exact: true }).fill('K1A0B1');
   await expect(pay).toBeDisabled();
   await page.getByRole('button', { name: 'Calcular frete', exact: true }).click();
-  await expect(page.locator('.checkout-shipping [role="alert"]')).toContainText('província');
+  // A postal code from another province is flagged beside the field, naming the letters it should start with.
+  await expect(page.locator('#shipping-postal-code')).toHaveValue('K1A 0B1');
+  await expect(page.locator('#shipping-postal-code')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#shipping-postal-code-error')).toHaveText('Esse código postal não é de Colúmbia Britânica. Lá ele começa com V.');
   const province = page.getByRole('combobox', { name: 'Província ou território', exact: true });
   // Names in the page language, the two-letter code still the value sent.
   await expect(province.locator('option[value="BC"]')).toHaveText('Colúmbia Britânica (BC)');
@@ -159,10 +162,49 @@ test('shipping service, destination and cart changes require a fresh valid quote
   await province.selectOption('NU');
   await page.getByLabel('Código postal', { exact: true }).fill('X0A0H0');
   await page.getByRole('button', { name: 'Calcular frete', exact: true }).click();
-  await expect(page.locator('.checkout-shipping [role="alert"]')).toContainText('Nenhum serviço');
+  await expect(page.locator('#shipping-postal-code')).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('.shipping-alert')).toContainText('Nenhum serviço');
   await expect(pay).toBeDisabled();
 });
 
+
+test('a wrong address is pointed out field by field before any quote', async ({ page, context }) => {
+  await signInLocally(context);
+  await page.addInitScript(({ id, colorId }) => localStorage.setItem('imaginne-cart-v1', JSON.stringify([{ id, colorId, quantity: 1 }])), { id, colorId });
+  await page.goto('/pt/checkout/');
+  const calculate = page.getByRole('button', { name: 'Calcular frete', exact: true });
+  // The button is the main action, in the bottom right corner of the form.
+  await expect(calculate).toHaveClass(/btn-primary/);
+  const form = await page.locator('.checkout-shipping form').boundingBox();
+  const button = await calculate.boundingBox();
+  expect(Math.abs((form!.x + form!.width) - (button!.x + button!.width))).toBeLessThan(2);
+  // Nonsense like the reported one: every field says what is wrong, focus goes to the first.
+  await page.getByLabel('Nome do destinatário', { exact: true }).fill('a');
+  await page.getByLabel('Endereço', { exact: true }).fill('asdsad');
+  await page.getByLabel('Cidade', { exact: true }).fill('a');
+  await page.getByLabel('Código postal', { exact: true }).fill('asads');
+  await calculate.click();
+  await expect(page.locator('#shipping-name-error')).toContainText('nome');
+  await expect(page.locator('#shipping-line1-error')).toHaveText('Informe o número e a rua, por exemplo 123 Main Street.');
+  await expect(page.locator('#shipping-city-error')).toHaveText('Informe a cidade.');
+  await expect(page.locator('#shipping-postal-code-error')).toHaveText('Use o formato A1A 1A1, por exemplo V6B 1A1.');
+  await expect(page.getByLabel('Nome do destinatário', { exact: true })).toBeFocused();
+  await expect(page.getByRole('radio', { name: /Expedited Parcel/ })).toHaveCount(0);
+  await page.locator('.checkout-shipping').screenshot({ path: 'test-results/shipping-errors.png', animations: 'disabled' });
+  // Fixing a field clears its message as it becomes valid; the postal code is formatted as typed.
+  await page.getByLabel('Nome do destinatário', { exact: true }).fill('Test Recipient');
+  await expect(page.locator('#shipping-name-error')).toHaveCount(0);
+  await page.getByLabel('Endereço', { exact: true }).fill('123 Test Street');
+  await page.getByLabel('Cidade', { exact: true }).fill('Vancouver');
+  await page.getByLabel('Código postal', { exact: true }).fill('v6b1a1');
+  await expect(page.getByLabel('Código postal', { exact: true })).toHaveValue('V6B 1A1');
+  await expect(page.locator('.shipping-field-error')).toHaveCount(0);
+  await calculate.click();
+  await expect(page.getByRole('radio', { name: /Expedited Parcel/ })).toBeVisible();
+  // Changing the province re-checks the postal code at once.
+  await page.getByRole('combobox', { name: 'Província ou território', exact: true }).selectOption('ON');
+  await expect(page.locator('#shipping-postal-code-error')).toContainText('K, L, M, N, P');
+});
 
 test('paid checkout removes only bought quantities and colours, once across refresh and tabs', async ({ page, context }) => {
   await signInLocally(context);
@@ -251,9 +293,9 @@ test('a paid checkout holds the stock first and the signed webhook fulfils it on
   expect(fulfilled[0].body).toMatchObject({ p_user: '20000000-0000-4000-8000-000000000001', p_amount: session.amount_total, p_currency: 'cad',
     p_items: [{ product_id: id, quantity: 1 }] });
 
-  // A forged signature changes nothing.
+  // A forged signature changes nothing. (Always a different first digit: replacing a 0 by a 0 would forge nothing.)
   const forged = signedEvent(event);
-  const tampered = await request.post('/api/stripe/webhook/', { ...forged, headers: { ...forged.headers, 'stripe-signature': forged.headers['stripe-signature'].replace(/v1=./, 'v1=0') } });
+  const tampered = await request.post('/api/stripe/webhook/', { ...forged, headers: { ...forged.headers, 'stripe-signature': forged.headers['stripe-signature'].replace(/v1=(.)/, (_, first: string) => 'v1=' + (first === '0' ? '1' : '0')) } });
   expect(tampered.status()).toBe(400);
   expect((await rpc()).filter((call) => call.name === 'fulfill_checkout')).toHaveLength(2);
 });

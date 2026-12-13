@@ -138,7 +138,7 @@ test('coupon period and usage limit', () => {
 test('ids and list parameters', () => {
   assert.ok(idSchema.safeParse('0b1c2d3e-0000-4000-8000-000000000001').success);
   for (const id of ['1', 'abc', '', null, "0b1c2d3e-0000-4000-8000-000000000001' or 1=1", 'eq.1']) assert.equal(idSchema.safeParse(id).success, false, String(id));
-  assert.deepEqual(listSchema.parse({}), { offset: 0, limit: 12, search: '' });
+  assert.deepEqual(listSchema.parse({}), { offset: 0, limit: 20, search: '' });
   assert.deepEqual(listSchema.parse({ offset: 24, limit: 36, search: 'vaso' }), { offset: 24, limit: 36, search: 'vaso' });
   for (const bad of [{ offset: -1 }, { limit: 0 }, { limit: 121 }, { limit: 12.5 }, { search: 'x'.repeat(201) }, { order: 'id' }]) assert.equal(listSchema.safeParse(bad).success, false, JSON.stringify(bad));
 });

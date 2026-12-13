@@ -11,7 +11,6 @@ const steps = ['confirmed', 'in_production', 'packing', 'shipped', 'delivered'] 
 export function OrderDetails({ order, locale, copy, receiptDownload = true }: { order: OrderDetail; locale: Locale; copy: OrderDictionary; receiptDownload?: boolean }) {
   const current = steps.findIndex((step) => step === order.status);
   return <>
-    <p className="order-date">{copy.placedOn}: {orderDate(order.createdAt, locale)}</p>
     <section className="order-progress" aria-labelledby="order-progress-title">
       <h2 id="order-progress-title">{copy.status[order.status]}</h2>
       {order.status !== 'canceled' ? <ol className="order-timeline" aria-label={copy.progress}>{steps.map((step, index) =>

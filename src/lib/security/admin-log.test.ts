@@ -11,7 +11,7 @@ vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({
     const chain = {
       select: (columns: string, options?: { head?: boolean }) => { steps.push('select:' + columns + (options?.head ? ':head' : '')); return chain; },
       order: (column: string) => { steps.push('order:' + column); return chain; },
-      limit: (n: number) => { steps.push('limit:' + n); state.queries.push(steps); return Promise.resolve(answer()); },
+      range: (from: number, to: number) => { steps.push('range:' + from + '-' + to); state.queries.push(steps); return Promise.resolve(answer()); },
       gte: (column: string, value: string) => { steps.push('gte:' + column + ':' + value); state.queries.push(steps); return Promise.resolve(answer()); },
     };
     return chain;
@@ -28,14 +28,24 @@ test('only an administrator at the second factor reads the log', async () => {
   expect(state.queries).toEqual([]);
 });
 
-test('reads the newest fifty of each and the alerts of the last 24 hours', async () => {
+test('reads twenty of each a page, with the totals, and the alerts of the last 24 hours', async () => {
   const now = Date.parse('2026-12-13T12:00:00Z');
-  const log = await readSecurityLog(now);
-  expect(log).toEqual({ ok: true, recent: 3, events: [{ id: 1, at: 'x', kind: 'refund', details: { amount: 5 } }],
+  const log = await readSecurityLog(undefined, now);
+  expect(log).toEqual({ ok: true, recent: 3, eventTotal: 3, auditTotal: 3, events: [{ id: 1, at: 'x', kind: 'refund', details: { amount: 5 } }],
     audit: [{ id: 2, at: 'y', actor: 'u', action: 'order_status', target: '', details: {} }] });
-  expect(state.queries).toContainEqual(['security_events', 'select:id,at,kind,details', 'order:id', 'limit:50']);
-  expect(state.queries).toContainEqual(['admin_audit', 'select:id,at,actor,action,target,details', 'order:id', 'limit:50']);
+  expect(state.queries).toContainEqual(['security_events', 'select:id,at,kind,details', 'order:id', 'range:0-19']);
+  expect(state.queries).toContainEqual(['admin_audit', 'select:id,at,actor,action,target,details', 'order:id', 'range:0-19']);
   expect(state.queries).toContainEqual(['security_events', 'select:id:head', 'gte:at:2026-12-12T12:00:00.000Z']);
+  // Each table moves through its pages on its own.
+  state.queries = [];
+  await readSecurityLog({ alerts: 3, activity: 2 }, now);
+  expect(state.queries).toContainEqual(['security_events', 'select:id,at,kind,details', 'order:id', 'range:40-59']);
+  expect(state.queries).toContainEqual(['admin_audit', 'select:id,at,actor,action,target,details', 'order:id', 'range:20-39']);
+});
+
+test('a page past the last one is told apart, so the page can send the reader back', async () => {
+  state.error = { code: 'PGRST103' };
+  expect(await readSecurityLog({ alerts: 9, activity: 1 })).toEqual({ ok: false, error: 'range' });
 });
 
 test('a read error is reported, never shown as an empty log', async () => {

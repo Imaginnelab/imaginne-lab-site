@@ -1000,19 +1000,40 @@ html[data-nav="scrolled"] .nav:not(.is-synced) .wrap::before {
 /* Phone: the country list (short code and calling code on show, full names when open) joined to the number. */
 .contact-phone { display: flex; min-width: 0; }
 .contact-phone input { flex: 1; border-top-left-radius: 0; border-bottom-left-radius: 0; }
-.contact-phone-country {
-  position: relative; flex: none; display: inline-flex; align-items: center; gap: .3rem;
-  padding: 0 .6rem 0 .75rem; margin-right: -1px;
+.country-picker { position: relative; flex: none; display: flex; }
+.country-picker-button {
+  display: inline-flex; align-items: center; gap: .4rem; height: 100%; padding: 0 .65rem 0 .75rem; margin-right: -1px;
   border: 1px solid var(--border-strong); border-radius: var(--radius-sm) 0 0 var(--radius-sm);
-  background: var(--bg); color: var(--ink); font-size: .95rem; font-variant-numeric: tabular-nums; white-space: nowrap;
-  transition: border-color .2s, box-shadow .2s;
+  background: var(--bg); color: var(--ink); font: inherit; font-size: .95rem; font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer;
+  transition: border-color .2s, box-shadow .2s, background .2s;
 }
-.contact-phone-country .icon { width: .85rem; height: .85rem; color: var(--ink-faint); }
-.contact-phone-flag { flex: none; width: 21px; height: 14px; border-radius: 3px; object-fit: cover; box-shadow: 0 0 0 1px var(--border); }
-.contact-phone-country select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
-.contact-phone-country select:disabled { cursor: default; }
-.contact-phone-country:has(select:disabled) { opacity: .7; }
-.contact-phone-country:has(select:focus-visible) { z-index: 1; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(255, 203, 41, .45); }
+.country-picker-button:hover:not(:disabled) { background: var(--bg-sunken); }
+.country-picker-button:focus-visible, .country-picker.is-open .country-picker-button { position: relative; z-index: 1; outline: none; border-color: var(--ink); }
+.country-picker-button:focus-visible { box-shadow: 0 0 0 3px rgba(255, 203, 41, .45); }
+.country-picker-button:disabled { cursor: not-allowed; opacity: .7; }
+.country-picker-chevron { width: .9rem; height: .9rem; fill: none; stroke: var(--ink-soft); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: rotate .25s var(--ease-out); }
+.country-picker.is-open .country-picker-chevron { rotate: 180deg; }
+.country-flag { flex: none; width: 21px; height: 14px; border-radius: 3px; object-fit: cover; box-shadow: 0 0 0 1px var(--border); }
+.country-picker-panel {
+  position: absolute; top: calc(100% + .4rem); left: 0; z-index: 30; width: min(320px, calc(100vw - 2.5rem));
+  padding: .4rem; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-elevated); color: var(--ink);
+  box-shadow: 0 1px 2px rgba(var(--shadow-color), .06), 0 18px 40px -16px rgba(var(--shadow-color), .35);
+  animation: country-picker-in .18s var(--ease-out);
+}
+@keyframes country-picker-in { from { opacity: 0; translate: 0 -4px; } }
+.country-picker-search { position: relative; margin-bottom: .35rem; }
+.country-picker-search svg { position: absolute; z-index: 1; top: 50%; left: .7rem; width: 16px; height: 16px; translate: 0 -50%; fill: none; stroke: var(--ink-soft); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+.contact-field .country-picker-search input { width: 100%; padding: .6rem .7rem .6rem 2.2rem; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); font-size: 16px; }
+.contact-field .country-picker-search input:focus-visible { border-color: var(--ink); box-shadow: none; }
+.country-picker-list { max-height: min(300px, 45vh); margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; }
+.country-picker-group { padding: .55rem .65rem .3rem; color: var(--ink-faint); font-size: .72rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.country-picker-option { display: flex; align-items: center; gap: .6rem; padding: .55rem .65rem; border-radius: 8px; font-size: .93rem; cursor: pointer; }
+.country-picker-option.is-active { background: var(--bg-sunken); }
+.country-picker-option[aria-selected="true"] { background: color-mix(in srgb, var(--amber) 30%, var(--bg-elevated)); font-weight: 600; }
+.country-picker-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.country-picker-dial { color: var(--ink-soft); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.country-picker-empty { padding: .9rem .65rem; color: var(--ink-soft); font-size: .9rem; }
+@media (prefers-reduced-motion: reduce) { .country-picker-panel { animation: none; } .country-picker-chevron { transition: none; } }
 .contact-phone input:focus-visible { position: relative; z-index: 1; }
 .contact-phone input[aria-invalid="true"] { position: relative; z-index: 1; }
 .contact-field input::placeholder { color: var(--ink-faint); }

@@ -1,4 +1,4 @@
-import { AsYouType, getCountries, getCountryCallingCode, getExampleNumber, isPossiblePhoneNumber, parsePhoneNumberFromString, type CountryCode } from 'libphonenumber-js';
+import { AsYouType, getCountries, getCountryCallingCode, getExampleNumber, isPossiblePhoneNumber, parsePhoneNumberFromString, validatePhoneNumberLength, type CountryCode } from 'libphonenumber-js';
 import examples from 'libphonenumber-js/examples.mobile.json';
 
 // The phone in the contact form: a country, then the number in that country's own format. The
@@ -33,8 +33,15 @@ export function phoneDigits(value: string) {
 }
 
 // What the field shows while someone types: the digits in the chosen country's format.
+// The digits a number of this country can have: anything typed past its longest length is dropped.
+export function phoneDigitsFor(value: string, country: CountryCode) {
+  let digits = phoneDigits(value);
+  while (digits.length > 1 && validatePhoneNumberLength(digits, country) === 'TOO_LONG') digits = digits.slice(0, -1);
+  return digits;
+}
+
 export function formatPhoneInput(value: string, country: CountryCode) {
-  const digits = phoneDigits(value);
+  const digits = phoneDigitsFor(value, country);
   if (!digits) return '';
   const typed = new AsYouType(country).input(digits);
   if (typed !== digits) return typed;

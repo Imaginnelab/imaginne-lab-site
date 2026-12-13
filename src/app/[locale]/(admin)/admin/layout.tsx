@@ -5,6 +5,7 @@ import { isLocale } from '@/i18n/config';
 import { getAdmin } from '@/lib/dal';
 import { requireAdminPage } from '@/lib/admin/guard';
 import '@/styles/admin.css';
+import '@/styles/lists.css';
 
 type Props = { children: React.ReactNode; params: Promise<{ locale: string }> };
 

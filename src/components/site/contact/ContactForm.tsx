@@ -3,9 +3,11 @@
 import { useRef, useState, useTransition } from 'react';
 import type { Locale } from '@/i18n/config';
 import type { Dictionary } from '@/i18n/dictionaries';
+import type { CountryCode } from 'libphonenumber-js';
 import { sendContactMessage } from '@/lib/contact/actions';
+import { CountryPicker } from './CountryPicker';
 import { CONTACT_LIMITS, contactSchema, type ContactField } from '@/lib/contact/schema';
-import { DEFAULT_PHONE_COUNTRY, SUGGESTED_PHONE_COUNTRIES, formatPhoneInput, isPhoneCountry, phoneDigits, phoneForMessage,
+import { DEFAULT_PHONE_COUNTRY, SUGGESTED_PHONE_COUNTRIES, formatPhoneInput, phoneDigits, phoneForMessage,
   phoneFromInternational, phonePlaceholder, type PhoneCountry } from '@/lib/contact/phone';
 
 type Copy = Dictionary['home']['contact']['form'];
@@ -75,16 +77,11 @@ export function ContactForm({ locale, copy, countries }: { locale: Locale; copy:
     setValues((current) => ({ ...current, phone: next }));
     if (invalid.includes('phone')) setInvalid((current) => current.filter((item) => item !== 'phone'));
   }
-  function chooseCountry(event: React.ChangeEvent<HTMLSelectElement>) {
-    const code = event.target.value;
-    if (!isPhoneCountry(code)) return;
+  function chooseCountry(code: CountryCode) {
     setCountry(code);
     setValues((current) => ({ ...current, phone: formatPhoneInput(current.phone, code) }));
     if (invalid.includes('phone')) setInvalid((current) => current.filter((item) => item !== 'phone'));
   }
-  const chosen = countries.find((item) => item.code === country);
-  const suggested = SUGGESTED_PHONE_COUNTRIES.map((code) => countries.find((item) => item.code === code)).filter((item): item is PhoneCountry => !!item);
-  const option = (item: PhoneCountry) => <option key={item.code} value={item.code}>{item.name} ({item.dial})</option>;
   const error = (name: ContactField) => invalid.includes(name)
     ? <p className="contact-field-error" id={'contact-' + name + '-error'}>{copy.fieldErrors[name]}</p> : null;
   return (
@@ -99,17 +96,8 @@ export function ContactForm({ locale, copy, countries }: { locale: Locale; copy:
         <div className="contact-field">
           <label htmlFor="contact-phone">{copy.phone} <span className="contact-optional">{copy.optional}</span></label>
           <div className="contact-phone">
-            <div className="contact-phone-country">
-              {/* eslint-disable-next-line @next/next/no-img-element -- a 1 kB static SVG; the image optimizer adds nothing here. */}
-              <img className="contact-phone-flag" src={'/flags/' + country + '.svg'} alt="" width={21} height={14} decoding="async" />
-              <span aria-hidden="true">{chosen?.dial}</span>
-              <svg className="icon" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z" /></svg>
-              <select id="contact-phone-country" name="phoneCountry" value={country} onChange={chooseCountry} disabled={pending}
-                aria-label={copy.phoneCountry + (chosen ? ': ' + chosen.name + ' (' + chosen.dial + ')' : '')}>
-                <optgroup label={copy.phoneSuggested}>{suggested.map(option)}</optgroup>
-                <optgroup label={copy.phoneAll}>{countries.map(option)}</optgroup>
-              </select>
-            </div>
+            <CountryPicker countries={countries} suggested={SUGGESTED_PHONE_COUNTRIES} value={country} disabled={pending}
+              onChange={chooseCountry} copy={{ label: copy.phoneCountry, suggested: copy.phoneSuggested, all: copy.phoneAll, search: copy.phoneSearch, empty: copy.phoneNoResults }} />
             <input {...field('phone')} onChange={typePhone} type="tel" autoComplete="tel-national" inputMode="tel" placeholder={phonePlaceholder(country)} />
           </div>
           {error('phone')}

@@ -40,7 +40,7 @@ test('the contact section shows email and Instagram, no address, and sends a val
   await contact.scrollIntoViewIfNeeded();
   await expect(contact.locator('a[href^="mailto:"]')).toHaveCount(1);
   await expect(contact.locator('a[href*="instagram.com"]')).toHaveCount(1);
-  // The country names of the phone list (Ruanda…) are not an address: they stay out of this check.
+  // Only the visible text: no street address.
   const text = await contact.evaluate((section) => { const copy = section.cloneNode(true) as HTMLElement; copy.querySelectorAll('select').forEach((list) => list.remove()); return copy.textContent ?? ''; });
   expect(text).not.toMatch(/Avenue|Street|Rua|Surrey|V3S/);
   for (const label of ['Nome completo', 'Telefone', 'E-mail', 'Comentários']) await expect(contact.getByLabel(label, { exact: false }).first()).toBeVisible();
@@ -72,20 +72,56 @@ test('the phone takes the chosen country format and is sent in international for
   await page.goto('/pt/');
   const contact = page.locator('#contact');
   await contact.scrollIntoViewIfNeeded();
-  const country = contact.locator('#contact-phone-country');
+  const country = contact.locator('.country-picker-button');
+  const flag = country.locator('.country-flag');
   const phone = contact.locator('#contact-phone');
   // Canada first, with an example of its format; every country is listed by its Portuguese name.
-  await expect(country).toHaveValue('CA');
-  await expect(contact.locator('.contact-phone-country span')).toHaveText('+1');
-  await expect(contact.locator('.contact-phone-flag')).toHaveAttribute('src', '/flags/CA.svg');
-  await expect.poll(() => contact.locator('.contact-phone-flag').evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+  await expect(country).toHaveAttribute('data-country', 'CA');
+  await expect(country).toHaveAccessibleName('País do telefone: Canadá (+1)');
+  await expect(country.locator('span')).toHaveText('+1');
+  await expect(flag).toHaveAttribute('src', '/flags/CA.svg');
+  await expect.poll(() => flag.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
   await expect(phone).toHaveAttribute('placeholder', /^\(\d{3}\) \d{3}-\d{4}$/);
-  await expect(country.locator('option[value="BR"]').first()).toHaveText('Brasil (+55)');
-  expect(await country.locator('optgroup').nth(1).locator('option').count()).toBeGreaterThan(200);
+  // Digits past the longest Canadian number are dropped, so the format stays.
+  await phone.fill('123123123123123');
+  await expect(phone).toHaveValue('1 (231) 231-2312');
+  await phone.fill('');
+  // The list opens with a search field focused, the usual countries first, a flag on each.
+  await country.click();
+  const search = contact.getByRole('combobox', { name: 'Buscar país ou código' });
+  const list = contact.getByRole('listbox', { name: 'País do telefone' });
+  await expect(search).toBeFocused();
+  await expect(country).toHaveAttribute('aria-expanded', 'true');
+  await expect(list.locator('.country-picker-group').first()).toHaveText('Mais usados');
+  await expect(list.getByRole('option').first()).toContainText('Canadá');
+  await expect(list.getByRole('option', { selected: true }).first()).toContainText('Canadá');
+  expect(await list.getByRole('option').count()).toBeGreaterThan(240);
+  await page.locator('.country-picker').screenshot({ path: 'test-results/country-picker-open.png', animations: 'disabled' }).catch(() => undefined);
+  await contact.screenshot({ path: 'test-results/country-picker-contact.png', animations: 'disabled' });
+  // The search finds by name without accents, by code and by calling code; Escape closes.
+  await search.fill('canada');
+  await expect(list.getByRole('option')).toHaveCount(1);
+  await search.fill('+351');
+  await expect(list.getByRole('option').first()).toContainText('Portugal');
+  await search.fill('zzzz');
+  await expect(list).toContainText('Nenhum país encontrado');
+  await search.press('Escape');
+  await expect(list).toHaveCount(0);
+  await expect(country).toBeFocused();
+  // A click outside closes it too.
+  await country.click();
+  await contact.locator('#contact-name').click();
+  await expect(contact.getByRole('listbox')).toHaveCount(0);
 
-  await country.selectOption('BR');
-  await expect(contact.locator('.contact-phone-country span')).toHaveText('+55');
-  await expect(contact.locator('.contact-phone-flag')).toHaveAttribute('src', '/flags/BR.svg');
+  // Keyboard: open with the arrow, type, Enter picks the first match.
+  await country.focus();
+  await country.press('ArrowDown');
+  await search.fill('bra');
+  await expect(list.getByRole('option').first()).toContainText('Brasil');
+  await search.press('Enter');
+  await expect(country).toHaveAttribute('data-country', 'BR');
+  await expect(country.locator('span')).toHaveText('+55');
+  await expect(flag).toHaveAttribute('src', '/flags/BR.svg');
   await phone.fill('11912345678');
   await expect(phone).toHaveValue('(11) 91234-5678');
   // Letters never get in.
@@ -104,13 +140,13 @@ test('the phone takes the chosen country format and is sent in international for
 
   // A number pasted with its calling code moves the list to that country.
   await phone.fill('+33 6 12 34 56 78');
-  await expect(country).toHaveValue('FR');
-  await expect(contact.locator('.contact-phone-flag')).toHaveAttribute('src', '/flags/FR.svg');
+  await expect(country).toHaveAttribute('data-country', 'FR');
+  await expect(flag).toHaveAttribute('src', '/flags/FR.svg');
   await expect(phone).toHaveValue('06 12 34 56 78');
   await expect(phone).not.toHaveAttribute('aria-invalid', 'true');
   await contact.getByRole('button', { name: 'Enviar mensagem', exact: true }).click();
   await expect(contact.locator('.contact-status')).toContainText('Obrigado');
-  await expect(country).toHaveValue('CA');
+  await expect(country).toHaveAttribute('data-country', 'CA');
   const stored = await (await request.get('http://127.0.0.1:4312/__contact')).json();
   expect(stored[0]).toMatchObject({ name: 'Cliente Telefone', phone: '+33 6 12 34 56 78' });
 });
@@ -216,18 +252,56 @@ test('administrators read contact messages, mark them handled and delete them; v
 
   await signInLocally(context);
   await page.goto('/pt/admin/');
-  await page.getByRole('link', { name: 'Mensagens', exact: true }).click();
+  // Messages is a tab of the dashboard bar, with the count of new ones.
+  const tab = page.locator('#admin-messages-link');
+  await expect(tab).toHaveAccessibleName(/^Mensagens · \d+ nova/);
+  await tab.click();
   await expect(page).toHaveURL(/\/pt\/admin\/messages\/$/);
-  const card = page.locator('.inbox-card').filter({ hasText: 'Message Admin' });
-  await expect(card).toContainText('Bonjour, un cadre lumineux ?');
-  await expect(card).toContainText('Français');
-  await expect(card.locator('a[href="mailto:admin-inbox@isolated.test"]')).toBeVisible();
-  await card.getByRole('button', { name: 'Marcar como respondida', exact: true }).click();
-  await expect(card.locator('.inbox-badge')).toHaveText('Respondida');
+  await expect(page.locator('#admin-messages-link')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('.inbox-table thead th')).toHaveText(['Recebida', 'Remetente', 'Mensagem', 'Idioma', 'Status', 'Ações']);
+  const row = page.locator('.inbox-table tbody tr').filter({ hasText: 'Message Admin' });
+  await expect(row).toContainText('Bonjour, un cadre lumineux ?');
+  await expect(row).toContainText('Français');
+  await expect(row.locator('a[href="mailto:admin-inbox@isolated.test"]')).toBeVisible();
+  await row.getByRole('button', { name: 'Opções de Message Admin', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Marcar como respondida', exact: true }).click();
+  await expect(row.locator('.inbox-badge')).toHaveText('Respondida');
   await page.screenshot({ path: 'test-results/admin-inbox.png', fullPage: true, animations: 'disabled' });
-  await card.getByRole('button', { name: 'Excluir', exact: true }).click();
+  await row.getByRole('button', { name: 'Opções de Message Admin', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Excluir', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Excluir', exact: true }).click();
-  await expect(page.locator('.inbox-card').filter({ hasText: 'Message Admin' })).toHaveCount(0);
+  await expect(page.locator('.inbox-table tbody tr').filter({ hasText: 'Message Admin' })).toHaveCount(0);
+});
+
+test('the inbox shows twenty messages a page with the page count, and turns into cards on a phone', async ({ page, context }) => {
+  await signInLocally(context);
+  await page.goto('/pt/admin/messages/');
+  const rows = page.locator('.inbox-table tbody tr');
+  const pager = page.getByRole('navigation', { name: 'Paginação' });
+  await expect(rows).toHaveCount(20);
+  await expect(pager.locator('.pager-where strong')).toHaveText(/^Página 1 de \d+$/);
+  const total = Number((await pager.locator('.pager-where span').innerText()).match(/de (\d+)$/)![1]);
+  expect(total).toBeGreaterThan(20);
+  await pager.getByRole('link', { name: 'Próxima' }).click();
+  await expect(page).toHaveURL(/\?page=2$/);
+  // (Other tests may send messages meanwhile, so only the shape of the numbers is fixed.)
+  await expect(pager.locator('.pager-where span')).toHaveText(/^21–\d+ de \d+$/);
+  expect(await rows.count()).toBeGreaterThan(0);
+  expect(await rows.count()).toBeLessThanOrEqual(20);
+  // The oldest message is on the last page.
+  await expect(page.locator('.inbox-table')).toContainText('Arquivo 24');
+  await pager.getByRole('link', { name: 'Anterior' }).click();
+  await expect(page).toHaveURL(/\/pt\/admin\/messages\/$/);
+  await expect(rows).toHaveCount(20);
+  // A page that does not exist goes to the last one; nonsense goes to the first.
+  await page.goto('/pt/admin/messages/?page=99');
+  await expect(page).toHaveURL(/\?page=2$/);
+  await page.goto('/pt/admin/messages/?page=abc');
+  await expect(pager.locator('.pager-where strong')).toHaveText(/^Página 1 de/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(await rows.first().evaluate((element) => getComputedStyle(element).display)).toBe('grid');
+  await page.screenshot({ path: 'test-results/admin-inbox-cards.png', fullPage: true });
 });
 
 test('the content security policy blocks nothing the pages need, for visitors and the admin', async ({ page, context }) => {
@@ -290,5 +364,6 @@ test('no form can put a password or message into the address bar, even before th
   await signInLocally(context);
   await page.goto('/pt/admin/');
   await page.locator('#product-new').click();
+  await expect(page.locator('form.product-form')).toBeVisible();
   expect(await methods()).toEqual((await methods()).map(() => 'post'));
 });

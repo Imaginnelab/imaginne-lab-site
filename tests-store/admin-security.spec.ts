@@ -30,6 +30,20 @@ test('the dashboard counts recent alerts and the security page lists them and th
   // Stored text is shown as text, never as markup.
   await expect(audit).toContainText('name: <b>Vaso</b>');
   await expect(audit.locator('b')).toHaveCount(0);
+  // Security is a tab of the admin bar; each table shows twenty a page on its own.
+  await expect(page.locator('#admin-security-link')).toHaveAttribute('aria-current', 'page');
+  await expect(alerts.getByRole('navigation', { name: 'Paginação' })).toHaveCount(0);
+  const pager = audit.getByRole('navigation', { name: 'Paginação' });
+  await expect(audit.locator('tbody tr')).toHaveCount(20);
+  await expect(pager.locator('.pager-where')).toContainText('Página 1 de 2');
+  await pager.getByRole('link', { name: 'Próxima' }).click();
+  await expect(page).toHaveURL(/\?activity=2#security-activity$/);
+  await expect(audit.locator('tbody tr')).toHaveCount(3);
+  await expect(audit).toContainText('ARQUIVO21');
+  await expect(alerts.getByRole('row')).toHaveCount(3);
+  // A page past the last one lands on the last one.
+  await page.goto('/pt/admin/security/?activity=40');
+  await expect(page).toHaveURL(/\?activity=2$/);
 });
 
 // The first factor alone, in both modes of the authenticator setting, is covered in admin-mfa.spec.ts.

@@ -1,7 +1,7 @@
 import { expect, test, type BrowserContext } from '@playwright/test';
 
 // Second factor for administrators (SEC-008/SEC-134): optional by default, required once an
-// administrator switches it on in admin → Security. Synthetic sessions accepted only by the
+// administrator switches it on in the dashboard's two-step accordion. Synthetic sessions accepted only by the
 // isolated backend; its TOTP code is 123456. Serial: the steps share the backend's setting.
 const ADMIN = '20000000-0000-4000-8000-000000000001';
 const CUSTOMER = '20000000-0000-4000-8000-000000000002';
@@ -28,48 +28,71 @@ test('optional by default: the first factor opens the dashboard, and the switch 
   await expect(page.locator('.mfa-optional')).toContainText('opcional');
   await expect(page.getByRole('link', { name: 'Agora não, voltar ao painel' })).toHaveAttribute('href', '/pt/admin/');
 
-  await page.goto('/pt/admin/security/');
+  // It lives on the dashboard, folded: the head says it is off and holds the switch.
+  await page.goto('/pt/admin/');
   const toggle = page.locator('#security-mfa-switch');
+  const accordion = page.locator('#security-mfa-toggle');
   await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  await expect(accordion).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('.mfa-accordion-chip')).toHaveText('Desligada');
+  await expect(page.locator('#security-mfa-help')).not.toBeVisible();
+  // Opening the accordion explains it.
+  await accordion.click();
+  await expect(accordion).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#security-mfa-help')).toBeVisible();
   await expect(page.locator('#security-mfa-state')).toHaveText('Desligada. O painel abre só com a senha.');
   await expect(page.locator('#security-mfa-help')).toContainText('código de 6 dígitos');
+  await accordion.click();
+  await expect(page.locator('#security-mfa-help')).not.toBeVisible();
   // Not locked and not "loading": a plain pointer.
   await expect(toggle).toBeEnabled();
   expect(await toggle.evaluate((element) => getComputedStyle(element).cursor)).toBe('pointer');
 
-  // Without a confirmed authenticator, the switch opens the setup right here.
+  // Without a confirmed authenticator, the switch unfolds the accordion on the setup.
   await toggle.click();
   const setup = page.locator('#security-mfa-setup');
   await expect(setup).toBeVisible();
+  await expect(accordion).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('.mfa-accordion-chip')).toHaveText('Falta o código');
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  // The switch shows "on" at once, waiting for the code.
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#security-mfa-state')).toHaveText('Quase ligada: confirme o código do app abaixo para concluir.');
   await expect(setup.getByRole('img', { name: /QR code/ })).toBeVisible();
   await expect(setup.locator('.mfa-secret code')).toHaveText('ISOL ATED SECR ET23');
   await page.locator('.security-mfa').screenshot({ path: 'test-results/security-mfa-setup.png', animations: 'disabled' });
   await setup.getByRole('button', { name: 'Agora não', exact: true }).click();
   await expect(setup).toHaveCount(0);
+  await expect(accordion).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  await expect(page.locator('#security-mfa-state')).toHaveText('Desligada. O painel abre só com a senha.');
   await toggle.click();
   await expect(setup).toBeVisible();
   const code = setup.getByLabel('Código de 6 dígitos');
   await code.fill('000000');
   await setup.getByRole('button', { name: 'Confirmar' }).click();
   await expect(setup.locator('#mfa-error')).toContainText('Esse código não funcionou');
-  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  // Still waiting: nothing was turned on in the database.
+  await expect(page.locator('#security-mfa-state')).toContainText('Quase ligada');
   // The right code turns the requirement on at once.
   await code.fill('123456');
   await setup.getByRole('button', { name: 'Confirmar' }).click();
   await expect(page.locator('#security-mfa-state')).toHaveText('Ligada. Todo administrador precisa do código do app para abrir o painel.');
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   await expect(setup).toHaveCount(0);
+  await expect(page.locator('.mfa-accordion-chip')).toHaveText('Ligada');
+  await page.screenshot({ path: 'test-results/security-mfa-on.png' });
   await page.reload();
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
+  // The Security page keeps only the logs now.
+  await page.goto('/pt/admin/security/');
+  await expect(page.locator('#security-mfa-switch')).toHaveCount(0);
 });
 
 test('at the second factor the switch turns the requirement off and on with one click', async ({ page, context }) => {
   await signIn(context, ADMIN, 'aal2');
   await page.goto('/pt/admin-verify/');
   await expect(page).toHaveURL(/\/pt\/admin\/$/);
-  await page.goto('/pt/admin/security/');
   const toggle = page.locator('#security-mfa-switch');
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   await toggle.click();
@@ -86,7 +109,7 @@ test('once required, the first factor alone opens no admin page and the step is 
   for (const path of ['/pt/admin/', '/pt/admin/orders/', '/pt/admin/messages/', '/pt/admin/security/']) {
     await page.goto(path);
     await expect(page, path).toHaveURL(/\/pt\/admin-verify\/$/);
-    await expect(page.locator('#product-new, .admin-orders, .inbox-list, .security-table')).toHaveCount(0);
+    await expect(page.locator('#product-new, .orders-table, .inbox-table, .security-table')).toHaveCount(0);
   }
   await expect(page.locator('.mfa-optional')).toHaveCount(0);
   // The authenticator set up earlier is asked for, with no new QR code.
@@ -99,7 +122,7 @@ test('once required, the first factor alone opens no admin page and the step is 
 
 test('the requirement can be switched off again, which lets the first factor in', async ({ page, context }) => {
   await signIn(context, ADMIN, 'aal2');
-  await page.goto('/pt/admin/security/');
+  await page.goto('/pt/admin/');
   await page.locator('#security-mfa-switch').click();
   await expect(page.locator('#security-mfa-switch')).toHaveAttribute('aria-checked', 'false');
   await signIn(context, ADMIN, 'aal1');

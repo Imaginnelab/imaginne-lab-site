@@ -7,6 +7,9 @@ import { productIdSchema } from '@/lib/products/input';
 import { SUPABASE_URL } from '@/lib/env';
 import { isStoreOrder, orderStatus, orderRevision, refundedCents, fulfillmentStatuses, type OrderSummary, type OrderDetailResult, type OrderListResult } from './model';
 import { decodeOrderCursor, encodeOrderCursor } from './cursor';
+
+// Every list shows twenty items a page.
+export const ORDER_PAGE = 20;
 import { adminOrderFiltersSchema, defaultOrderFilters, matchesOrderFilters, orderCreatedRange, type AdminOrderFilters } from './filters';
 import { shippingAddressSchema } from '@/lib/shipping/schema';
 
@@ -33,7 +36,7 @@ async function listOrders(user: CurrentUser, admin: boolean, input: unknown, fil
   if (input !== undefined && !cursor) return { ok: false, error: 'notFound' };
   try {
     const stripe = stripeClient(settings);
-    let after = cursor ?? undefined;
+    let after = cursor?.id;
     const found: Stripe.Checkout.Session[] = [];
     let hasMore = false;
     const created = admin ? orderCreatedRange(filters) : undefined;
@@ -44,10 +47,10 @@ async function listOrders(user: CurrentUser, admin: boolean, input: unknown, fil
       found.push(...result.data.filter((session) => isStoreOrder(session) && (admin ? matchesOrderFilters(session, filters) : session.client_reference_id === user.id)));
       hasMore = result.has_more;
       after = result.data.at(-1)?.id;
-      if (found.length > 20 || !hasMore) break;
+      if (found.length > ORDER_PAGE || !hasMore) break;
       if (!after) break;
     }
-    const page = found.slice(0, 20);
+    const page = found.slice(0, ORDER_PAGE);
     const orders = await Promise.all(page.map(async (session) => {
       const order = summary(session);
       if (!order.preview) {
@@ -61,8 +64,13 @@ async function listOrders(user: CurrentUser, admin: boolean, input: unknown, fil
       }
       return order;
     }));
-    const nextId = found.length > 20 ? page.at(-1)!.id : hasMore ? after : null;
-    return { ok: true, orders, next: nextId ? encodeOrderCursor(nextId, scope, settings.key) : null };
+    const nextId = found.length > ORDER_PAGE ? page.at(-1)!.id : hasMore ? after : null;
+    const number = cursor?.page ?? 1;
+    const back = cursor?.back ?? [];
+    // The page before is the last remembered start; a history cut short goes back to the first.
+    const previous = number === 1 ? null : back.length && back.at(-1) ? encodeOrderCursor({ id: back.at(-1)!, page: number - 1, back: back.slice(0, -1) }, scope, settings.key) : '';
+    return { ok: true, orders, page: number, previous,
+      next: nextId ? encodeOrderCursor({ id: nextId, page: number + 1, back: [...back, cursor?.id ?? ''] }, scope, settings.key) : null };
   } catch { return { ok: false, error: 'unavailable' }; }
 }
 
