@@ -353,13 +353,15 @@
       "mfa_policy": "Exigence de l’application d’authentification modifiée"
     },
     "mfaTitle": "Authentification en deux étapes",
-    "mfaHelp": "Une fois activée, chaque administrateur doit saisir le code à 6 chiffres de son application d’authentification pour ouvrir le tableau de bord.",
-    "mfaOn": "Exigée pour les administrateurs",
-    "mfaOff": "Facultative",
+    "mfaExplain": "Protège le tableau de bord même si un mot de passe fuite : en plus du mot de passe, l’administrateur saisit un code à 6 chiffres que l’application d’authentification du téléphone génère toutes les 30 secondes.",
+    "mfaStateOn": "Activée. Chaque administrateur a besoin du code de l’application pour ouvrir le tableau de bord.",
+    "mfaStateOff": "Désactivée. Le tableau de bord s’ouvre avec le mot de passe seul.",
     "mfaSaving": "Enregistrement…",
     "mfaNeedsFactor": "Pour l’activer, configurez et confirmez votre propre application d’authentification dans cette session.",
-    "mfaSetup": "Configurer ou confirmer mon application",
     "mfaVerified": "Votre application d’authentification a été confirmée dans cette session.",
+    "mfaSetupTitle": "Confirmez votre authentificateur pour l’activer",
+    "mfaSetupHelp": "Dès que le code est accepté, la vérification en 2 étapes est activée pour tous les administrateurs.",
+    "mfaCancel": "Pas maintenant",
     "mfaError": "Impossible d’enregistrer. Réessayez."
   }
 }
