@@ -7,6 +7,7 @@ import type { Locale } from '@/i18n/config';
 import { requestPasswordReset, signIn, signOut, signUp } from '@/lib/auth/actions';
 import type { AccountView } from '@/lib/auth/profile';
 import { EmailText } from '@/components/site/EmailText';
+import { ClippedText } from '@/components/site/ClippedText';
 
 type Props = {
   // Who is signed in, as decided on the server: the first paint is already right (no avatar flash).
@@ -293,8 +294,8 @@ export function AccountMenu({ user, t, locale, adminHref, variant = 'nav', label
           <div className="auth-identity">
             <span className="auth-avatar" aria-hidden="true">{user?.initials}</span>
             <div>
-              <p className="auth-full-name">{user?.name}</p>
-              <p className="auth-email"><EmailText value={user?.email} /></p>
+              {user?.name ? <ClippedText className="auth-full-name" text={user.name} /> : null}
+              {user?.email ? <ClippedText className="auth-email" text={user.email} email /> : null}
             </div>
           </div>
           <div className="auth-account-actions">
