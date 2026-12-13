@@ -25,7 +25,6 @@ export async function OrdersSection({ locale, query }: { locale: Locale; query: 
       <AdminOrderFilters key={JSON.stringify(values)} locale={locale} values={values} copy={copy.admin.filters} labels={copy.status}
         dates={{ from: values.from ? orderDate(values.from, locale) : '', to: values.to ? orderDate(values.to, locale) : '' }} />
     </header>
-    <p className="orders-test-notice">{copy.testNotice}</p>
     <OrderList result={result} copy={copy} locale={locale} admin filters={values} />
   </div>;
 }

@@ -18,13 +18,15 @@ import { localePath, type Locale } from '@/i18n/config';
 import type { Dictionary } from '@/i18n/dictionaries';
 import { ShippingOptions } from './ShippingOptions';
 import type { ShippingChoice } from '@/lib/shipping/schema';
+import type { SavedAddress } from '@/lib/addresses/schema';
 
 type Props = {
   locale: Locale; copy: Dictionary['store']['checkout']; cartCopy: Dictionary['store']['cart'];
   signedIn: boolean; configured: boolean; shippingCents: number; carrierEnabled: boolean; canceled: boolean;
+  savedAddresses: SavedAddress[];
 };
 
-export function CheckoutReview({ locale, copy, cartCopy, signedIn, configured, shippingCents, carrierEnabled, canceled }: Props) {
+export function CheckoutReview({ locale, copy, cartCopy, signedIn, configured, shippingCents, carrierEnabled, canceled, savedAddresses }: Props) {
   const { lines } = useCart();
   const router = useRouter();
   const [attempt, setAttempt] = useState(0);
@@ -107,7 +109,7 @@ export function CheckoutReview({ locale, copy, cartCopy, signedIn, configured, s
               aria-label={cartCopy.remove + (product ? ': ' + product.name : '')}>{cartCopy.remove}</button>
           </li>;
         })}</ul>}
-      {carrierEnabled ? <ShippingOptions locale={locale} copy={copy.carrier} lines={lines} cartKey={cartKey}
+      {carrierEnabled ? <ShippingOptions locale={locale} copy={copy.carrier} lines={lines} cartKey={cartKey} savedAddresses={savedAddresses} signedIn={signedIn}
         disabled={pending || !signedIn || !configured || !result?.ok || !cart.ok} choice={shipping}
         onChange={(choice) => { setError(null); setShippingSelection(choice ? { key: cartKey, choice } : null); }} /> : null}
     </section>

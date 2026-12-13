@@ -33,7 +33,7 @@ test('downloadable receipts preserve purchase data, accents, totals and translat
     expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
     const pages = await read(pdf);
     expect(pages).toHaveLength(1);
-    for (const value of ['IMAGINNE WORKS', 'João Álvarez', order.items[0].name, copy.receipt.paid, copy.receipt.card, copy.receipt.test, copy.receipt.total]) expect(pages[0]).toContain(value);
+    for (const value of ['IMAGINNE WORKS', 'João Álvarez', order.items[0].name, copy.receipt.paid, copy.receipt.card, copy.receipt.total]) expect(pages[0]).toContain(value);
     expect(pages[0]).not.toContain(copy.receipt.tax);
     await mkdir('test-results/receipts', { recursive: true });
     await writeFile('test-results/receipts/' + locale + '.pdf', pdf);

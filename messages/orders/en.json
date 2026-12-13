@@ -1,5 +1,5 @@
 {
-  "title": "Your orders", "intro": "Follow your purchases from our studio to your door.", "testNotice": "Test orders. No products are shipped automatically.", "moreResults": "Continue to check earlier purchases.",
+  "title": "Your orders", "intro": "Follow your purchases from our studio to your door.", "moreResults": "Continue to check earlier purchases.",
   "number": "Order #{number}", "placedOn": "Order placed", "total": "Total", "details": "View order details", "back": "Back to orders", "browse": "Explore the collection",
   "empty": "No orders yet", "emptyHelp": "Your completed purchases will appear here, along with their progress.",
   "signIn": "Sign in at the top of the page to see your orders.", "configuration": "Order history is not configured in this environment yet.", "unavailable": "We could not load your orders. Please try again.",
@@ -12,6 +12,9 @@
   "status": { "payment_pending": "Waiting for payment", "confirmed": "Payment confirmed", "in_production": "In production", "packing": "Preparing shipment", "shipped": "Shipped", "delivered": "Delivered", "canceled": "Canceled" },
   "receipt": {
     "download": "Download receipt (PDF)",
+    "downloading": "Preparing receipt…",
+    "downloaded": "Receipt downloaded",
+    "downloadFailed": "The receipt could not be downloaded. Try again.",
     "title": "PAYMENT RECEIPT",
     "tagline": "Personalized 3D Printed Gifts",
     "date": "DATE",
@@ -27,8 +30,7 @@
     "tax": "Sales tax collected",
     "refunded": "Refunded",
     "total": "Total Paid",
-    "thanks": "Thank you for supporting IMAGINNE WORKS!",
-    "test": "TEST PAYMENT - No real charge was made."
+    "thanks": "Thank you for supporting IMAGINNE WORKS!"
   },
   "admin": {
     "rowActions": "Options for {name}",

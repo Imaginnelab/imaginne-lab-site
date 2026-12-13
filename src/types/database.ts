@@ -286,6 +286,37 @@ export type Database = {
         }
         Relationships: []
       }
+      saved_addresses: {
+        Row: {
+          city: string
+          created_at: string
+          id: string
+          line1: string
+          line2: string
+          name: string
+          postal_code: string
+          province: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          city: string
+          line1: string
+          line2?: string
+          name: string
+          postal_code: string
+          province: string
+        }
+        Update: {
+          city?: string
+          line1?: string
+          line2?: string
+          name?: string
+          postal_code?: string
+          province?: string
+        }
+        Relationships: []
+      }
       site_settings: {
         Row: {
           id: boolean

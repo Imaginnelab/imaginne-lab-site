@@ -31,7 +31,7 @@ export async function createCheckout(input: unknown): Promise<CheckoutResult> {
     if (carrierEnabled && !shipping) return { ok: false, error: 'shippingRequired' };
     if (!carrierEnabled && shipping) return { ok: false, error: 'shippingUnavailable' };
     let shippingAmount = settings.shippingCents;
-    let shippingName = { en: 'Simulated test shipping', pt: 'Frete de teste simulado', fr: 'Livraison de test simulée' }[locale];
+    let shippingName = { en: 'Shipping', pt: 'Frete', fr: 'Livraison' }[locale];
     if (shipping) {
       const quote = await quoteCartShipping(lines, products.products, shipping.address.postalCode);
       if (!quote.ok) return { ok: false, error: 'shippingUnavailable' };

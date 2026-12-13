@@ -2,7 +2,6 @@
 .checkout-heading { margin-bottom: 1.5rem; }
 .checkout-heading h1, .checkout-result h1 { margin: .5rem 0 .75rem; font-size: clamp(1.8rem, 4vw, 2.6rem); letter-spacing: -.035em; }
 .checkout-heading > p:last-child { color: var(--ink-soft); }
-.checkout-test-notice { margin: 0 0 1.5rem; padding: 1rem 1.25rem; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-sunken); color: var(--ink-soft); font-size: .9rem; }
 .checkout-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 370px); gap: 2rem; align-items: start; }
 .checkout-items, .checkout-summary, .checkout-empty { min-width: 0; padding: 1.5rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-elevated); }
 .checkout-page h2 { margin: 0 0 1.25rem; font-size: 1.2rem; }
@@ -32,9 +31,9 @@
 .checkout-shipping fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .checkout-shipping .shipping-field { display: grid; gap: .4rem; margin-top: 1rem; min-width: 0; }
 .checkout-shipping .shipping-field label { font-size: .9rem; }
-.checkout-shipping input:not([type="radio"]), .checkout-shipping select { width: 100%; min-width: 0; padding: .7rem; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-elevated); color: var(--ink); font: inherit; }
+.checkout-shipping input:not([type="radio"]):not([type="checkbox"]), .checkout-shipping select { width: 100%; min-width: 0; padding: .7rem; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-elevated); color: var(--ink); font: inherit; }
 .shipping-location { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; align-items: start; }
-.checkout-shipping input:not([type="radio"]):focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(255, 203, 41, .45); }
+.checkout-shipping input:not([type="radio"]):not([type="checkbox"]):focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(255, 203, 41, .45); }
 .checkout-shipping input[aria-invalid="true"]:not([type="radio"]) { border-color: #b3261e; background: color-mix(in srgb, #b3261e 4%, var(--bg-elevated)); }
 .shipping-field-error { display: flex; gap: .4rem; margin: 0; color: #b3261e; font-size: .82rem; line-height: 1.4; }
 .shipping-field-error::before { content: '!'; flex: none; display: grid; place-items: center; width: 1rem; height: 1rem; margin-top: .05rem; border-radius: 50%; background: #b3261e; color: #fff; font-size: .7rem; font-weight: 700; }
@@ -62,3 +61,47 @@
 .shipping-rates strong { white-space: nowrap; font-size: .9rem; }
 @media (max-width: 800px) { .checkout-grid { grid-template-columns: minmax(0, 1fr); gap: 1rem; } }
 @media (max-width: 420px) { .checkout-items, .checkout-summary { padding: 1rem; } .checkout-item { grid-template-columns: 64px minmax(0, 1fr); gap: .75rem; } .checkout-photo img { width: 64px; height: 64px; } }
+
+/* Saved delivery addresses: cards to pick from, a pencil to change one, a bin to remove it. */
+.saved-addresses { margin-top: 1rem; }
+.saved-addresses fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.saved-addresses legend { margin-bottom: .6rem; font-weight: 500; }
+.saved-addresses ul { display: grid; gap: .6rem; margin: 0; padding: 0; list-style: none; }
+.saved-address { position: relative; display: flex; align-items: flex-start; gap: .5rem; padding: .9rem .75rem .9rem .9rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-elevated); transition: border-color .2s, background-color .2s, box-shadow .2s; animation: saved-address-in .35s var(--ease-out) both; }
+.saved-address:hover { border-color: var(--border-strong); }
+.saved-address.is-selected { border-color: var(--amber); background: color-mix(in srgb, var(--amber) 9%, var(--bg-elevated)); box-shadow: 0 0 0 1px var(--amber); }
+.saved-address-main { flex: 1; display: flex; align-items: flex-start; gap: .75rem; min-width: 0; cursor: pointer; }
+.saved-address-main input { position: absolute; opacity: 0; pointer-events: none; }
+.saved-address:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.saved-address-pin { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--bg-sunken); color: var(--ink-soft); transition: background-color .2s, color .2s, transform .3s var(--ease-out); }
+.saved-address-pin svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.saved-address.is-selected .saved-address-pin { background: var(--amber); color: var(--amber-ink); transform: scale(1.06); }
+.saved-address-text { display: grid; gap: .15rem; min-width: 0; font-size: .9rem; color: var(--ink-soft); overflow-wrap: anywhere; }
+.saved-address-text strong { color: var(--ink); font-weight: 600; }
+.saved-address-tools { flex: none; display: flex; gap: .15rem; }
+.saved-address-icon { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink-soft); cursor: pointer; transition: background-color .15s, color .15s; }
+.saved-address-icon:hover { background: var(--bg-sunken); color: var(--ink); }
+.saved-address-icon:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.saved-address-icon svg { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.saved-address-confirm { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .4rem; font-size: .85rem; animation: saved-address-in .2s var(--ease-out) both; }
+.saved-address-confirm span { width: 100%; text-align: right; color: var(--ink); }
+.saved-address-confirm .btn { margin: 0; }
+.saved-address-danger { background: #b3261e; border-color: #b3261e; color: #fff; }
+.saved-address-danger:hover { background: #8c1d17; border-color: #8c1d17; color: #fff; }
+.saved-address-add { display: inline-flex; align-items: center; gap: .5rem; margin-top: .75rem; padding: .55rem .9rem; border: 1px dashed var(--border-strong); border-radius: var(--radius-pill); background: transparent; color: var(--ink); font: inherit; font-size: .9rem; cursor: pointer; transition: border-color .15s, background-color .15s; }
+.saved-address-add:hover { border-color: var(--amber); background: color-mix(in srgb, var(--amber) 10%, transparent); }
+.saved-address-add svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.saved-address-notice { display: flex; align-items: center; gap: .45rem; margin: .75rem 0 0; font-size: .85rem; color: var(--ink); animation: saved-address-in .3s var(--ease-out) both; }
+.saved-address-notice::before { content: '✓'; display: grid; place-items: center; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--amber); color: var(--amber-ink); font-size: .7rem; font-weight: 700; }
+.saved-address-status { display: flex; align-items: center; gap: .5rem; margin: .75rem 0 0; color: var(--ink-soft); font-size: .85rem; }
+.saved-address-spinner { width: .95rem; height: .95rem; border: 2px solid var(--border-strong); border-top-color: var(--amber); border-radius: 50%; animation: saved-address-spin .7s linear infinite; }
+.saved-addresses fieldset:disabled .saved-address { opacity: .75; }
+.shipping-form.is-panel { margin-top: 1rem; padding: .25rem 1rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-elevated); animation: saved-address-in .3s var(--ease-out) both; }
+.shipping-form-title { margin: .9rem 0 0; font-size: 1rem; font-weight: 600; }
+.shipping-remember { display: flex; align-items: center; gap: .6rem; margin-top: 1.1rem; font-size: .9rem; cursor: pointer; }
+.checkout-shipping .shipping-remember input { width: 1.1rem; height: 1.1rem; margin: 0; accent-color: var(--amber); }
+.shipping-actions { gap: .6rem; }
+@keyframes saved-address-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes saved-address-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .saved-address, .saved-address-confirm, .saved-address-notice, .shipping-form.is-panel { animation: none; } .saved-address-spinner { animation-duration: 1.6s; } }
+@media (max-width: 500px) { .saved-address { flex-wrap: wrap; } .saved-address-confirm { width: 100%; } }

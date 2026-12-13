@@ -17,7 +17,7 @@ export default async function MyOrdersPage({ params, searchParams }: Props) {
   const [copy, result] = await Promise.all([getOrderDictionary(locale), listMyOrders(query.after)]);
   return <article className="orders-page wrap">
     <BackLink href={localePath(locale, '/products')} label={copy.browse} />
-    <h1>{copy.title}</h1><p className="orders-intro">{copy.intro}</p><p className="orders-test-notice">{copy.testNotice}</p>
+    <h1>{copy.title}</h1><p className="orders-intro">{copy.intro}</p>
     <OrderList result={result} copy={copy} locale={locale} />
   </article>;
 }

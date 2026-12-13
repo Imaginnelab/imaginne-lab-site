@@ -24,7 +24,6 @@ export default async function CheckoutResultPage({ params, searchParams }: Props
   return <article className="checkout-page checkout-result wrap">
     {receipt?.cartPurchase ? <RemovePurchasedItems purchase={receipt.cartPurchase} /> : null}
     <BackLink href={localePath(locale, '/checkout')} label={copy.backToCheckout} />
-    <p className="checkout-test-notice">{copy.testNotice}</p>
     <section className="checkout-summary">
       <p className="eyebrow">Imaginne Lab</p><h1>{copy.result[status]}</h1>
       <p>{status === 'paid' ? copy.result.paidDescription : status === 'pending' ? copy.result.pendingDescription : copy.result.unknownDescription}</p>

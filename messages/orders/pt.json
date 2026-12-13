@@ -1,5 +1,5 @@
 {
-  "title": "Meus pedidos", "intro": "Acompanhe suas compras, do nosso estúdio até sua casa.", "testNotice": "Pedidos de teste. Nenhum produto é enviado automaticamente.", "moreResults": "Continue para consultar as compras anteriores.",
+  "title": "Meus pedidos", "intro": "Acompanhe suas compras, do nosso estúdio até sua casa.", "moreResults": "Continue para consultar as compras anteriores.",
   "number": "Pedido #{number}", "placedOn": "Pedido realizado em", "total": "Total", "details": "Ver detalhes do pedido", "back": "Voltar para meus pedidos", "browse": "Explorar a coleção",
   "empty": "Você ainda não tem pedidos", "emptyHelp": "Suas compras concluídas vão aparecer aqui, com o acompanhamento de cada etapa.",
   "signIn": "Entre na sua conta no topo da página para ver seus pedidos.", "configuration": "O histórico de pedidos ainda não está configurado neste ambiente.", "unavailable": "Não foi possível carregar seus pedidos. Tente novamente.",
@@ -12,6 +12,9 @@
   "status": { "payment_pending": "Aguardando pagamento", "confirmed": "Pagamento confirmado", "in_production": "Em produção", "packing": "Preparando envio", "shipped": "Enviado", "delivered": "Entregue", "canceled": "Cancelado" },
   "receipt": {
     "download": "Baixar recibo (PDF)",
+    "downloading": "Gerando recibo…",
+    "downloaded": "Recibo baixado",
+    "downloadFailed": "Não foi possível baixar o recibo. Tente de novo.",
     "title": "RECIBO DE PAGAMENTO",
     "tagline": "Presentes personalizados impressos em 3D",
     "date": "DATA",
@@ -27,8 +30,7 @@
     "tax": "Impostos cobrados",
     "refunded": "Reembolsado",
     "total": "Total pago",
-    "thanks": "Obrigado por apoiar a IMAGINNE WORKS!",
-    "test": "PAGAMENTO DE TESTE - Nenhuma cobrança real foi feita."
+    "thanks": "Obrigado por apoiar a IMAGINNE WORKS!"
   },
   "admin": {
     "rowActions": "Opções de {name}",

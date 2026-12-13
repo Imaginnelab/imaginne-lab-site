@@ -3,7 +3,6 @@
 .orders-page > h1 { margin: .75rem 0 .5rem; font-size: clamp(1.9rem, 4vw, 2.6rem); letter-spacing: -.035em; }
 .orders-intro, .order-date, .order-help { color: var(--ink-soft); }
 .orders-intro { margin-bottom: 1.5rem; }
-.orders-test-notice { padding: .8rem 1rem; margin-bottom: 1.5rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-sunken); color: var(--ink-soft); font-size: .85rem; }
 .orders-list { display: grid; gap: 1.5rem; margin: 0 0 1.5rem; padding: 0; list-style: none; }
 .order-card { overflow: hidden; border: 1px solid var(--border-strong); border-radius: var(--radius-lg); background: var(--bg-elevated); }
 .order-card-head { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem 2rem; padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); background: var(--bg-sunken); font-size: .85rem; }
@@ -206,3 +205,32 @@
   .orders-table-items { min-width: 0; }
   .inbox-text { max-width: none; min-width: 0; }
 }
+
+/* Receipt download: a store-coloured button; the arrow drops into the tray while the PDF is
+   made, then a check is drawn. */
+.order-receipt-wrap { margin-top: 1.25rem; }
+.order-receipt { position: relative; display: flex; align-items: center; justify-content: center; gap: .65rem; width: 100%; padding: .8rem 1.1rem; overflow: hidden; border-radius: var(--radius-pill); background: var(--amber); color: var(--amber-ink); font-weight: 600; font-size: .92rem; text-decoration: none; box-shadow: 0 1px 0 rgba(58, 46, 5, .08), 0 6px 18px -8px rgba(255, 203, 41, .8); transition: transform .2s var(--ease-out), box-shadow .2s, background-color .2s; }
+.order-receipt:hover { transform: translateY(-1px); box-shadow: 0 1px 0 rgba(58, 46, 5, .08), 0 10px 24px -8px rgba(255, 203, 41, .95); }
+.order-receipt:active { transform: translateY(0) scale(.98); }
+.order-receipt:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.order-receipt::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .45) 50%, transparent 70%); transform: translateX(-100%); pointer-events: none; }
+.order-receipt.is-loading { cursor: progress; }
+.order-receipt.is-loading::after { animation: receipt-shine 1.1s ease-in-out infinite; }
+.order-receipt-icon { display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; background: rgba(58, 46, 5, .1); transition: background-color .3s, transform .3s var(--ease-out); }
+.order-receipt-icon svg { width: 1.15rem; height: 1.15rem; overflow: visible; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.order-receipt-arrow { transform-box: fill-box; transition: transform .3s var(--ease-out), opacity .2s; }
+.order-receipt:hover .order-receipt-arrow { transform: translateY(1.5px); }
+.order-receipt.is-loading .order-receipt-arrow { animation: receipt-drop .9s cubic-bezier(.5, 0, .5, 1) infinite; }
+.order-receipt-check { stroke-dasharray: 16; stroke-dashoffset: 16; opacity: 0; }
+.order-receipt.is-done .order-receipt-arrow { opacity: 0; transform: translateY(6px); }
+.order-receipt.is-done .order-receipt-check { opacity: 1; animation: receipt-check .45s .05s var(--ease-out) forwards; }
+.order-receipt.is-done .order-receipt-icon { background: var(--amber-ink); color: var(--amber); animation: receipt-pop .45s var(--ease-out); }
+.order-receipt.is-done .order-receipt-tray { opacity: 0; transition: opacity .2s; }
+.order-receipt-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.order-receipt-error { margin: .6rem 0 0; color: #b3261e; font-size: .82rem; text-align: center; }
+[data-theme="dark"] .order-receipt-error { color: #ffb4ab; }
+@keyframes receipt-drop { 0% { transform: translateY(-5px); opacity: 0; } 35% { opacity: 1; } 70% { transform: translateY(2px); opacity: 1; } 100% { transform: translateY(5px); opacity: 0; } }
+@keyframes receipt-check { to { stroke-dashoffset: 0; } }
+@keyframes receipt-pop { 0% { transform: scale(.8); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes receipt-shine { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .order-receipt, .order-receipt-arrow { transition: none; } .order-receipt.is-loading .order-receipt-arrow, .order-receipt.is-loading::after, .order-receipt.is-done .order-receipt-icon { animation: none; } .order-receipt.is-done .order-receipt-check { animation: none; stroke-dashoffset: 0; } }
