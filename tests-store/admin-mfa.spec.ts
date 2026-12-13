@@ -42,19 +42,24 @@ test('optional by default: the first factor opens the dashboard, and the switch 
   const setup = page.locator('#security-mfa-setup');
   await expect(setup).toBeVisible();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  // The switch shows "on" at once, waiting for the code.
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#security-mfa-state')).toHaveText('Quase ligada: confirme o código do app abaixo para concluir.');
   await expect(setup.getByRole('img', { name: /QR code/ })).toBeVisible();
   await expect(setup.locator('.mfa-secret code')).toHaveText('ISOL ATED SECR ET23');
   await page.locator('.security-mfa').screenshot({ path: 'test-results/security-mfa-setup.png', animations: 'disabled' });
   await setup.getByRole('button', { name: 'Agora não', exact: true }).click();
   await expect(setup).toHaveCount(0);
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  await expect(page.locator('#security-mfa-state')).toHaveText('Desligada. O painel abre só com a senha.');
   await toggle.click();
   await expect(setup).toBeVisible();
   const code = setup.getByLabel('Código de 6 dígitos');
   await code.fill('000000');
   await setup.getByRole('button', { name: 'Confirmar' }).click();
   await expect(setup.locator('#mfa-error')).toContainText('Esse código não funcionou');
-  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  // Still waiting: nothing was turned on in the database.
+  await expect(page.locator('#security-mfa-state')).toContainText('Quase ligada');
   // The right code turns the requirement on at once.
   await code.fill('123456');
   await setup.getByRole('button', { name: 'Confirmar' }).click();

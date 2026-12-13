@@ -185,6 +185,12 @@
 .security-mfa-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-faint); }
 .security-mfa.is-on .security-mfa-state { background: color-mix(in srgb, var(--amber) 22%, var(--bg-elevated)); }
 .security-mfa.is-on .security-mfa-dot { background: var(--forest); box-shadow: 0 0 0 3px rgba(255, 203, 41, .45); }
+/* Switched on, waiting for the code: the switch is on but softer, and the dot pulses. */
+.security-mfa.is-waiting .switch { opacity: .75; }
+.security-mfa.is-waiting .security-mfa-state { background: color-mix(in srgb, var(--amber) 14%, var(--bg-elevated)); }
+.security-mfa.is-waiting .security-mfa-dot { background: var(--amber); animation: security-mfa-pulse 1.4s ease-in-out infinite; }
+@keyframes security-mfa-pulse { 50% { box-shadow: 0 0 0 5px rgba(255, 203, 41, .35); } }
+@media (prefers-reduced-motion: reduce) { .security-mfa.is-waiting .security-mfa-dot { animation: none; } }
 .security-mfa-note { margin: .75rem 0 0; color: var(--ink-soft); font-size: .88rem; }
 .security-mfa-setup { display: grid; gap: .25rem; margin-top: 1.25rem; padding: 1.25rem; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); background: var(--bg); animation: security-mfa-open .35s var(--ease-out); }
 .security-mfa-setup-head h3 { margin: 0 0 .3rem; font-size: 1.05rem; }

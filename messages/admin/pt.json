@@ -356,6 +356,7 @@
     "mfaExplain": "Protege o painel mesmo se uma senha vazar: além da senha, o administrador digita um código de 6 dígitos que o app autenticador do celular gera a cada 30 segundos.",
     "mfaStateOn": "Ligada. Todo administrador precisa do código do app para abrir o painel.",
     "mfaStateOff": "Desligada. O painel abre só com a senha.",
+    "mfaStateWaiting": "Quase ligada: confirme o código do app abaixo para concluir.",
     "mfaSaving": "Salvando…",
     "mfaNeedsFactor": "Para ligar, configure e confirme o seu autenticador nesta sessão.",
     "mfaVerified": "Seu autenticador foi confirmado nesta sessão.",

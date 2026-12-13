@@ -9,7 +9,7 @@ export function AdminOrderFilters({ locale, values, copy, labels }: {
 }) {
   return <Form action={localePath(locale, '/admin/orders')} className="order-filters" aria-label={copy.title}>
     <div><label htmlFor="order-filter-status">{copy.status}</label>
-      <select id="order-filter-status" name="status" defaultValue={values.status}>
+      <select className="site-select" id="order-filter-status" name="status" defaultValue={values.status}>
         {orderFilterStatuses.map((status) => <option value={status} key={status}>{status === 'all' ? copy.all : labels[status]}</option>)}
       </select></div>
     <div><label htmlFor="order-filter-from">{copy.from}</label><input id="order-filter-from" name="from" type="date" defaultValue={values.from} /></div>
