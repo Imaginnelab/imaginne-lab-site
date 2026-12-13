@@ -141,7 +141,22 @@ test('shipping service, destination and cart changes require a fresh valid quote
   await expect(pay).toBeDisabled();
   await page.getByRole('button', { name: 'Calcular frete', exact: true }).click();
   await expect(page.locator('.checkout-shipping [role="alert"]')).toContainText('província');
-  await page.getByRole('combobox', { name: 'Província ou território', exact: true }).selectOption('NU');
+  const province = page.getByRole('combobox', { name: 'Província ou território', exact: true });
+  // Names in the page language, the two-letter code still the value sent.
+  await expect(province.locator('option[value="BC"]')).toHaveText('Colúmbia Britânica (BC)');
+  await expect(province).toHaveValue('BC');
+  await expect(province).toHaveClass(/site-select/);
+  // Where the browser can style the open list, it opens in the site's look.
+  if (await province.evaluate(() => CSS.supports('appearance', 'base-select'))) {
+    await province.click();
+    await expect(province.locator('option[value="NU"]')).toBeVisible();
+    expect(await province.locator('option:checked').evaluate((option) => getComputedStyle(option).fontWeight)).toBe('600');
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: 'test-results/province-select-open.png' });
+    await province.locator('option[value="NU"]').click();
+    await expect(province).toHaveValue('NU');
+  }
+  await province.selectOption('NU');
   await page.getByLabel('Código postal', { exact: true }).fill('X0A0H0');
   await page.getByRole('button', { name: 'Calcular frete', exact: true }).click();
   await expect(page.locator('.checkout-shipping [role="alert"]')).toContainText('Nenhum serviço');
