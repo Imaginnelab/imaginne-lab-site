@@ -57,6 +57,7 @@ const checkoutSessions = new Map();
 const sentEmails = [];
 let resendQuotaUsed = false;
 const recoveries = [];
+const signups = [];
 const checkoutAttempts = new Map();
 const checkoutItems = new Map();
 const billingCustomers = new Map();
@@ -64,6 +65,10 @@ const billingAttempts = new Map();
 const image = await readFile(new URL('../../public/assets/img/hero-vase.jpg', import.meta.url));
 // A real 3D model, so the viewer can be exercised under the site's Content Security Policy.
 const model = await readFile(new URL('../../public/assets/3d/lion-head/lion_head.glb', import.meta.url));
+// A customer with a very long name and e-mail, for the layouts that must hold any length.
+// The second id sees the site in maintenance (the sign-in window then shows the account card).
+const LONG_IDENTITY = { id: '20000000-0000-4000-8000-0000000000ee', maintenanceId: '20000000-0000-4000-8000-0000000000ed', name: 'Maria Guilhermina de Albuquerque Farinela Montenegro dos Santos Oliveira',
+  email: 'guilherme_farinela.compras-importadas+pedidos.especiais@hotmail-empresarial-internacional.example.com' };
 const user = { id: '20000000-0000-4000-8000-000000000001', email: 'admin@isolated.test', aud: 'authenticated', role: 'authenticated', app_metadata: { provider: 'email' }, user_metadata: {}, created_at: '2026-01-01T00:00:00Z' };
 const readBody = async (request) => { let body = ''; for await (const chunk of request) body += chunk; return JSON.parse(body); };
 createServer(async (request, response) => {
@@ -317,6 +322,20 @@ createServer(async (request, response) => {
     if (!sentEmails.some((mail) => mail.key === key)) sentEmails.push({ key, authorization: request.headers.authorization, ...body });
     response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify({ id: 'email_' + sentEmails.length })); return;
   }
+  if (request.method === 'PUT' && url.pathname === '/auth/v1/user') {
+    // A new password (the reset page): the signed-in account, unchanged otherwise.
+    const body = await readBody(request);
+    if (!request.headers.authorization?.endsWith('.isolated') || typeof body.password !== 'string') { response.writeHead(401, { 'Content-Type': 'application/json' }); response.end('{"code":"session_not_found"}'); return; }
+    response.writeHead(200, { 'Content-Type': 'application/json' });
+    response.end(JSON.stringify({ ...user, id: currentUserId, email: 'customer-' + currentUserId.slice(-1) + '@isolated.test' })); return;
+  }
+  if (request.method === 'POST' && url.pathname === '/auth/v1/signup') {
+    // As in production, the address must be confirmed: an account and no session yet.
+    const body = await readBody(request);
+    signups.push({ email: body.email, data: body.data, redirect_to: url.searchParams.get('redirect_to') });
+    response.writeHead(200, { 'Content-Type': 'application/json' });
+    response.end(JSON.stringify({ id: crypto.randomUUID(), aud: 'authenticated', role: '', email: body.email, user_metadata: body.data ?? {}, identities: [] })); return;
+  }
   if (request.method === 'POST' && url.pathname === '/auth/v1/recover') {
     recoveries.push({ ...(await readBody(request)), redirect_to: url.searchParams.get('redirect_to') });
     response.writeHead(200, { 'Content-Type': 'application/json' }); response.end('{}'); return;
@@ -332,6 +351,7 @@ createServer(async (request, response) => {
   if (url.pathname === '/health') data = { ok: true };
   else if (url.pathname === '/__emails') data = sentEmails;
   else if (url.pathname === '/__recoveries') data = recoveries;
+  else if (url.pathname === '/__signups') data = signups;
   else if (url.pathname === '/__writes') data = writes;
   else if (url.pathname === '/__rpc') data = rpcCalls;
   else if (['/rest/v1/security_events', '/rest/v1/admin_audit'].includes(url.pathname)) {
@@ -349,8 +369,8 @@ createServer(async (request, response) => {
     data = pageOf(url, response, data);
     if (request.method === 'HEAD') data = undefined;
   }
-  else if (url.pathname === '/auth/v1/user') data = { ...user, factors: currentUserId === user.id ? mfaFactors : [], id: currentUserId, email: currentUserId === user.id ? user.email : 'customer-' + currentUserId.slice(-1) + '@isolated.test' };
-  else if (url.pathname === '/rest/v1/users') data = { full_name: currentUserId === user.id ? 'Isolated Admin' : 'Cliente Teste', is_admin: currentUserId === user.id };
+  else if (url.pathname === '/auth/v1/user') data = { ...user, factors: currentUserId === user.id ? mfaFactors : [], id: currentUserId, email: currentUserId === user.id ? user.email : [LONG_IDENTITY.id, LONG_IDENTITY.maintenanceId].includes(currentUserId) ? LONG_IDENTITY.email : 'customer-' + currentUserId.slice(-1) + '@isolated.test' };
+  else if (url.pathname === '/rest/v1/users') data = { full_name: currentUserId === user.id ? 'Isolated Admin' : [LONG_IDENTITY.id, LONG_IDENTITY.maintenanceId].includes(currentUserId) ? LONG_IDENTITY.name : 'Cliente Teste', is_admin: currentUserId === user.id };
   else if (url.pathname === '/rest/v1/coupons') data = [];
   else if (url.pathname === '/__contact') data = contactMessages;
   else if (url.pathname === '/rest/v1/contact_messages') {
@@ -361,7 +381,7 @@ createServer(async (request, response) => {
     rows = pageOf(url, response, rows);
     data = request.method === 'HEAD' ? undefined : rows;
   }
-  else if (url.pathname === '/rest/v1/site_settings') data = { maintenance_mode: false, admin_mfa_required: adminMfaRequired };
+  else if (url.pathname === '/rest/v1/site_settings') data = { maintenance_mode: currentUserId === LONG_IDENTITY.maintenanceId, admin_mfa_required: adminMfaRequired };
   else if (url.pathname === '/rest/v1/products') {
     const legacy = url.searchParams.get('id')?.includes('10000000-0000-4000-8000-000000000005');
     if (legacy && url.searchParams.get('select')?.includes('category_pt')) {

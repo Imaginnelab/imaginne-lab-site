@@ -19,6 +19,7 @@ import { ProductsPanel } from '@/components/admin/ProductsPanel';
 import { CouponsPanel } from '@/components/admin/CouponsPanel';
 import { MaintenanceCard } from '@/components/admin/MaintenanceCard';
 import { AdminSessionRefresh } from '@/components/admin/AdminSessionRefresh';
+import { EmailText } from '@/components/site/EmailText';
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -64,7 +65,7 @@ export default async function AdminPage({ params, searchParams }: Props) {
               <div className="admin-account-text">
                 <h2 id="profile-heading" className="visually-hidden">{m.profile}</h2>
                 <p id="admin-name" className="admin-account-name">{user.fullName}</p>
-                <p id="admin-email" className="admin-account-email">{user.email}</p>
+                <p id="admin-email" className="admin-account-email"><EmailText value={user.email} /></p>
                 <p className="admin-role-badge" id="admin-role">
                   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8 4.5 5.6v5.6c0 4.7 3.1 8.6 7.5 10 4.4-1.4 7.5-5.3 7.5-10V5.6z" /><path d="m8.8 12 2.2 2.2 4.2-4.4" /></svg>
                   {m.role}</p>

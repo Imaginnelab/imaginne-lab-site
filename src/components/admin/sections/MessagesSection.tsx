@@ -6,6 +6,7 @@ import { MessageActions } from '@/components/admin/messages/MessageActions';
 import { Pager } from '@/components/navigation/Pager';
 import { fill } from '@/lib/admin/client/text';
 import { adminTabHref } from '@/lib/admin/tabs';
+import { EmailText } from '@/components/site/EmailText';
 
 // A message longer than this opens in full below a short start.
 const SHORT = 180;
@@ -35,7 +36,7 @@ export async function MessagesSection({ locale, query }: { locale: Locale; query
         <tbody>{result.messages.map((message) => <tr key={message.id} className={'inbox-row' + (message.handled ? ' is-handled' : '')}>
           <td data-label={copy.colReceived} className="inbox-date"><time dateTime={message.createdAt}>{date.format(new Date(message.createdAt))}</time></td>
           <th scope="row" className="data-table-title inbox-from"><span className="inbox-name">{message.name}</span>
-            <a href={'mailto:' + encodeURIComponent(message.email).replace(/%40/g, '@')}>{message.email}</a>
+            <a href={'mailto:' + encodeURIComponent(message.email).replace(/%40/g, '@')}><EmailText value={message.email} /></a>
             {message.phone ? <a href={'tel:' + message.phone.replace(/[^0-9+]/g, '')}>{message.phone}</a> : null}</th>
           <td data-label={copy.colMessage} className="inbox-text">{message.message.length > SHORT
             ? <details><summary><span className="inbox-text-start">{message.message.slice(0, SHORT).trimEnd()}…</span> <span className="inbox-more">{copy.readMore}</span></summary><p>{message.message}</p></details>

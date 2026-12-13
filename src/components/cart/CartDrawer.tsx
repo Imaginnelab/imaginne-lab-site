@@ -69,7 +69,16 @@ export default function CartDrawer({ locale, copy, lines, close }: {
       <Link className="btn btn-dark" href={localePath(locale, '/products')} onClick={closeIfCurrentPage}>{copy.startShopping}</Link>
     </div> : <>
       <div className="cart-body" aria-busy={result === null}>
-        {!result ? <p className="cart-feedback" role="status">{copy.loading}</p> : !result.ok ? <div className="cart-feedback" role="alert">
+        {!result ? <div className="cart-loading">
+          {/* The items' shape, shimmering, while prices and photos load; the words are for screen readers. */}
+          <p className="cart-loading-label" role="status">{copy.loading}</p>
+          <ul className="cart-items" aria-hidden="true">{lines.slice(0, 4).map((line) => <li className="cart-item cart-item-skeleton" key={cartLineKey(line)}>
+            <span className="cart-skeleton cart-skeleton-photo" />
+            <span className="cart-skeleton-lines"><span className="cart-skeleton cart-skeleton-name" /><span className="cart-skeleton cart-skeleton-color" />
+              <span className="cart-skeleton cart-skeleton-price" /><span className="cart-skeleton cart-skeleton-quantity" /></span>
+            <span className="cart-skeleton cart-skeleton-remove" />
+          </li>)}</ul>
+        </div> : !result.ok ? <div className="cart-feedback" role="alert">
           <p>{copy.error}</p><button className="btn btn-ghost btn-sm" type="button" onClick={() => setAttempt((value) => value + 1)}>{copy.retry}</button>
         </div> : <ul className="cart-items">{lines.map((line) => {
           const product = products?.get(line.id);
@@ -95,7 +104,7 @@ export default function CartDrawer({ locale, copy, lines, close }: {
         })}</ul>}
       </div>
       <div className="cart-summary">
-        <p className="cart-subtotal"><span>{copy.subtotal}</span><strong>{products ? formatPrice(subtotal, locale) : '—'}</strong></p>
+        <p className="cart-subtotal"><span>{copy.subtotal}</span><strong>{products ? formatPrice(subtotal, locale) : result === null ? <span className="cart-skeleton cart-skeleton-total" aria-hidden="true" /> : '—'}</strong></p>
         {products && incomplete ? <p>{copy.partialTotal}</p> : null}
         <p>{copy.shippingNote}</p>
         <Link className="btn btn-primary" href={localePath(locale, '/checkout')}>{copy.checkout}</Link>

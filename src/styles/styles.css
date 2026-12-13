@@ -41,6 +41,33 @@
 .auth-dialog button:disabled { opacity: .6; cursor: wait; }
 .auth-switch { text-align: center; margin-top: 1rem; color: var(--ink-soft); }
 .auth-intro { margin: -.2rem 0 1rem; text-align: center; color: var(--ink-soft); line-height: 1.55; }
+/* "Check your inbox": an envelope takes in its letter and closes, a check pops in; then the
+   address and the way back. Clean, centred, played once. */
+#auth-title:focus { outline: 0; }
+.auth-sent { display: grid; justify-items: center; gap: .9rem; text-align: center; animation: auth-sent-in .4s var(--ease-out) both; }
+.auth-sent-art { width: 104px; height: 104px; margin-bottom: .2rem; overflow: visible; }
+.auth-sent-halo { fill: color-mix(in srgb, var(--amber) 22%, transparent); transform-origin: 48px 48px; animation: auth-sent-halo .6s var(--ease-out) both; }
+.auth-sent-letter rect { fill: var(--bg-elevated); stroke: var(--ink); stroke-width: 2; }
+.auth-sent-letter path { fill: none; stroke: var(--amber); stroke-width: 2.4; stroke-linecap: round; }
+.auth-sent-letter { transform: translateY(22px); animation: auth-sent-letter .7s .1s cubic-bezier(.65, 0, .35, 1) both; }
+.auth-sent-body { fill: var(--bg-elevated); stroke: var(--ink); stroke-width: 2; }
+.auth-sent-fold { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; opacity: .35; }
+.auth-sent-flap { fill: var(--bg-elevated); stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; transform-origin: 48px 44px; animation: auth-sent-flap .35s .75s cubic-bezier(.33, 1, .68, 1) both; }
+.auth-sent-badge { transform-origin: 72px 70px; animation: auth-sent-badge .45s 1.05s cubic-bezier(.34, 1.56, .64, 1) both; }
+.auth-sent-badge circle { fill: var(--forest); stroke: var(--bg-elevated); stroke-width: 3; }
+.auth-sent-badge path { fill: none; stroke: #FBF9F2; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.auth-sent-text { margin: 0; max-width: 32ch; color: var(--ink); line-height: 1.6; overflow-wrap: anywhere; }
+.auth-sent-text strong { font-weight: 600; }
+.auth-sent-hint { margin: -.2rem 0 .4rem; max-width: 34ch; color: var(--ink-soft); font-size: .9rem; line-height: 1.5; }
+.auth-sent .btn { width: 100%; justify-content: center; }
+.auth-sent-other { padding: .35rem .5rem; border: 0; background: transparent; color: var(--ink-soft); font: inherit; font-size: .9rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.auth-sent-other:hover { color: var(--ink); }
+@keyframes auth-sent-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes auth-sent-halo { from { transform: scale(.6); opacity: 0; } }
+@keyframes auth-sent-letter { from { transform: translateY(-6px); opacity: 0; } 35% { transform: translateY(-6px); opacity: 1; } to { transform: translateY(22px); } }
+@keyframes auth-sent-flap { from { transform: scaleY(0); } }
+@keyframes auth-sent-badge { from { transform: scale(0); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .auth-sent, .auth-sent-art * { animation: none !important; } }
 .auth-forgot { justify-self: end; margin-top: -.55rem; padding: .35rem 0; border: 0; background: transparent; color: var(--ink-soft); font: inherit; font-size: .9rem;
   text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .auth-forgot:hover { color: var(--ink); }
@@ -70,13 +97,16 @@ html[data-auth="pending"] .nav-actions .auth-trigger span { display: none; }
 html[data-auth="pending"] .auth-trigger::after { content: var(--auth-initials, ""); }
 /* Account menu: what the avatar opens. Same surface as the language menu, anchored under the avatar. */
 .account-switch { position: relative; }
-.account-menu { position: absolute; top: calc(100% + 14px); right: 0; z-index: 5; width: 17rem; display: grid; gap: 2px; padding: .4rem; border: 1px solid var(--border); border-radius: 18px; background: var(--bg-elevated); color: var(--ink); box-shadow: 0 1px 2px rgba(var(--shadow-color), .06), 0 18px 40px -16px rgba(var(--shadow-color), .32); transform-origin: top right; animation: lang-menu-in .22s cubic-bezier(.23, 1, .32, 1); }
+/* One column no wider than the menu: a long name or e-mail wraps inside it instead of pushing it wider. */
+.account-menu { position: absolute; top: calc(100% + 14px); right: 0; z-index: 5; width: 17rem; max-width: calc(100vw - 2 * var(--gutter)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; padding: .4rem; border: 1px solid var(--border); border-radius: 18px; background: var(--bg-elevated); color: var(--ink); box-shadow: 0 1px 2px rgba(var(--shadow-color), .06), 0 18px 40px -16px rgba(var(--shadow-color), .32); transform-origin: top right; animation: lang-menu-in .22s cubic-bezier(.23, 1, .32, 1); }
 .account-menu[hidden] { display: none; }
 .account-identity { display: flex; align-items: center; gap: .75rem; padding: .6rem .7rem .8rem; margin-bottom: .3rem; border-bottom: 1px solid var(--border); }
-.account-identity > div { min-width: 0; }
+.account-identity > div { flex: 1; min-width: 0; }
 .account-identity .auth-avatar { width: 40px; height: 40px; font-size: .8rem; }
-.account-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.account-email { color: var(--ink-soft); font-size: .85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Shown whole: the name on up to two lines, the e-mail wrapping where it must (a long address
+   breaks after its @ or dots first). */
+.account-name { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.account-email { margin-top: .1rem; color: var(--ink-soft); font-size: .85rem; line-height: 1.35; overflow-wrap: anywhere; }
 .account-item { display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 44px; padding: .55rem .7rem; border: 0; border-radius: 12px; background: transparent; color: var(--ink-soft); font: inherit; font-size: .92rem; font-weight: 500; text-align: left; transition: color .2s var(--ease-out), background-color .2s var(--ease-out); }
 .account-item:hover, .account-item:focus-visible { color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent); outline: 0; }
 .account-item:focus-visible { box-shadow: inset 0 0 0 2px var(--ink); }

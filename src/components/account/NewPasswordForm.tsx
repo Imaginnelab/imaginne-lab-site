@@ -1,19 +1,23 @@
 'use client';
 
-import { type FormEvent, useRef, useState, useTransition } from 'react';
+import { type FormEvent, useEffect, useRef, useState, useTransition } from 'react';
+import { AccountCard } from '@/components/account/AccountCard';
 import type { AccountDictionary } from '@/i18n/account-dictionaries';
 import { updatePassword } from '@/lib/auth/actions';
 
 type Props = { copy: AccountDictionary['page']; messages: AccountDictionary['account']; email: string; storeHref: string };
 
-// The new password form of the reset page. An account with a second factor is asked for its
-// 6-digit code only when the server says so.
+// The card of the reset page: the new password form, then, once saved, only the confirmation
+// (its own title, text and the way to the store; nothing of the form is left above it). An
+// account with a second factor is asked for its 6-digit code only when the server says so.
 export function NewPasswordForm({ copy, messages, email, storeHref }: Props) {
   const [message, setMessage] = useState('');
   const [needsCode, setNeedsCode] = useState(false);
   const [done, setDone] = useState(false);
   const [pending, start] = useTransition();
   const form = useRef<HTMLFormElement>(null);
+  // The new title takes the focus: it is read out, and focus is not left on a form that is gone.
+  useEffect(() => { if (done) document.getElementById('account-card-title')?.focus(); }, [done]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,14 +44,12 @@ export function NewPasswordForm({ copy, messages, email, storeHref }: Props) {
   }
 
   if (done) {
-    return <div className="account-card-done" role="status">
-      <p className="account-card-success">{copy.doneTitle}</p>
-      <p className="account-card-text">{copy.doneText}</p>
+    return <AccountCard title={copy.doneTitle} text={copy.doneText}>
       <a className="btn btn-primary account-card-action" href={storeHref}>{copy.goStore}</a>
-    </div>;
+    </AccountCard>;
   }
 
-  return <form ref={form} className="account-form" method="post" onSubmit={submit}
+  return <AccountCard title={copy.passwordTitle} text={copy.passwordIntro}><form ref={form} className="account-form" method="post" onSubmit={submit}
     onInput={() => (form.current?.elements.namedItem('confirm') as HTMLInputElement | null)?.setCustomValidity('')}>
     <fieldset disabled={pending}>
       {/* Lets password managers save the new password for the right account. */}
@@ -67,5 +69,5 @@ export function NewPasswordForm({ copy, messages, email, storeHref }: Props) {
       <button className="btn btn-primary" type="submit" aria-busy={pending || undefined}>{pending ? copy.saving : copy.save}</button>
     </fieldset>
     <p className={'account-form-message' + (message ? ' is-error' : '')} role="status" aria-live="polite">{message}</p>
-  </form>;
+  </form></AccountCard>;
 }

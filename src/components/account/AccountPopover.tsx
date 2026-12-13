@@ -7,6 +7,7 @@ import { useCart } from '@/components/cart/CartProvider';
 import type { AccountDictionary } from '@/i18n/account-dictionaries';
 import { signOut } from '@/lib/auth/actions';
 import type { AccountView } from '@/lib/auth/profile';
+import { EmailText } from '@/components/site/EmailText';
 
 type Props = { user: AccountView; t: AccountDictionary['account']; adminHref: string; ordersHref: string; storeHref?: string };
 
@@ -97,7 +98,7 @@ export function AccountPopover({ user, t, adminHref, ordersHref, storeHref }: Pr
           <span className="auth-avatar" aria-hidden="true">{user.initials}</span>
           <div>
             {user.name ? <p className="account-name">{user.name}</p> : null}
-            <p className="account-email">{user.email}</p>
+            <p className="account-email"><EmailText value={user.email} /></p>
           </div>
         </div>
         {storeHref ? (

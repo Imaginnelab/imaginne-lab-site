@@ -570,6 +570,7 @@ html { scrollbar-gutter: stable; }
 .inbox-badge.is-handled { background: var(--bg); color: var(--ink-soft); border: 1px solid var(--border); }
 .inbox-body { display: grid; gap: .8rem; padding: 1.25rem 1.5rem; }
 .inbox-name { font-size: 1.15rem; font-weight: 600; overflow-wrap: anywhere; }
+.inbox-from a { overflow-wrap: anywhere; }
 .inbox-meta { display: flex; flex-wrap: wrap; gap: .5rem 2rem; margin: 0; }
 .inbox-meta div { display: grid; gap: .15rem; }
 .inbox-meta dt { color: var(--ink-soft); font-size: .78rem; }
@@ -726,7 +727,7 @@ html { scrollbar-gutter: stable; }
   radial-gradient(circle at 100% 0, color-mix(in srgb, var(--amber) 18%, transparent), transparent 55%), var(--bg-elevated); }
 .admin-avatar { display: grid; place-items: center; flex: none; width: 64px; height: 64px; border-radius: 50%; background: var(--amber); color: var(--amber-ink); font-size: 1.35rem; font-weight: 700; letter-spacing: .02em; box-shadow: 0 0 0 5px color-mix(in srgb, var(--amber) 22%, transparent); }
 .admin-account-text { display: grid; gap: .15rem; min-width: 0; }
-.admin-account-name { margin: 0; font-size: 1.15rem; font-weight: 600; }
+.admin-account-name { margin: 0; font-size: 1.15rem; font-weight: 600; overflow-wrap: anywhere; }
 .admin-account-email { margin: 0; color: var(--ink-soft); font-size: .9rem; overflow-wrap: anywhere; }
 .admin-role-badge { display: inline-flex; align-items: center; gap: .35rem; justify-self: start; margin: .5rem 0 0; padding: .25rem .7rem .25rem .5rem; border-radius: var(--radius-pill); background: var(--ink); color: var(--bg); font-size: .76rem; font-weight: 600; letter-spacing: .02em; }
 .admin-role-badge svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }

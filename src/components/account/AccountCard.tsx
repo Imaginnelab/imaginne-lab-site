@@ -5,7 +5,7 @@ export function AccountCard({ title, text, children }: { title: string; text?: s
   return <section className="account-card" aria-labelledby="account-card-title">
     <BulbMascot className="account-card-mascot" />
     <p className="account-card-brand">Imaginne Lab</p>
-    <h1 id="account-card-title">{title}</h1>
+    <h1 id="account-card-title" tabIndex={-1}>{title}</h1>
     {text ? <p className="account-card-text">{text}</p> : null}
     {children}
   </section>;

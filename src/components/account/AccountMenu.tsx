@@ -6,6 +6,7 @@ import type { AccountDictionary } from '@/i18n/account-dictionaries';
 import type { Locale } from '@/i18n/config';
 import { requestPasswordReset, signIn, signOut, signUp } from '@/lib/auth/actions';
 import type { AccountView } from '@/lib/auth/profile';
+import { EmailText } from '@/components/site/EmailText';
 
 type Props = {
   // Who is signed in, as decided on the server: the first paint is already right (no avatar flash).
@@ -19,6 +20,21 @@ type Props = {
 };
 
 type Mode = 'login' | 'signup' | 'forgot';
+// After a reset link or a sign-up: the "check your inbox" screen, for this address.
+type Sent = { kind: 'reset' | 'signup'; email: string };
+
+// An envelope taking in its letter, closing, and a small check: drawn once, still when the
+// visitor prefers less motion.
+function MailSent() {
+  return <svg className="auth-sent-art" viewBox="0 0 96 96" aria-hidden="true" focusable="false">
+    <circle className="auth-sent-halo" cx="48" cy="48" r="44" />
+    <g className="auth-sent-letter"><rect x="31" y="22" width="34" height="30" rx="3" /><path d="M37 31h22M37 37h22M37 43h14" /></g>
+    <rect className="auth-sent-body" x="22" y="42" width="52" height="32" rx="5" />
+    <path className="auth-sent-fold" d="M23 72 41 57M73 72 55 57" />
+    <path className="auth-sent-flap" d="M22.5 44 48 61l25.5-17" />
+    <g className="auth-sent-badge"><circle cx="72" cy="70" r="11" /><path d="m67 70 3.5 3.5L77 67" /></g>
+  </svg>;
+}
 
 // The account button and its dialog: sign in, sign up, "My account" and sign out.
 // Markup and classes are the ones of the previous site, so the existing CSS applies unchanged.
@@ -26,6 +42,7 @@ export function AccountMenu({ user, t, locale, adminHref, variant = 'nav', label
   const [mode, setMode] = useState<Mode>('login');
   const [message, setMessage] = useState('');
   const [toast, setToast] = useState('');
+  const [sent, setSent] = useState<Sent | null>(null);
   const [pending, startTransition] = useTransition();
   const [leaving, startLeaving] = useTransition();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -41,6 +58,8 @@ export function AccountMenu({ user, t, locale, adminHref, variant = 'nav', label
   const field = (name: string) => form.current?.elements.namedItem(name) as HTMLInputElement | null;
 
   useEffect(() => () => clearTimeout(toastTimer.current), []);
+  // The new screen's title takes the focus, so it is read out and focus is not left on a hidden form.
+  useEffect(() => { if (sent) document.getElementById('auth-title')?.focus(); }, [sent]);
 
   // After signing out with the dialog open, the form comes back with the e-mail field ready.
   useEffect(() => {
@@ -66,6 +85,7 @@ export function AccountMenu({ user, t, locale, adminHref, variant = 'nav', label
 
   function closed() {
     dismissToast();
+    setSent(null);
     const password = field('password');
     const confirm = field('confirm');
     if (password) password.value = '';
@@ -76,6 +96,7 @@ export function AccountMenu({ user, t, locale, adminHref, variant = 'nav', label
 
   function switchMode(to?: Mode) {
     dismissToast();
+    setSent(null);
     setMessage('');
     const password = field('password');
     const confirm = field('confirm');
@@ -114,14 +135,19 @@ export function AccountMenu({ user, t, locale, adminHref, variant = 'nav', label
         return;
       }
       if (forgot) {
-        // Back at sign-in, the e-mail kept, with the "check your inbox" note on top.
+        // The "check your inbox" screen; the sign-in form behind it keeps the address.
         setMode('login');
-        const email = field('email');
-        if (email) email.value = result.email ?? '';
-        showToast(t[result.message ?? 'resetSent']);
+        setSent({ kind: 'reset', email: result.email ?? '' });
         return;
       }
       target.reset();
+      if (registration && result.message === 'checkEmail') {
+        setMode('login');
+        const email = field('email');
+        if (email) email.value = result.email ?? '';
+        setSent({ kind: 'signup', email: result.email ?? '' });
+        return;
+      }
       if (registration) {
         setMode('login');
         const email = field('email');
@@ -202,8 +228,20 @@ export function AccountMenu({ user, t, locale, adminHref, variant = 'nav', label
       <dialog ref={dialog} className="auth-dialog" id="auth-dialog" aria-labelledby="auth-title" aria-busy={busy} onClose={closed}>
         <button type="button" className="auth-close" aria-label={t.close} onClick={() => dialog.current?.close()}>×</button>
         <p className="eyebrow">Imaginne Lab</p>
-        <h2 id="auth-title">{user ? t.account : registration ? t.signup : forgot ? t.forgotTitle : t.login}</h2>
-        {forgot && !user ? <p className="auth-intro">{t.forgotIntro}</p> : null}
+        <h2 id="auth-title" tabIndex={-1}>{user ? t.account : sent ? t.sentTitle : registration ? t.signup : forgot ? t.forgotTitle : t.login}</h2>
+        {forgot && !user && !sent ? <p className="auth-intro">{t.forgotIntro}</p> : null}
+        {sent && !user ? <div className="auth-sent" role="status">
+          <MailSent />
+          <p className="auth-sent-text">{(sent.kind === 'reset' ? t.resetSentTo : t.signupSentTo).split('{email}').map((piece, index) =>
+            <span key={index}>{index ? <strong><EmailText value={sent.email} /></strong> : null}{piece}</span>)}</p>
+          <p className="auth-sent-hint">{t.sentHint}</p>
+          <button type="button" className="btn btn-primary" onClick={() => {
+            const email = sent.email;
+            switchMode('login');
+            requestAnimationFrame(() => { const input = field('email'); if (input) input.value = email; field('password')?.focus(); });
+          }}>{t.backToLogin}</button>
+          <button type="button" className="auth-sent-other" onClick={() => switchMode(sent.kind === 'reset' ? 'forgot' : 'signup')}>{t.otherEmail}</button>
+        </div> : null}
         <div className="auth-toast" role="status" aria-live="polite" aria-atomic="true" hidden={!toast}>
           <button type="button" aria-label={toast ? `${toast} — ${t.close}` : undefined} onClick={dismissToast}>
             <span>{toast}</span>
@@ -214,7 +252,7 @@ export function AccountMenu({ user, t, locale, adminHref, variant = 'nav', label
           method="post"
           ref={form}
           className={`auth-form${registration ? ' is-registration' : ''}`}
-          hidden={!!user}
+          hidden={!!user || !!sent}
           onSubmit={submit}
           onInput={() => { field('confirm')?.setCustomValidity(''); field('name')?.setCustomValidity(''); }}
         >
@@ -256,7 +294,7 @@ export function AccountMenu({ user, t, locale, adminHref, variant = 'nav', label
             <span className="auth-avatar" aria-hidden="true">{user?.initials}</span>
             <div>
               <p className="auth-full-name">{user?.name}</p>
-              <p className="auth-email">{user?.email}</p>
+              <p className="auth-email"><EmailText value={user?.email} /></p>
             </div>
           </div>
           <div className="auth-account-actions">
@@ -272,7 +310,7 @@ export function AccountMenu({ user, t, locale, adminHref, variant = 'nav', label
           </div>
         </div>
         <p className={`auth-message${message ? ' is-error' : ''}`} role="status" aria-live="polite" aria-atomic="true">{message}</p>
-        <p className="auth-switch" hidden={!!user}>
+        <p className="auth-switch" hidden={!!user || !!sent}>
           <span>{registration || forgot ? '' : t.invitation}</span>{' '}
           <button type="button" disabled={busy} onClick={() => switchMode()}>{forgot ? t.backToLogin : registration ? t.back : t.register}</button>
         </p>
