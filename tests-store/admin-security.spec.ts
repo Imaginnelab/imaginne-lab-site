@@ -18,6 +18,10 @@ test('the dashboard counts recent alerts and the security page lists them and th
   // E-mails that did not go out (here, one over the free plan limit) are announced on top.
   const warning = page.getByRole('alert').filter({ hasText: 'e-mail não foi enviado' });
   await expect(warning).toContainText('1 e-mail não foi enviado nos últimos 7 dias');
+  // ...with the day (UTC, as Resend counts its quota) it happened.
+  const today = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'UTC' }).format(new Date());
+  await expect(warning).toContainText('Por dia (UTC): ' + today + ' (1)');
+  await expect(warning).toContainText('100 e-mails no dia');
   await expect(warning.getByRole('link', { name: 'Ver alertas' })).toHaveAttribute('href', '/pt/admin/?tab=security');
   await warning.screenshot({ path: 'test-results/admin-email-alert.png' });
   // Security is a tab of the dashboard: every alert counted, red while there are recent ones.

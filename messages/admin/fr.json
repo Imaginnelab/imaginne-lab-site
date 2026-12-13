@@ -340,7 +340,7 @@
     "skip": "Pas maintenant, retour au tableau de bord"
   },
   "security": {
-    "emailAlert": {"one": "1 courriel n’a pas été envoyé ces 7 derniers jours", "many": "{n} courriels n’ont pas été envoyés ces 7 derniers jours", "text": "Il peut s’agir de la limite quotidienne du forfait gratuit de Resend ou d’une erreur d’envoi. Voyez quel courriel et pourquoi dans les alertes de Sécurité. Si la raison est « limit », il est temps d’augmenter la limite ou le forfait.", "link": "Voir les alertes"},
+    "emailAlert": {"one": "1 courriel n’a pas été envoyé ces 7 derniers jours", "many": "{n} courriels n’ont pas été envoyés ces 7 derniers jours", "days": "Par jour (UTC) : {list}", "text": "Le forfait gratuit de Resend cesse d’envoyer à 100 courriels par jour (UTC) ou 3 000 par mois, sans rien facturer de plus. Voyez quel courriel et pourquoi dans les alertes de Sécurité. Raison « limit » ou « send_failed » : la limite a été atteinte ce jour-là, il est temps de revoir le forfait.", "link": "Voir les alertes"},
     "title": "Sécurité",
     "intro": "Connexions bloquées, alertes de paiement et chaque modification faite par un administrateur.",
     "open": "Sécurité",

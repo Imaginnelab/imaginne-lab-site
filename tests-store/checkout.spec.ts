@@ -377,13 +377,25 @@ test('a paid checkout holds the stock first and the signed webhook fulfils it on
   await page.getByRole('button', { name: 'Complete test payment' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pagamento confirmado');
   const event = { id: 'evt_isolated_paid', object: 'event', livemode: false, type: 'checkout.session.completed', data: { object: { id: sessionId, object: 'checkout.session' } } };
+  // The day's e-mail quota is used up (Resend's free plan stops at 100): the order is recorded, the
+  // refusal is logged for the admin dashboard, and Stripe is asked to deliver the event again.
+  await request.post('http://127.0.0.1:4312/__resend_quota', { data: { used: true } });
+  const refused = await request.post('/api/stripe/webhook/', signedEvent(event));
+  await request.post('http://127.0.0.1:4312/__resend_quota', { data: { used: false } });
+  expect(refused.status()).toBe(500);
+  expect(await refused.json()).toMatchObject({ received: false, reason: 'email' });
+  const unsent = ((await (await request.get('http://127.0.0.1:4312/__rpc')).json()) as { name: string; body: { p_kind?: string; p_details?: Record<string, unknown> } }[])
+    .filter((call) => call.name === 'note_security_event' && call.body.p_kind === 'email_unsent' && call.body.p_details?.order === sessionId);
+  expect(unsent.map((call) => call.body.p_details)).toEqual([{ email: 'order_paid', reason: 'limit', order: sessionId }]);
+  expect(((await (await request.get('http://127.0.0.1:4312/__emails')).json()) as { key: string }[]).filter((mail) => mail.key === 'order-paid-' + sessionId)).toEqual([]);
+  // Once the quota is back, Stripe's next deliveries send it.
   for (let delivery = 0; delivery < 2; delivery++) {
     const answer = await request.post('/api/stripe/webhook/', signedEvent(event));
     expect(answer.status()).toBe(200);
     expect(await answer.json()).toMatchObject({ received: true, status: 'paid', fulfillment: 'fulfilled' });
   }
   const fulfilled = (await rpc()).filter((call) => call.name === 'fulfill_checkout');
-  expect(fulfilled).toHaveLength(2); // the database decides: the fixture always answers 'fulfilled'
+  expect(fulfilled).toHaveLength(3); // the database decides: the fixture always answers 'fulfilled'
   const session = await (await request.get('http://127.0.0.1:4312/v1/checkout/sessions/' + sessionId)).json();
   expect(fulfilled[0].body).toMatchObject({ p_user: '20000000-0000-4000-8000-000000000001', p_amount: session.amount_total, p_currency: 'cad',
     p_items: [{ product_id: id, quantity: 1 }] });
@@ -404,7 +416,7 @@ test('a paid checkout holds the stock first and the signed webhook fulfils it on
   const forged = signedEvent(event);
   const tampered = await request.post('/api/stripe/webhook/', { ...forged, headers: { ...forged.headers, 'stripe-signature': forged.headers['stripe-signature'].replace(/v1=(.)/, (_, first: string) => 'v1=' + (first === '0' ? '1' : '0')) } });
   expect(tampered.status()).toBe(400);
-  expect((await rpc()).filter((call) => call.name === 'fulfill_checkout')).toHaveLength(2);
+  expect((await rpc()).filter((call) => call.name === 'fulfill_checkout')).toHaveLength(3);
 });
 
 test('when the last unit is already held, the new checkout is closed and the buyer is told about stock', async ({ page, context, request }) => {
@@ -434,6 +446,9 @@ test('an address is saved once, shown as a card, quoted on its own and kept per 
   await expect(remember).toBeChecked();
   await page.getByLabel('Nome do destinatário', { exact: true }).fill('Ana Souza');
   await page.getByLabel('Código postal', { exact: true }).fill('V6B 1A1');
+  // The city comes from the postal code once the list of places has loaded (a separate file:
+  // slow on a busy dev server), as a person would see before going on.
+  await expect(page.getByLabel('Cidade', { exact: true })).toHaveValue('Vancouver', { timeout: 20_000 });
   await page.getByLabel('Endereço', { exact: true }).fill('123 Test Street');
   await page.getByRole('button', { name: 'Calcular frete', exact: true }).click();
   // Saved: the inputs give way to a selected card, and the quote is for it.

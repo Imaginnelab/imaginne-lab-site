@@ -340,7 +340,7 @@
     "skip": "Agora não, voltar ao painel"
   },
   "security": {
-    "emailAlert": {"one": "1 e-mail não foi enviado nos últimos 7 dias", "many": "{n} e-mails não foram enviados nos últimos 7 dias", "text": "Pode ter sido o limite diário do plano gratuito do Resend ou um erro de envio. Veja qual e-mail e o motivo nos alertas de Segurança. Se o motivo for “limit”, é hora de aumentar o limite ou o plano.", "link": "Ver alertas"},
+    "emailAlert": {"one": "1 e-mail não foi enviado nos últimos 7 dias", "many": "{n} e-mails não foram enviados nos últimos 7 dias", "days": "Por dia (UTC): {list}", "text": "O plano gratuito do Resend para de enviar ao chegar a 100 e-mails no dia (UTC) ou 3.000 no mês, sem cobrar nada a mais. Veja qual e-mail e o motivo nos alertas de Segurança. Motivo “limit” ou “send_failed”: o limite foi atingido nesse dia, é hora de rever o plano.", "link": "Ver alertas"},
     "title": "Segurança",
     "intro": "Logins bloqueados, alertas de pagamento e cada alteração feita por um administrador.",
     "open": "Segurança",
