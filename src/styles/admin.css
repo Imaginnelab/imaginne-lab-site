@@ -428,7 +428,9 @@
 }
 .switch[aria-checked="true"] { border-color: var(--amber); background: var(--amber); }
 .switch[aria-checked="true"] .switch-thumb { transform: translateX(22px); background: var(--amber-ink); }
-.switch:disabled { opacity: 0.55; cursor: wait; }
+/* Locked is not loading: the waiting cursor is only for a switch that is saving. */
+.switch:disabled { opacity: 0.55; cursor: not-allowed; }
+.switch[aria-busy="true"] { cursor: progress; }
 
 /* ---------------------------------------------------------
    Infinite lists and most viewed product

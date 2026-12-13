@@ -8,6 +8,7 @@ import { BackLink } from '@/components/navigation/BackLink';
 import { MfaPolicyCard } from '@/components/admin/security/MfaPolicyCard';
 import { fill } from '@/lib/admin/client/text';
 import '@/styles/orders.css';
+import '@/styles/mfa.css';
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -31,7 +32,7 @@ export default async function AdminSecurityPage({ params }: Props) {
     <BackLink href={localePath(locale, '/admin')} label={copy.back} />
     <h1>{copy.title}</h1>
     <p className="orders-intro">{copy.intro}{log.ok ? <> · <strong>{fill(copy.recent, { n: log.recent })}</strong></> : null}</p>
-    <MfaPolicyCard required={admin.mfaRequired} verified={admin.mfa} setupHref={localePath(locale, '/admin-verify')} copy={copy} />
+    <MfaPolicyCard key={String(admin.mfaRequired) + admin.mfa} required={admin.mfaRequired} verified={admin.mfa} copy={copy} mfaCopy={t.mfa} />
     {!log.ok ? <p className="inbox-notice" role="alert">{copy.loadError}</p> : <>
       <section aria-labelledby="security-alerts">
         <h2 id="security-alerts">{copy.alerts}</h2>

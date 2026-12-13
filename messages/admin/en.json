@@ -353,13 +353,15 @@
       "mfa_policy": "Authenticator requirement changed"
     },
     "mfaTitle": "Two-step authenticator",
-    "mfaHelp": "When on, every administrator needs the 6-digit code from an authenticator app to open the dashboard.",
-    "mfaOn": "Required for administrators",
-    "mfaOff": "Optional",
+    "mfaExplain": "Protects the dashboard even if a password leaks: besides the password, an administrator types a 6-digit code that the authenticator app on their phone makes every 30 seconds.",
+    "mfaStateOn": "On. Every administrator needs the app code to open the dashboard.",
+    "mfaStateOff": "Off. The dashboard opens with the password alone.",
     "mfaSaving": "Saving…",
     "mfaNeedsFactor": "To turn it on, set up and confirm your own authenticator in this session.",
-    "mfaSetup": "Set up or confirm my authenticator",
     "mfaVerified": "Your authenticator was confirmed in this session.",
+    "mfaSetupTitle": "Confirm your authenticator to turn it on",
+    "mfaSetupHelp": "As soon as the code is accepted, 2-step verification is turned on for every administrator.",
+    "mfaCancel": "Not now",
     "mfaError": "Could not save. Try again."
   }
 }

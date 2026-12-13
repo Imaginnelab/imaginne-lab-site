@@ -1,15 +1,16 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react';
 import type { AdminDictionary } from '@/i18n/admin-dictionaries';
 import { startMfa, verifyMfa, type MfaStart } from '@/lib/auth/mfa';
 
 type Copy = AdminDictionary['mfa'];
 
 // Second step for administrators: shows the QR code the first time (enrollment), then asks for the
-// 6-digit code. On success the session is at aal2 and the dashboard opens.
-export function MfaStep({ copy, next }: { copy: Copy; next: string }) {
+// 6-digit code. On success the session is at aal2 and the dashboard opens, or, inside another
+// screen (the security page), onDone takes over.
+export function MfaStep({ copy, next = '', onDone, embedded = false, secondary }: { copy: Copy; next?: string; onDone?: () => Promise<void>; embedded?: boolean; secondary?: ReactNode }) {
   const router = useRouter();
   const [step, setStep] = useState<MfaStart | null>(null);
   const [error, setError] = useState('');
@@ -30,7 +31,10 @@ export function MfaStep({ copy, next }: { copy: Copy; next: string }) {
     setError('');
     const result = await verifyMfa({ factorId: step.factorId, code: String(form.get('code') ?? '').replace(/\s/g, '') })
       .catch(() => ({ ok: false as const, error: 'unavailable' as const }));
-    if (result.ok) { router.replace(next); router.refresh(); return; }
+    if (result.ok) {
+      if (onDone) { await onDone(); return; }
+      router.replace(next); router.refresh(); return;
+    }
     setError(result.error === 'rate' ? copy.rate : result.error === 'invalid' ? copy.invalid : copy.error);
     if (input.current) { input.current.value = ''; input.current.focus(); }
   });
@@ -38,9 +42,11 @@ export function MfaStep({ copy, next }: { copy: Copy; next: string }) {
   if (!step) return <p className="mfa-loading" role="status" aria-busy="true">{copy.loading}</p>;
   if (!step.ok) return <div className="mfa-step"><p className="form-error" role="alert">{error}</p>
     <button type="button" className="btn btn-primary" disabled={pending} aria-busy={pending || undefined} onClick={load}>{copy.start}</button></div>;
-  return <form className="mfa-step" action={submit} method="post">
+  const Heading = embedded ? 'h3' : 'h2';
+  // React posts a form whose action is a function by itself (and never puts the code in the address).
+  return <form className={'mfa-step' + (embedded ? ' is-embedded' : '')} action={submit}>
     {step.mode === 'enroll' ? <section aria-labelledby="mfa-enroll-title">
-      <h2 id="mfa-enroll-title">{copy.enrollTitle}</h2>
+      <Heading id="mfa-enroll-title">{copy.enrollTitle}</Heading>
       <p>{copy.enrollHelp}</p>
       {/* eslint-disable-next-line @next/next/no-img-element -- an inline SVG data URI from the auth server */}
       <img className="mfa-qr" src={step.qr} alt={copy.qrAlt} width={180} height={180} />
@@ -51,6 +57,9 @@ export function MfaStep({ copy, next }: { copy: Copy; next: string }) {
         aria-invalid={error ? true : undefined} aria-describedby="mfa-error" disabled={pending} />
     </label>
     <p className="form-error" id="mfa-error" role="alert">{error}</p>
-    <button className="btn btn-primary" type="submit" disabled={pending} aria-busy={pending || undefined}>{pending ? copy.checking : copy.submit}</button>
+    <div className="mfa-actions">
+      <button className="btn btn-primary" type="submit" disabled={pending} aria-busy={pending || undefined}>{pending ? copy.checking : copy.submit}</button>
+      {secondary}
+    </div>
   </form>;
 }

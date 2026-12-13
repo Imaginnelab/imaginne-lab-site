@@ -18,46 +18,67 @@ async function signIn(context: BrowserContext, id: string, aal: 'aal1' | 'aal2')
     domain: 'localhost', path: '/', httpOnly: true, sameSite: 'Lax' }]);
 }
 
-test('optional by default: an administrator gets in at the first factor and may set up the authenticator', async ({ page, context }) => {
+test('optional by default: the first factor opens the dashboard, and the switch sets up the authenticator in place', async ({ page, context }) => {
   await signIn(context, ADMIN, 'aal1');
   await page.goto('/pt/admin/');
   await expect(page).toHaveURL(/\/pt\/admin\/$/);
   await expect(page.locator('#product-new')).toBeVisible();
-
-  await page.goto('/pt/admin/security/');
-  await expect(page.locator('#security-mfa-switch')).toHaveAttribute('aria-checked', 'false');
-  await expect(page.locator('#security-mfa-state')).toHaveText('Opcional');
-  // Turning it on needs a confirmed authenticator in this session: the switch says so and stays off.
-  await expect(page.locator('#security-mfa-switch')).toBeDisabled();
-  await expect(page.locator('.security-mfa')).toContainText('Para ligar, configure e confirme o seu autenticador');
-  await page.getByRole('link', { name: 'Configurar ou confirmar meu autenticador' }).click();
-
-  await expect(page).toHaveURL(/\/pt\/admin-verify\/$/);
+  // The verification page says it is optional and can be skipped.
+  await page.goto('/pt/admin-verify/');
   await expect(page.locator('.mfa-optional')).toContainText('opcional');
   await expect(page.getByRole('link', { name: 'Agora não, voltar ao painel' })).toHaveAttribute('href', '/pt/admin/');
-  await expect(page.getByRole('img', { name: /QR code/ })).toBeVisible();
-  await expect(page.locator('.mfa-secret code')).toHaveText('ISOL ATED SECR ET23');
-  const code = page.getByLabel('Código de 6 dígitos');
+
+  await page.goto('/pt/admin/security/');
+  const toggle = page.locator('#security-mfa-switch');
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  await expect(page.locator('#security-mfa-state')).toHaveText('Desligada. O painel abre só com a senha.');
+  await expect(page.locator('#security-mfa-help')).toContainText('código de 6 dígitos');
+  // Not locked and not "loading": a plain pointer.
+  await expect(toggle).toBeEnabled();
+  expect(await toggle.evaluate((element) => getComputedStyle(element).cursor)).toBe('pointer');
+
+  // Without a confirmed authenticator, the switch opens the setup right here.
+  await toggle.click();
+  const setup = page.locator('#security-mfa-setup');
+  await expect(setup).toBeVisible();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  await expect(setup.getByRole('img', { name: /QR code/ })).toBeVisible();
+  await expect(setup.locator('.mfa-secret code')).toHaveText('ISOL ATED SECR ET23');
+  await page.locator('.security-mfa').screenshot({ path: 'test-results/security-mfa-setup.png', animations: 'disabled' });
+  await setup.getByRole('button', { name: 'Agora não', exact: true }).click();
+  await expect(setup).toHaveCount(0);
+  await toggle.click();
+  await expect(setup).toBeVisible();
+  const code = setup.getByLabel('Código de 6 dígitos');
   await code.fill('000000');
-  await page.getByRole('button', { name: 'Confirmar' }).click();
-  await expect(page.locator('#mfa-error')).toContainText('Esse código não funcionou');
+  await setup.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(setup.locator('#mfa-error')).toContainText('Esse código não funcionou');
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
+  // The right code turns the requirement on at once.
   await code.fill('123456');
-  await page.getByRole('button', { name: 'Confirmar' }).click();
-  await expect(page).toHaveURL(/\/pt\/admin\/$/);
-  await expect(page.locator('#product-new')).toBeVisible();
+  await setup.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(page.locator('#security-mfa-state')).toHaveText('Ligada. Todo administrador precisa do código do app para abrir o painel.');
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
+  await expect(setup).toHaveCount(0);
+  await page.reload();
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
 });
 
-test('an administrator at the second factor switches the requirement on', async ({ page, context }) => {
+test('at the second factor the switch turns the requirement off and on with one click', async ({ page, context }) => {
   await signIn(context, ADMIN, 'aal2');
   await page.goto('/pt/admin-verify/');
   await expect(page).toHaveURL(/\/pt\/admin\/$/);
   await page.goto('/pt/admin/security/');
+  const toggle = page.locator('#security-mfa-switch');
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'false');
   await expect(page.locator('.security-mfa')).toContainText('Seu autenticador foi confirmado nesta sessão');
-  await page.locator('#security-mfa-switch').click();
-  await expect(page.locator('#security-mfa-switch')).toHaveAttribute('aria-checked', 'true');
-  await expect(page.locator('#security-mfa-state')).toHaveText('Exigido para administradores');
-  await page.reload();
-  await expect(page.locator('#security-mfa-switch')).toHaveAttribute('aria-checked', 'true');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('#security-mfa-setup')).toHaveCount(0);
+  await expect(page.locator('#security-mfa-state')).toHaveText('Ligada. Todo administrador precisa do código do app para abrir o painel.');
 });
 
 test('once required, the first factor alone opens no admin page and the step is no longer optional', async ({ page, context }) => {
