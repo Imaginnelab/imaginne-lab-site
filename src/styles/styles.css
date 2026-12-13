@@ -198,6 +198,10 @@ html.incoming-transition .page-transition-text { clip-path: inset(-50% -15% -50%
   --forest-mid: #262F21;
   --amber: #FFCB29;
   --amber-ink: #3A2E05;
+  /* Scrollbars: the site's forest green, darker while hovered or dragged. */
+  --scrollbar: var(--forest);
+  --scrollbar-hover: var(--forest-mid);
+  --scrollbar-active: var(--forest-deep);
   --border: rgba(28, 33, 24, 0.12);
   --border-strong: rgba(28, 33, 24, 0.22);
   --shadow-color: 28, 33, 24;
@@ -225,6 +229,10 @@ html.incoming-transition .page-transition-text { clip-path: inset(-50% -15% -50%
   --border: rgba(243, 241, 229, 0.14);
   --border-strong: rgba(243, 241, 229, 0.26);
   --shadow-color: 0, 0, 0;
+  /* On the dark forest background the bars are a lighter sage of the same green. */
+  --scrollbar: #7F8B70;
+  --scrollbar-hover: #97A387;
+  --scrollbar-active: #AEB99E;
 }
 
 /* ---------------------------------------------------------
@@ -257,7 +265,7 @@ body {
 .site-shell > main { flex: 1 0 auto; }
 .site-shell > .nav, .site-shell > .site-footer { flex-shrink: 0; }
 
-/* Scrollbars: an amber pill (the one accent) floating inside its track, the same in every place
+/* Scrollbars: a pill in the site's forest green (a lighter sage in the dark theme) floating inside its track, the same in every place
    that scrolls: the page, the cart, dialogs, menus, the country list and the select lists. It
    darkens while hovered or dragged. Chromium and Safari draw it from the ::-webkit-scrollbar
    rules; Firefox only takes colours and a thin width. The standard properties are kept to Firefox
@@ -265,9 +273,9 @@ body {
    pseudo-elements once scrollbar-color is set. */
 ::-webkit-scrollbar { width: 14px; height: 14px; }
 ::-webkit-scrollbar-track { background: var(--bg-sunken); }
-::-webkit-scrollbar-thumb { min-height: 48px; border: 4px solid var(--bg-sunken); border-radius: var(--radius-pill); background-color: var(--amber); background-clip: padding-box; }
-::-webkit-scrollbar-thumb:hover { border-width: 3px; background-color: color-mix(in srgb, var(--amber) 88%, var(--amber-ink)); }
-::-webkit-scrollbar-thumb:active { border-width: 3px; background-color: color-mix(in srgb, var(--amber) 76%, var(--amber-ink)); }
+::-webkit-scrollbar-thumb { min-height: 48px; border: 4px solid var(--bg-sunken); border-radius: var(--radius-pill); background-color: var(--scrollbar); background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { border-width: 3px; background-color: var(--scrollbar-hover); }
+::-webkit-scrollbar-thumb:active { border-width: 3px; background-color: var(--scrollbar-active); }
 ::-webkit-scrollbar-corner { background: var(--bg-sunken); }
 /* Inner scroll areas (cart, dialogs, menus) get a slimmer version on their own surface. */
 body *::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -275,8 +283,8 @@ body *::-webkit-scrollbar-track { background: transparent; }
 body *::-webkit-scrollbar-thumb { border-width: 3px; border-color: transparent; }
 body *::-webkit-scrollbar-thumb:hover { border-width: 2px; }
 @supports not selector(::-webkit-scrollbar) {
-  html { scrollbar-color: var(--amber) var(--bg-sunken); }
-  body * { scrollbar-width: thin; scrollbar-color: var(--amber) transparent; }
+  html { scrollbar-color: var(--scrollbar) var(--bg-sunken); }
+  body * { scrollbar-width: thin; scrollbar-color: var(--scrollbar) transparent; }
 }
 
 img { max-width: 100%; display: block; }
@@ -1322,8 +1330,8 @@ button.is-icon[aria-busy="true"] > *, .btn.is-icon[aria-busy="true"] > * { displ
     transition: opacity .18s, translate .18s var(--ease-out), overlay .18s allow-discrete, display .18s allow-discrete;
   }
   .site-select:open::picker(select) { opacity: 1; translate: 0 0; }
-  /* The open list scrolls with the same amber bar as everything else. */
-  .site-select::picker(select) { scrollbar-width: thin; scrollbar-color: var(--amber) transparent; }
+  /* The open list scrolls with the same green bar as everything else. */
+  .site-select::picker(select) { scrollbar-width: thin; scrollbar-color: var(--scrollbar) transparent; }
   @starting-style { .site-select:open::picker(select) { opacity: 0; translate: 0 -4px; } }
   .site-select option { display: flex; align-items: center; gap: .6rem; padding: .6rem .75rem; border-radius: 8px; font-size: .95rem; cursor: pointer; }
   .site-select option:hover, .site-select option:focus-visible { outline: none; background: var(--bg-sunken); }
