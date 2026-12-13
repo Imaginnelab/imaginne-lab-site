@@ -139,12 +139,16 @@ test('shipping service, destination and cart changes require a fresh valid quote
   await expect(page.locator('.checkout-total')).toContainText('104,80');
   await page.getByLabel('Código postal', { exact: true }).fill('K1A0B1');
   await expect(pay).toBeDisabled();
-  await page.getByRole('button', { name: 'Calcular frete', exact: true }).click();
-  // A postal code from another province is flagged beside the field, naming the letters it should start with.
+  // A postal code of another province moves the province with it; the city typed by the person stays.
   await expect(page.locator('#shipping-postal-code')).toHaveValue('K1A 0B1');
+  const province = page.getByRole('combobox', { name: 'Província ou território', exact: true });
+  await expect(province).toHaveValue('ON');
+  await expect(page.getByLabel('Cidade', { exact: true })).toHaveValue('Vancouver');
+  await expect(page.locator('#shipping-postal-code')).not.toHaveAttribute('aria-invalid', 'true');
+  // Choosing another province by hand flags the code beside the field, naming the letters it should start with.
+  await province.selectOption('BC');
   await expect(page.locator('#shipping-postal-code')).toHaveAttribute('aria-invalid', 'true');
   await expect(page.locator('#shipping-postal-code-error')).toHaveText('Esse código postal não é de Colúmbia Britânica. Lá ele começa com V.');
-  const province = page.getByRole('combobox', { name: 'Província ou território', exact: true });
   // Names in the page language, the two-letter code still the value sent.
   await expect(province.locator('option[value="BC"]')).toHaveText('Colúmbia Britânica (BC)');
   await expect(province).toHaveValue('BC');
@@ -167,6 +171,53 @@ test('shipping service, destination and cart changes require a fresh valid quote
   await expect(pay).toBeDisabled();
 });
 
+
+test('the postal code comes first and fills in the province and, when known, the city', async ({ page, context }) => {
+  await signInLocally(context);
+  await page.addInitScript(({ id, colorId }) => localStorage.setItem('imaginne-cart-v1', JSON.stringify([{ id, colorId, quantity: 1 }])), { id, colorId });
+  await page.goto('/pt/checkout/');
+  const form = page.locator('.checkout-shipping form');
+  await expect(form.locator('#shipping-line2')).toBeVisible();
+  expect(await form.locator('input:not([type="radio"]), select').evaluateAll((fields) => fields.map((field) => field.id)))
+    .toEqual(['shipping-name', 'shipping-postal-code', 'shipping-province', 'shipping-city', 'shipping-line1', 'shipping-line2']);
+  const postal = page.getByLabel('Código postal', { exact: true }), city = page.getByLabel('Cidade', { exact: true });
+  const province = page.getByRole('combobox', { name: 'Província ou território', exact: true });
+  await expect(postal).toHaveAccessibleDescription(/Comece pelo código postal/);
+  await postal.fill('M5V 3L9');
+  await expect(province).toHaveValue('ON');
+  await expect(city).toHaveValue('Toronto');
+  await expect(city).toHaveClass(/is-filled/);
+  await expect(city).toHaveAccessibleDescription('Preenchida pelo código postal. Confira e altere se precisar.');
+  await page.locator('.checkout-shipping').screenshot({ path: 'test-results/shipping-postal-first.png', animations: 'disabled' });
+  // Another code replaces a city it filled in, and a merged borough gives its city.
+  await postal.fill('h2x1y4');
+  await expect(province).toHaveValue('QC');
+  await expect(city).toHaveValue('Montréal');
+  // A city the person typed is never replaced.
+  await city.fill('Westmount');
+  await expect(city).not.toHaveClass(/is-filled/);
+  await postal.fill('T2P 1J9');
+  await expect(province).toHaveValue('AB');
+  await expect(city).toHaveValue('Westmount');
+  // A rural code covers many towns: no guess, and the towns of the province are suggested.
+  await city.fill('');
+  await postal.fill('T0A 1A0');
+  await expect(province).toHaveValue('AB');
+  await expect(city).toHaveValue('');
+  await expect(city).toHaveAttribute('list', 'shipping-city-list');
+  await expect(page.locator('#shipping-city-list option[value="Calgary"]')).toHaveCount(1);
+  await expect(page.locator('#shipping-city-list option[value="Toronto"]')).toHaveCount(0);
+  // The data is credited, as its licence asks.
+  await expect(form.getByRole('link', { name: 'GeoNames' })).toHaveAttribute('href', 'https://www.geonames.org/');
+  // A filled-in address is quoted like a typed one.
+  await page.getByLabel('Nome do destinatário', { exact: true }).fill('Test Recipient');
+  await postal.fill('V6B 1A1');
+  await expect(city).toHaveValue('Vancouver');
+  await expect(province).toHaveValue('BC');
+  await page.getByLabel('Endereço', { exact: true }).fill('123 Test Street');
+  await page.getByRole('button', { name: 'Calcular frete', exact: true }).click();
+  await expect(page.getByRole('radio', { name: /Expedited Parcel/ })).toBeVisible();
+});
 
 test('a wrong address is pointed out field by field before any quote', async ({ page, context }) => {
   await signInLocally(context);
