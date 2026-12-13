@@ -202,6 +202,8 @@
         "phoneCountry": "Phone country",
         "phoneSuggested": "Most used",
         "phoneAll": "All countries",
+        "phoneSearch": "Search country or code",
+        "phoneNoResults": "No country found",
         "email": "Email",
         "message": "Comments",
         "messagePlaceholder": "Your idea, the size you need, a deadline, or a question about an order…",

@@ -202,6 +202,8 @@
         "phoneCountry": "País do telefone",
         "phoneSuggested": "Mais usados",
         "phoneAll": "Todos os países",
+        "phoneSearch": "Buscar país ou código",
+        "phoneNoResults": "Nenhum país encontrado",
         "email": "E-mail",
         "message": "Comentários",
         "messagePlaceholder": "Sua ideia, o tamanho que precisa, um prazo ou uma dúvida sobre um pedido…",

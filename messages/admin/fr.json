@@ -356,6 +356,7 @@
     "mfaExplain": "Protège le tableau de bord même si un mot de passe fuite : en plus du mot de passe, l’administrateur saisit un code à 6 chiffres que l’application d’authentification du téléphone génère toutes les 30 secondes.",
     "mfaStateOn": "Activée. Chaque administrateur a besoin du code de l’application pour ouvrir le tableau de bord.",
     "mfaStateOff": "Désactivée. Le tableau de bord s’ouvre avec le mot de passe seul.",
+    "mfaStateWaiting": "Presque activée : confirmez le code de l’application ci-dessous pour terminer.",
     "mfaSaving": "Enregistrement…",
     "mfaNeedsFactor": "Pour l’activer, configurez et confirmez votre propre application d’authentification dans cette session.",
     "mfaVerified": "Votre application d’authentification a été confirmée dans cette session.",

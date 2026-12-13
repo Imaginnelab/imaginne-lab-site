@@ -31,20 +31,23 @@ export function MfaPolicyCard({ required, verified, copy, mfaCopy }: { required:
     start(() => save(!on));
   }
 
-  return <section className={'admin-card security-mfa' + (on ? ' is-on' : '')} aria-labelledby="security-mfa-title">
+  // While the setup is open the switch already shows "on", waiting for the code; "Not now"
+  // puts it back. The requirement itself only changes once the code is accepted.
+  const waiting = setup && !on;
+  return <section className={'admin-card security-mfa' + (on ? ' is-on' : '') + (waiting ? ' is-waiting' : '')} aria-labelledby="security-mfa-title">
     <div className="security-mfa-head">
       <div className="security-mfa-copy">
         <h2 id="security-mfa-title">{copy.mfaTitle}</h2>
         <p id="security-mfa-help">{copy.mfaExplain}</p>
       </div>
-      <button className="switch is-icon" id="security-mfa-switch" type="button" role="switch" aria-checked={on}
+      <button className="switch is-icon" id="security-mfa-switch" type="button" role="switch" aria-checked={on || waiting}
         aria-labelledby="security-mfa-title" aria-describedby="security-mfa-state" aria-expanded={!on && !verified ? setup : undefined}
         aria-controls={!on && !verified ? 'security-mfa-setup' : undefined}
         disabled={pending} aria-busy={pending ? 'true' : undefined} onClick={toggle}><span className="switch-thumb" /></button>
     </div>
     <p className="security-mfa-state" id="security-mfa-state" aria-live="polite">
       <span className="security-mfa-dot" aria-hidden="true" />
-      {pending ? copy.mfaSaving : on ? copy.mfaStateOn : copy.mfaStateOff}
+      {pending ? copy.mfaSaving : on ? copy.mfaStateOn : waiting ? copy.mfaStateWaiting : copy.mfaStateOff}
     </p>
     {verified && !on ? <p className="security-mfa-note">{copy.mfaVerified}</p> : null}
     {setup && !on ? <div className="security-mfa-setup" id="security-mfa-setup">
