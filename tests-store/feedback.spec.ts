@@ -416,3 +416,23 @@ test('every scrollbar is amber: the page, inner areas and the open select lists'
   expect(rules.found['body ::-webkit-scrollbar-thumb'] ?? rules.found['body *::-webkit-scrollbar-thumb']).not.toMatch(/background/);
   expect(rules.found['.site-select::picker(select)']).toContain('scrollbar-color: var(--amber) transparent');
 });
+
+test('the product page shows its photos like the catalogue: 4:5, edge to edge, thumbnails uncut', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('/products/' + id + '/');
+  const main = page.locator('.product-detail-photo');
+  await page.waitForFunction(() => [...document.querySelectorAll('.product-detail-photo img')].some((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0));
+  const box = (await main.boundingBox())!;
+  expect(box.width / box.height).toBeCloseTo(0.8, 1);
+  // The photo fills the frame: no bands of background beside a tall picture.
+  expect(await main.locator('> img').first().evaluate((image) => getComputedStyle(image).objectFit)).toBe('cover');
+  const thumb = (await page.locator('.product-thumbnail').first().boundingBox())!;
+  expect(thumb.width / thumb.height).toBeCloseTo(0.8, 1);
+  // Many photos: the column never runs past the main photo; it scrolls instead.
+  const column = page.locator('.product-thumbnails');
+  await column.evaluate((list) => { const first = list.querySelector('.product-thumbnail')!; for (let index = 0; index < 8; index++) list.append(first.cloneNode(true)); });
+  const [rail, photo] = [(await column.boundingBox())!, (await main.boundingBox())!];
+  expect(rail.y + rail.height).toBeLessThanOrEqual(photo.y + photo.height + 1);
+  expect(await column.evaluate((list) => list.scrollHeight > list.clientHeight)).toBe(true);
+  await page.locator('.product-gallery').screenshot({ path: 'test-results/product-gallery-4x5.png' });
+});
