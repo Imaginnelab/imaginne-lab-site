@@ -71,7 +71,8 @@ async function sessionEvent(stripe: Client, type: string, id: string): Promise<F
   // again (everything above is idempotent); the e-mail is marked on the order once it is sent.
   if (result.value === 'fulfilled' || result.value === 'duplicate') {
     const email = await sendOrderPaidEmail(stripe, session);
-    // Over the e-mail budget, Stripe's later deliveries (for up to three days) send it then.
+    // Resend's daily quota used up (free plan): Stripe's later deliveries, for up to three days,
+    // send it once the quota is back. Each refusal is logged for the admin dashboard.
     if (email === 'retry' || email === 'limited') return retry('email');
   }
   return ok({ status: 'paid', fulfillment: result.value });

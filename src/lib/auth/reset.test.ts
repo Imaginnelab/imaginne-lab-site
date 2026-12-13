@@ -54,6 +54,12 @@ test('when the auth server is out of e-mails for the hour, the dashboard is told
   expect(state.events).toEqual([['email_unsent', { email: 'password_reset', reason: 'limit' }]]);
 });
 
+test('when the e-mail server refuses the message (quota used up), it is logged and the person is told to try later', async () => {
+  state.reset.mockResolvedValue({ error: { code: 'unexpected_failure', status: 500, message: 'Error sending recovery email' } });
+  expect(await requestPasswordReset(form({ email: 'ana@example.com' }))).toMatchObject({ ok: false, message: 'unavailable' });
+  expect(state.events).toEqual([['email_unsent', { email: 'password_reset', reason: 'send_failed' }]]);
+});
+
 test('reset requests over the limit never reach the auth server', async () => {
   state.allowed = false;
   expect(await requestPasswordReset(form({ email: 'ana@example.com' }))).toMatchObject({ ok: false, message: 'rate' });

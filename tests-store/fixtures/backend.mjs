@@ -55,6 +55,7 @@ function pageOf(url, response, rows) {
 const checkoutSessions = new Map();
 // What the site asked Resend to send, and the password resets it asked the auth server for.
 const sentEmails = [];
+let resendQuotaUsed = false;
 const recoveries = [];
 const checkoutAttempts = new Map();
 const checkoutItems = new Map();
@@ -299,14 +300,19 @@ createServer(async (request, response) => {
     savedAddresses.set(body.userId, body.rows.map((row, index) => ({ ...row, id: row.id ?? crypto.randomUUID(), updated_at: Date.now() - index })));
     response.writeHead(200, { 'Content-Type': 'application/json' }); response.end('true'); return;
   }
-  if (request.method === 'POST' && url.pathname === '/rest/v1/rpc/take_email_slot') {
-    const body = await readBody(request);
-    rpcCalls.push({ name: 'take_email_slot', body });
+  if (request.method === 'POST' && url.pathname === '/__resend_quota') {
+    // Lets a test play Resend's free plan after its 100 e-mails of the day.
+    resendQuotaUsed = (await readBody(request)).used === true;
     response.writeHead(200, { 'Content-Type': 'application/json' }); response.end('true'); return;
   }
   if (request.method === 'POST' && url.pathname === '/resend/emails') {
     const body = await readBody(request);
     const key = request.headers['idempotency-key'];
+    if (resendQuotaUsed) {
+      // Resend's answer once the plan's daily quota is used: nothing sent, nothing billed.
+      response.writeHead(429, { 'Content-Type': 'application/json' });
+      response.end(JSON.stringify({ statusCode: 429, name: 'daily_quota_exceeded', message: 'You have reached your daily email sending quota.' })); return;
+    }
     // Resend's idempotency: the same key within 24 hours sends nothing new.
     if (!sentEmails.some((mail) => mail.key === key)) sentEmails.push({ key, authorization: request.headers.authorization, ...body });
     response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify({ id: 'email_' + sentEmails.length })); return;

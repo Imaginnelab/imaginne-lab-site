@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 
-// 20261216_email_budget in a full PostgreSQL in memory (PGlite). Never touches the real backend.
+// 20261216_email_budget, then 20261217_drop_email_budget, in a full PostgreSQL in memory (PGlite). Never touches the real backend.
 // Usage: node tests-store/check-email-budget-migration.mjs <npm prefix with pglite>
 if (!process.argv[2]) throw new Error('Provide the temporary npm prefix containing @electric-sql/pglite.');
 const { PGlite } = createRequire(import.meta.url)(resolve(process.argv[2], 'node_modules/@electric-sql/pglite'));
@@ -62,7 +62,17 @@ try {
   assert.equal(await take(3, 800, 'server-secret'), true, 'old sends no longer count');
   await db.exec('reset role');
   assert.equal((await rows('select count(*)::int as n from public.email_sends'))[0].n, 1, 'old rows deleted');
-  console.log('email_budget migration: all checks passed');
+
+  // 20261217: the store stops counting its own e-mails (Resend's free plan stops by itself). The
+  // counter and its log are gone, the 'email_unsent' alert kind stays.
+  await db.exec(await readFile(new URL('../supabase/migrations/20261217_drop_email_budget.sql', import.meta.url), 'utf8'));
+  assert.deepEqual(await rows("select proname from pg_proc where proname = 'take_email_slot'"), [], 'take_email_slot dropped');
+  assert.deepEqual(await rows("select relname from pg_class where relname = 'email_sends'"), [], 'email_sends dropped');
+  await db.exec(`insert into public.security_events (kind, details) values ('email_unsent', '{"email":"order_paid","reason":"limit"}')`);
+  await fails("insert into public.security_events (kind) values ('anything')", '23514', 'unknown kinds still refused');
+  // Running it again changes nothing.
+  await db.exec(await readFile(new URL('../supabase/migrations/20261217_drop_email_budget.sql', import.meta.url), 'utf8'));
+  console.log('email_budget and drop_email_budget migrations: all checks passed');
 } finally {
   await db.close();
 }

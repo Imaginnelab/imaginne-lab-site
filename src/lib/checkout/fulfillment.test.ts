@@ -180,7 +180,7 @@ test('a paid order e-mails the buyer once; a temporary e-mail failure asks Strip
   expect(state.emails).toHaveLength(2);
   state.email = 'retry';
   expect(await handleStoreEvent(stripe, event('checkout.session.completed'))).toEqual({ status: 500, body: { received: false, reason: 'email' } });
-  // Over the e-mail budget: Stripe delivers the event again later, when there is room.
+  // Resend's daily quota used up: Stripe delivers the event again later, after the reset.
   state.email = 'limited';
   expect((await handleStoreEvent(stripe, event('checkout.session.completed'))).status).toBe(500);
   // A refused message or no e-mail set up never blocks the order.

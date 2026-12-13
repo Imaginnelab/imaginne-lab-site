@@ -76,8 +76,10 @@ export async function signUp(form: FormData): Promise<AccountState> {
       options: { data: { name: parsed.data.name, locale: accountLocale(text(form, 'locale')) }, emailRedirectTo: await siteUrl(text(form, 'locale')) },
     });
     if (error && !isExistingAccount(error.code)) {
-      // The confirmation e-mail could not go out: the hourly ceiling of account e-mails was hit.
-      if (error.code === 'over_email_send_rate_limit') await noteSecurityEvent('email_unsent', { email: 'signup_confirmation', reason: 'limit' });
+      // The confirmation e-mail could not go out: the auth server's hourly ceiling, or the SMTP
+      // server (Resend) refused it, usually because the plan's daily quota is used up.
+      const unsent = emailFailure(error);
+      if (unsent) await noteSecurityEvent('email_unsent', { email: 'signup_confirmation', reason: unsent });
       return { ok: false, message: signUpFailure(error.code), email };
     }
     confirmsByEmail = !error && !data.session;
@@ -98,6 +100,15 @@ export async function signOut(): Promise<AccountState> {
   }
   refresh();
   return { ok: true };
+}
+
+// Why the auth server did not send an account e-mail, or null when the error is about something
+// else. Supabase answers 500 (unexpected_failure, "Error sending ... email") when its SMTP server
+// refuses the message: with Resend's free plan, that is the daily quota being used up.
+function emailFailure(error: { code?: string; status?: number; message?: string }): 'limit' | 'send_failed' | null {
+  if (error.code === 'over_email_send_rate_limit') return 'limit';
+  if (error.code === 'unexpected_failure' || (error.status ?? 0) >= 500 || /sending .*email/i.test(error.message ?? '')) return 'send_failed';
+  return null;
 }
 
 const accountLocale = (value: string): Locale => (isLocale(value) ? value : 'en');
@@ -131,7 +142,9 @@ export async function requestPasswordReset(form: FormData): Promise<AccountState
     const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
       redirectTo: await siteUrl(text(form, 'locale'), '/account/password'),
     });
-    if (error?.code === 'over_email_send_rate_limit') await noteSecurityEvent('email_unsent', { email: 'password_reset', reason: 'limit' });
+    const unsent = error ? emailFailure(error) : null;
+    if (unsent) await noteSecurityEvent('email_unsent', { email: 'password_reset', reason: unsent });
+    if (unsent === 'send_failed') return { ok: false, message: 'unavailable', email };
     if (error?.code === 'over_email_send_rate_limit' || error?.code === 'over_request_rate_limit') return { ok: false, message: 'rate', email };
     if (error && !error.code) return { ok: false, message: 'unavailable', email };
   } catch {

@@ -340,7 +340,7 @@
     "skip": "Not now, back to the dashboard"
   },
   "security": {
-    "emailAlert": {"one": "1 email was not sent in the last 7 days", "many": "{n} emails were not sent in the last 7 days", "text": "It may have been the daily limit of the free Resend plan or a sending error. See which email and why in the Security alerts. If the reason is “limit”, it is time to raise the limit or the plan.", "link": "See alerts"},
+    "emailAlert": {"one": "1 email was not sent in the last 7 days", "many": "{n} emails were not sent in the last 7 days", "days": "Per day (UTC): {list}", "text": "The free Resend plan stops sending once it reaches 100 emails in a day (UTC) or 3,000 in a month, and charges nothing more. See which email and why in the Security alerts. Reason “limit” or “send_failed”: the limit was reached that day, time to review the plan.", "link": "See alerts"},
     "title": "Security",
     "intro": "Blocked sign-ins, payment alerts and every change made by an administrator.",
     "open": "Security",
