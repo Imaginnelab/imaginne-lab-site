@@ -246,18 +246,44 @@ test('administrators read contact messages, mark them handled and delete them; v
   await contact.getByRole('button', { name: 'Envoyer le message', exact: true }).click();
   await expect(contact.locator('.contact-status')).toContainText('Merci');
 
-  const visitor = await request.get('/pt/admin/messages/', { maxRedirects: 0 });
-  expect(visitor.status()).toBe(307);
-  expect(await visitor.text()).not.toContain('Message Admin');
+  for (const path of ['/pt/admin/messages/', '/pt/admin/?tab=messages']) {
+    const visitor = await request.get(path, { maxRedirects: 0 });
+    expect(visitor.status(), path).toBe(307);
+    expect(await visitor.text()).not.toContain('Message Admin');
+  }
 
   await signInLocally(context);
   await page.goto('/pt/admin/');
-  // Messages is a tab of the dashboard bar, with the count of new ones.
-  const tab = page.locator('#admin-messages-link');
-  await expect(tab).toHaveAccessibleName(/^Mensagens · \d+ nova/);
+  // Messages is a tab of the dashboard, with how many messages there are and how many are new.
+  const tab = page.locator('#tab-messages');
+  await expect(tab).toHaveAccessibleName(/^Mensagens, \d+ no total · \d+ nova/);
+  await expect(tab.locator('.admin-tab-count')).toHaveClass(/is-attention/);
+  await expect(tab.locator('.admin-tab-count')).toHaveText(/^\d+$/);
+  // Opening it shows the tab at once with a loading state, then the list, without leaving the page.
+  await page.locator('#products').evaluate((element) => { element.dataset.kept = 'yes'; });
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  const admin = (url: URL) => url.pathname.startsWith('/pt/admin');
+  await page.route(admin, async (route) => {
+    if (route.request().method() === 'POST' && route.request().headers()['next-action']) await held;
+    await route.continue();
+  });
   await tab.click();
-  await expect(page).toHaveURL(/\/pt\/admin\/messages\/$/);
-  await expect(page.locator('#admin-messages-link')).toHaveAttribute('aria-current', 'page');
+  await expect(tab).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#messages .admin-panel-loading')).toBeVisible();
+  await expect(page.locator('#messages')).toHaveAttribute('aria-busy', 'true');
+  await expect(page.locator('#products')).toBeHidden();
+  await expect(page).toHaveURL(/\/pt\/admin\/\?tab=messages$/);
+  release();
+  await expect(page.locator('#messages .admin-panel-loading')).toHaveCount(0);
+  await page.unroute(admin);
+  // Back and forth is instant: Products was never drawn again and Messages stays loaded.
+  await page.locator('#tab-products').click();
+  await expect(page.locator('#products')).toHaveAttribute('data-kept', 'yes');
+  await expect(page).toHaveURL(/\/pt\/admin\/$/);
+  await tab.click();
+  await expect(page.locator('#messages .admin-panel-loading')).toHaveCount(0);
+  await expect(page.locator('#messages .inbox-table')).toBeVisible();
   await expect(page.locator('.inbox-table thead th')).toHaveText(['Recebida', 'Remetente', 'Mensagem', 'Idioma', 'Status', 'Ações']);
   const row = page.locator('.inbox-table tbody tr').filter({ hasText: 'Message Admin' });
   await expect(row).toContainText('Bonjour, un cadre lumineux ?');
@@ -275,7 +301,10 @@ test('administrators read contact messages, mark them handled and delete them; v
 
 test('the inbox shows twenty messages a page with the page count, and turns into cards on a phone', async ({ page, context }) => {
   await signInLocally(context);
+  // The address of the old page opens the Messages tab of the dashboard.
   await page.goto('/pt/admin/messages/');
+  await expect(page).toHaveURL(/\/pt\/admin\/\?tab=messages$/);
+  await expect(page.locator('#tab-messages')).toHaveAttribute('aria-selected', 'true');
   const rows = page.locator('.inbox-table tbody tr');
   const pager = page.getByRole('navigation', { name: 'Paginação' });
   await expect(rows).toHaveCount(20);
@@ -283,7 +312,8 @@ test('the inbox shows twenty messages a page with the page count, and turns into
   const total = Number((await pager.locator('.pager-where span').innerText()).match(/de (\d+)$/)![1]);
   expect(total).toBeGreaterThan(20);
   await pager.getByRole('link', { name: 'Próxima' }).click();
-  await expect(page).toHaveURL(/\?page=2$/);
+  await expect(page).toHaveURL(/\?tab=messages&page=2#admin-tabs$/);
+  await expect(page.locator('#tab-messages')).toHaveAttribute('aria-selected', 'true');
   // (Other tests may send messages meanwhile, so only the shape of the numbers is fixed.)
   await expect(pager.locator('.pager-where span')).toHaveText(/^21–\d+ de \d+$/);
   expect(await rows.count()).toBeGreaterThan(0);
@@ -291,12 +321,12 @@ test('the inbox shows twenty messages a page with the page count, and turns into
   // The oldest message is on the last page.
   await expect(page.locator('.inbox-table')).toContainText('Arquivo 24');
   await pager.getByRole('link', { name: 'Anterior' }).click();
-  await expect(page).toHaveURL(/\/pt\/admin\/messages\/$/);
+  await expect(page).toHaveURL(/\/pt\/admin\/\?tab=messages#admin-tabs$/);
   await expect(rows).toHaveCount(20);
   // A page that does not exist goes to the last one; nonsense goes to the first.
   await page.goto('/pt/admin/messages/?page=99');
-  await expect(page).toHaveURL(/\?page=2$/);
-  await page.goto('/pt/admin/messages/?page=abc');
+  await expect(page).toHaveURL(/\?tab=messages&page=2$/);
+  await page.goto('/pt/admin/?tab=messages&page=abc');
   await expect(pager.locator('.pager-where strong')).toHaveText(/^Página 1 de/);
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -317,7 +347,7 @@ test('the content security policy blocks nothing the pages need, for visitors an
   await page.locator('.product-detail-photo img').first().click();
   await expect(page.locator('.product-zoom')).toBeVisible();
   await signInLocally(context);
-  for (const path of ['/pt/admin/', '/pt/admin/messages/', '/pt/orders/']) { await page.goto(path); await page.waitForLoadState('networkidle'); }
+  for (const path of ['/pt/admin/', '/pt/admin/?tab=messages', '/pt/admin/?tab=orders', '/pt/admin/?tab=security', '/pt/orders/']) { await page.goto(path); await page.waitForLoadState('networkidle'); }
   expect(violations).toEqual([]);
   // An injected inline script without the nonce does not run.
   await page.goto('/');
@@ -366,4 +396,23 @@ test('no form can put a password or message into the address bar, even before th
   await page.locator('#product-new').click();
   await expect(page.locator('form.product-form')).toBeVisible();
   expect(await methods()).toEqual((await methods()).map(() => 'post'));
+});
+
+test('every scrollbar is amber: the page, inner areas and the open select lists', async ({ page }) => {
+  await page.goto('/pt/');
+  const rules = await page.evaluate(() => {
+    const amber = getComputedStyle(document.documentElement).getPropertyValue('--amber').trim();
+    const found: Record<string, string> = {};
+    const walk = (list: CSSRuleList) => { for (const rule of Array.from(list)) {
+      if (rule instanceof CSSStyleRule) found[rule.selectorText] = (found[rule.selectorText] ?? '') + rule.style.cssText;
+      else if ('cssRules' in rule) walk((rule as CSSGroupingRule).cssRules);
+    } };
+    for (const sheet of Array.from(document.styleSheets)) { try { walk(sheet.cssRules); } catch { /* other origin */ } }
+    return { amber, found };
+  });
+  expect(rules.amber).not.toBe('');
+  expect(rules.found['::-webkit-scrollbar-thumb']).toContain('var(--amber)');
+  // Inner areas keep the amber thumb: no other colour overrides it.
+  expect(rules.found['body ::-webkit-scrollbar-thumb'] ?? rules.found['body *::-webkit-scrollbar-thumb']).not.toMatch(/background/);
+  expect(rules.found['.site-select::picker(select)']).toContain('scrollbar-color: var(--amber) transparent');
 });

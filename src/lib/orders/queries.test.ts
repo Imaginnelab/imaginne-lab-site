@@ -6,7 +6,7 @@ const state = vi.hoisted(() => ({ user: { id: 'owner', email: 'owner@isolated.te
 vi.mock('@/lib/dal', () => ({ getCurrentUser: async () => state.user, getAdmin: async () => state.admin ? state.user : null }));
 vi.mock('@/lib/checkout/stripe', () => ({ checkoutSettings: () => state.configured ? { key: 'isolated-cursor-key' } : null,
   stripeClient: () => ({ checkout: { sessions: { retrieve: state.retrieve, list: state.list, listLineItems: state.items } }, paymentIntents: { retrieve: state.intent } }) }));
-import { listMyOrders, getMyOrder, listAdminOrders, getAdminOrder, getMyOrderReceipt } from './queries';
+import { listMyOrders, getMyOrder, listAdminOrders, getAdminOrder, getMyOrderReceipt, countAdminOrders, ORDER_COUNT_PAGES } from './queries';
 import { decodeOrderCursor } from './cursor';
 const session = { id: 'cs_test_order', created: 1794000000, livemode: false, mode: 'payment', currency: 'cad', status: 'complete', payment_status: 'paid', client_reference_id: 'owner',
   amount_subtotal: 4990, amount_total: 6204, total_details: { amount_shipping: 500, amount_tax: 714 }, metadata: { source: 'imaginne-lab-test', order_preview: 'Vaso', order_quantity: '1' } } as unknown as Stripe.Checkout.Session;
@@ -177,4 +177,24 @@ test('receipt uses the purchase customer and actual method, with a safe fallback
   expect(await getMyOrderReceipt(session.id)).toMatchObject({ ok: true, order: { paymentConfirmed: true, paymentMethod: null } });
   state.retrieve.mockResolvedValue({ ...session, livemode: true });
   expect(await getMyOrderReceipt(session.id)).toMatchObject({ error: 'notFound' });
+});
+
+test('the Orders tab counts store orders only, for an administrator only, and caps the scan', async () => {
+  expect(await countAdminOrders()).toBeNull();
+  expect(state.list).not.toHaveBeenCalled();
+  state.admin = true;
+  const other = { ...session, id: 'cs_test_other', metadata: {} } as unknown as Stripe.Checkout.Session;
+  const sessions = Array.from({ length: 150 }, (_, index) => ({ ...(index % 3 ? session : other), id: 'cs_test_count' + index }));
+  state.list.mockImplementation(async ({ starting_after }: { starting_after?: string }) => {
+    const index = starting_after ? sessions.findIndex((item) => item.id === starting_after) + 1 : 0;
+    return { data: sessions.slice(index, index + 100), has_more: index + 100 < sessions.length };
+  });
+  expect(await countAdminOrders()).toEqual({ count: 100, more: false });
+  expect(state.list).toHaveBeenCalledTimes(2);
+  state.list.mockReset();
+  state.list.mockResolvedValue({ data: [session], has_more: true });
+  expect(await countAdminOrders()).toEqual({ count: ORDER_COUNT_PAGES, more: true });
+  expect(state.list).toHaveBeenCalledTimes(ORDER_COUNT_PAGES);
+  state.list.mockRejectedValue(new Error('down'));
+  expect(await countAdminOrders()).toBeNull();
 });

@@ -2,7 +2,8 @@
 import Form from 'next/form';
 import { useEffect, useRef, useState } from 'react';
 import { NavigationLink } from '@/components/navigation/NavigationLink';
-import { localePath, type Locale } from '@/i18n/config';
+import type { Locale } from '@/i18n/config';
+import { adminTabHref } from '@/lib/admin/tabs';
 import type { OrderDictionary } from '@/i18n/order-dictionaries';
 import { orderFilterStatuses, type AdminOrderFilters as FilterValues } from '@/lib/orders/filters';
 
@@ -29,7 +30,7 @@ export function AdminOrderFilters({ locale, values, copy, labels, dates }: {
     const button = trigger.current;
     element.showModal();
     document.body.style.overflow = 'hidden';
-    element.querySelector<HTMLElement>('select, input')?.focus();
+    element.querySelector<HTMLElement>('select, input:not([type="hidden"])')?.focus();
     return () => { element.close(); document.body.style.overflow = overflow; if (button?.isConnected) button.focus({ preventScroll: true }); };
   }, [open]);
   const chips = [
@@ -39,14 +40,16 @@ export function AdminOrderFilters({ locale, values, copy, labels, dates }: {
   ].filter(Boolean);
   return <div className="order-filter-bar">
     {chips.length ? <p className="order-filter-chips"><span>{copy.active}</span>{chips.map((chip) => <span className="order-filter-chip" key={chip}>{chip}</span>)}
-      <NavigationLink className="order-filter-clear" href={localePath(locale, '/admin/orders')}>{copy.clear}</NavigationLink></p> : null}
+      <NavigationLink className="order-filter-clear" href={adminTabHref(locale, 'orders')}>{copy.clear}</NavigationLink></p> : null}
     <button ref={trigger} type="button" className={'filter-trigger' + (active ? ' is-active' : '')} aria-haspopup="dialog" aria-expanded={open}
       aria-label={name} title={name} onClick={() => setOpen(true)}>
       <FilterIcon />{active ? <span className="filter-count" aria-hidden="true">{active}</span> : null}
     </button>
     {open ? <dialog ref={dialog} className="filter-drawer" aria-labelledby="order-filter-title" onCancel={(event) => { event.preventDefault(); setOpen(false); }}
       onClick={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
-      <Form action={localePath(locale, '/admin/orders')} className="filter-drawer-form" onSubmit={() => setOpen(false)}>
+      <Form action={adminTabHref(locale, 'products')} className="filter-drawer-form" onSubmit={() => setOpen(false)}>
+        {/* The filters belong to the Orders tab of the dashboard. */}
+        <input type="hidden" name="tab" value="orders" />
         <header className="filter-drawer-head"><h2 id="order-filter-title"><FilterIcon />{copy.title}</h2>
           <button type="button" className="filter-drawer-close" aria-label={copy.close} onClick={() => setOpen(false)}><span aria-hidden="true">×</span></button></header>
         <div className="filter-drawer-body">
@@ -59,7 +62,7 @@ export function AdminOrderFilters({ locale, values, copy, labels, dates }: {
           <p className="order-help">{copy.timezone}</p>
         </div>
         <footer className="filter-drawer-foot">
-          <NavigationLink className="btn btn-ghost" href={localePath(locale, '/admin/orders')} onClick={() => setOpen(false)}>{copy.clear}</NavigationLink>
+          <NavigationLink className="btn btn-ghost" href={adminTabHref(locale, 'orders')} onClick={() => setOpen(false)}>{copy.clear}</NavigationLink>
           <button className="btn btn-primary" type="submit">{copy.apply}</button>
         </footer>
       </Form>

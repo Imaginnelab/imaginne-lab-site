@@ -62,14 +62,14 @@ test('tabs switch between products and coupons, keep their counts and the hash',
   await expect(products).toHaveAttribute('tabindex', '-1');
   await expect(page.locator('#coupons')).toBeVisible();
   await expect(page.locator('#products')).toBeHidden();
-  await expect(page).toHaveURL(/#coupons$/);
+  await expect(page).toHaveURL(/\?tab=coupons$/);
   await page.screenshot({ path: shot('admin-cupons'), fullPage: true });
 
   // The arrow keys move between the tabs, and the address remembers the tab on reload.
   await coupons.press('ArrowLeft');
   await expect(products).toBeFocused();
-  await expect(page).toHaveURL(/#products$/);
-  await products.press('End');
+  await expect(page).toHaveURL(/\/pt\/admin\/$/);
+  await products.press('ArrowRight');
   await expect(coupons).toHaveAttribute('aria-selected', 'true');
   await page.reload();
   await expect(coupons).toHaveAttribute('aria-selected', 'true');

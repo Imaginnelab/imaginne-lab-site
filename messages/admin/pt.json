@@ -29,7 +29,10 @@
     "tabs": "Seções do painel",
     "tabProducts": "Produtos",
     "tabCoupons": "Cupons",
-    "tabCount": "{label}, {n} no total"
+    "tabCount": "{label}, {n} no total",
+    "tabLoading": "Carregando {label}…",
+    "tabFailed": "Não foi possível abrir {label}.",
+    "tabRetry": "Tentar de novo"
   },
   "products": {
     "colPhoto": "Foto",
@@ -394,5 +397,12 @@
     "mfaCancel": "Agora não",
     "mfaError": "Não foi possível salvar. Tente de novo."
   },
-  "pager": {"label": "Paginação", "previous": "Anterior", "next": "Próxima", "page": "Página {n}", "pageOf": "Página {n} de {total}", "range": "{from}–{to} de {total}"}
+  "pager": {
+    "label": "Paginação",
+    "previous": "Anterior",
+    "next": "Próxima",
+    "page": "Página {n}",
+    "pageOf": "Página {n} de {total}",
+    "range": "{from}–{to} de {total}"
+  }
 }

@@ -13,18 +13,20 @@ vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({
       order: (column: string) => { steps.push('order:' + column); return chain; },
       range: (from: number, to: number) => { steps.push('range:' + from + '-' + to); state.queries.push(steps); return Promise.resolve(answer()); },
       gte: (column: string, value: string) => { steps.push('gte:' + column + ':' + value); state.queries.push(steps); return Promise.resolve(answer()); },
+      // A count with no filter is awaited as it is.
+      then: (resolve: (value: unknown) => void) => { state.queries.push(steps); resolve(answer()); },
     };
     return chain;
   },
 }) }));
-import { describeDetails, readSecurityLog, recentSecurityEvents } from './admin-log';
+import { describeDetails, readSecurityLog, securityEventCounts } from './admin-log';
 
 beforeEach(() => { Object.assign(state, { admin: true, error: null, queries: [] }); });
 
 test('only an administrator at the second factor reads the log', async () => {
   state.admin = false;
   expect(await readSecurityLog()).toEqual({ ok: false, error: 'signIn' });
-  expect(await recentSecurityEvents()).toBe(0);
+  expect(await securityEventCounts()).toEqual({ total: 0, recent: 0 });
   expect(state.queries).toEqual([]);
 });
 
@@ -51,7 +53,14 @@ test('a page past the last one is told apart, so the page can send the reader ba
 test('a read error is reported, never shown as an empty log', async () => {
   state.error = { code: '42501' };
   expect(await readSecurityLog()).toEqual({ ok: false, error: 'unavailable' });
-  expect(await recentSecurityEvents()).toBe(0);
+  expect(await securityEventCounts()).toEqual({ total: 0, recent: 0 });
+});
+
+test('the Security tab counts every alert and those of the last 24 hours', async () => {
+  const now = Date.parse('2026-12-13T12:00:00Z');
+  expect(await securityEventCounts(now)).toEqual({ total: 3, recent: 3 });
+  expect(state.queries).toContainEqual(['security_events', 'select:id:head']);
+  expect(state.queries).toContainEqual(['security_events', 'select:id:head', 'gte:at:2026-12-12T12:00:00.000Z']);
 });
 
 test('details become short plain text', () => {

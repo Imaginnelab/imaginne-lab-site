@@ -1,4 +1,5 @@
 import { z } from '@/lib/zod';
+import { adminTabHref } from '@/lib/admin/tabs';
 import { localePath, type Locale } from '@/i18n/config';
 import { fulfillmentStatuses, orderStatus, ORDER_TIME_ZONE } from './model';
 import type Stripe from 'stripe';
@@ -43,12 +44,7 @@ export function matchesOrderFilters(session: Stripe.Checkout.Session, filters: A
 }
 
 export function orderListHref(locale: Locale, admin: boolean, filters?: AdminOrderFilters, after?: string): string {
-  const query = new URLSearchParams();
-  if (admin && filters) {
-    if (filters.status !== 'all') query.set('status', filters.status);
-    if (filters.from) query.set('from', filters.from);
-    if (filters.to) query.set('to', filters.to);
-  }
-  if (after) query.set('after', after);
-  return localePath(locale, admin ? '/admin/orders' : '/orders') + (query.size ? '?' + query.toString() : '');
+  // The admin list is the Orders tab of the dashboard; it opens with the bar of tabs at the top.
+  if (admin) return adminTabHref(locale, 'orders', { status: filters && filters.status !== 'all' ? filters.status : '', from: filters?.from, to: filters?.to, after }, after ? 'admin-tabs' : '');
+  return localePath(locale, '/orders') + (after ? '?' + new URLSearchParams({ after }).toString() : '');
 }

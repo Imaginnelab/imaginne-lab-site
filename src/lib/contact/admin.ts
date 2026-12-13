@@ -39,12 +39,15 @@ export async function listContactMessages(page: number): Promise<InboxResult> {
   } catch { return { ok: false, error: 'unavailable' }; }
 }
 
-// Only the number of messages not yet handled, for the badge on the Messages tab. Zero when it cannot be read.
-export async function pendingContactMessages(): Promise<number> {
-  if (!(await getAdmin())) return 0;
+// How many messages there are and how many are not handled yet, for the Messages tab. Zero when they cannot be read.
+export async function contactMessageCounts(): Promise<{ total: number; pending: number }> {
+  if (!(await getAdmin())) return { total: 0, pending: 0 };
   try {
     const supabase = await createClient();
-    const { count, error } = await supabase.from('contact_messages').select('id', { count: 'exact', head: true }).eq('handled', false);
-    return error ? 0 : count ?? 0;
-  } catch { return 0; }
+    const [all, open] = await Promise.all([
+      supabase.from('contact_messages').select('id', { count: 'exact', head: true }),
+      supabase.from('contact_messages').select('id', { count: 'exact', head: true }).eq('handled', false),
+    ]);
+    return { total: all.error ? 0 : all.count ?? 0, pending: open.error ? 0 : open.count ?? 0 };
+  } catch { return { total: 0, pending: 0 }; }
 }

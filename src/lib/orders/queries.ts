@@ -85,6 +85,26 @@ export async function listAdminOrders(after?: unknown, filters?: unknown): Promi
   return parsed.success ? listOrders(admin, true, after, parsed.data) : { ok: false, error: 'filters' };
 }
 
+// How many store orders there are, for the Orders tab. Orders live only in Stripe, which has no
+// count, so the pages are read up to a limit and more than that is shown as "N+". Null when unreadable.
+export const ORDER_COUNT_PAGES = 10;
+export async function countAdminOrders(): Promise<{ count: number; more: boolean } | null> {
+  if (!(await getAdmin())) return null;
+  const settings = checkoutSettings();
+  if (!settings) return null;
+  try {
+    const stripe = stripeClient(settings);
+    let count = 0, after: string | undefined;
+    for (let page = 0; page < ORDER_COUNT_PAGES; page++) {
+      const result = await stripe.checkout.sessions.list({ limit: 100, status: 'complete', ...(after ? { starting_after: after } : {}) });
+      count += result.data.filter(isStoreOrder).length;
+      after = result.data.at(-1)?.id;
+      if (!result.has_more || !after) return { count, more: false };
+    }
+    return { count, more: true };
+  } catch { return null; }
+}
+
 async function readOrder(id: unknown, user: CurrentUser, admin: boolean, receipt = false): Promise<OrderDetailResult> {
   const parsed = sessionIdSchema.safeParse(id);
   if (!parsed.success) return { ok: false, error: 'notFound' };
