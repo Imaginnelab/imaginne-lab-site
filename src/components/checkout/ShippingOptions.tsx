@@ -8,6 +8,7 @@ import { MAX_SAVED_ADDRESSES, type SavedAddress, type SavedAddressError } from '
 import { POSTAL_PREFIXES, PROVINCES, addressProblems, formatPostalCode, newShippingAddressSchema, type AddressField, type ShippingChoice, type ShippingQuoteResult } from '@/lib/shipping/schema';
 import type { CartLine } from '@/lib/cart/state';
 import { formatPrice } from '@/lib/products/format';
+import { CityCombobox } from './CityCombobox';
 import type { Locale } from '@/i18n/config';
 import type { Dictionary } from '@/i18n/dictionaries';
 
@@ -162,17 +163,18 @@ export function ShippingOptions({ locale, copy, lines, cartKey, disabled, choice
     const described = [shown(field) ? 'shipping-' + field + '-error' : '', filled ? 'shipping-city-filled' : ''].filter(Boolean).join(' ');
     return <div className="shipping-field">
       <label htmlFor={'shipping-' + field}>{copy[field]}</label>
-      <input id={'shipping-' + field} name={field} value={address[field]} required={field !== 'line2'}
-        maxLength={field === 'name' || city ? 100 : 150}
+      {city ? <CityCombobox id="shipping-city" name="city" value={address.city} required maxLength={100} options={cities}
+        toggleLabel={copy.cityToggle} listLabel={copy.cityList.replace('{province}', copy.provinces[address.province as keyof typeof copy.provinces])}
+        className={filled ? 'is-filled' : undefined} aria-invalid={shown(field) ? true : undefined} aria-describedby={described || undefined}
+        onFocus={load} onBlur={leave(field)} onValueChange={(value) => update('city', value)} />
+      : <input id={'shipping-' + field} name={field} value={address[field]} required={field !== 'line2'}
+        maxLength={field === 'name' ? 100 : 150}
         placeholder={field === 'line1' ? copy.line1Placeholder : undefined}
-        autoComplete={{ name: 'shipping name', line1: 'shipping address-line1', line2: 'shipping address-line2', city: 'shipping address-level2' }[field]}
-        list={city && cities.length ? 'shipping-city-list' : undefined} className={filled ? 'is-filled' : undefined}
+        autoComplete={{ name: 'shipping name', line1: 'shipping address-line1', line2: 'shipping address-line2' }[field as 'name' | 'line1' | 'line2']}
         aria-invalid={shown(field) ? true : undefined} aria-describedby={described || undefined}
-        onFocus={city ? load : undefined} onBlur={leave(field)} onChange={(event) => update(field, event.target.value)} />
+        onBlur={leave(field)} onChange={(event) => update(field, event.target.value)} />}
       {shown(field) ? <p className="shipping-field-error" id={'shipping-' + field + '-error'}>{copy.fieldErrors[field]}</p> : null}
       {city ? <>
-        {/* The towns of the chosen province, as suggestions; any other name can still be typed. */}
-        {cities.length ? <datalist id="shipping-city-list">{cities.map((name) => <option key={name} value={name} />)}</datalist> : null}
         {filled ? <p className="shipping-field-help is-filled" id="shipping-city-filled">{copy.cityFilled}</p> : null}
         <p className="shipping-field-source">{copy.citySource} <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a> (CC BY 4.0)</p>
       </> : null}

@@ -455,6 +455,8 @@
         "postalHelp": "Start with the postal code: the province and, when possible, the city fill in on their own.",
         "cityFilled": "Filled in from the postal code. Check it and change it if needed.",
         "citySource": "City suggestions use data from",
+        "cityToggle": "Show cities",
+        "cityList": "Towns in {province}",
         "calculate": "Calculate shipping",
         "calculating": "Getting shipping rates…",
         "services": "Choose a delivery service",

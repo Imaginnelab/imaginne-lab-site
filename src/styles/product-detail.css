@@ -18,18 +18,22 @@
 
 /* Gallery: thumbnails down the side preview on hover; the photo is a white square, its arrows
    appear over it while pointed at, with the count at its foot. */
-.product-gallery { grid-area: gallery; position: sticky; top: 100px; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: .85rem; min-width: 0; }
-.product-thumbnails { display: flex; flex-direction: column; gap: .6rem; }
-.product-thumbnail { display: grid; place-items: center; flex: none; width: 64px; height: 64px; overflow: hidden; padding: 3px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elevated); color: var(--ink); cursor: pointer; transition: border-color .2s, box-shadow .2s; }
+.product-gallery { grid-area: gallery; position: sticky; top: 100px; display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: .85rem; min-width: 0; }
+/* As tall as the main photo and no taller: more photos scroll inside the column (amber bar).
+   The padding keeps the selected ring from being clipped. */
+.product-thumbnails { display: flex; flex-direction: column; gap: .6rem; height: 0; min-height: 100%; padding: 3px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--amber) transparent; }
+/* 4:5 like the photos, so nothing of the piece is cut off. */
+.product-thumbnail { display: grid; place-items: center; flex: none; width: 64px; height: 80px; overflow: hidden; padding: 3px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-elevated); color: var(--ink); cursor: pointer; transition: border-color .2s, box-shadow .2s; }
 .product-thumbnail img { width: 100%; height: 100%; border-radius: 9px; object-fit: cover; }
 .product-thumbnail:hover { border-color: var(--border-strong); }
 .product-thumbnail[aria-pressed="true"] { border-color: var(--amber); box-shadow: 0 0 0 2px var(--amber); }
 .product-thumbnail-model { font-family: var(--font-mono); font-size: .85rem; font-weight: 500; }
 .product-gallery-main { position: relative; min-width: 0; }
-.product-detail-photo { aspect-ratio: 1; border: 1px solid var(--border); border-radius: 24px; background: var(--bg-elevated); touch-action: pan-y; }
+/* The same 4:5 frame as the catalogue cards, filled edge to edge (no side bands). */
+.product-detail-photo { aspect-ratio: 4 / 5; max-height: calc(100dvh - 130px); width: 100%; border: 1px solid var(--border); border-radius: 24px; background: var(--bg-sunken); touch-action: pan-y; }
 .product-detail-photo.products-model-active { touch-action: auto; }
 .product-detail-photo .products-image { user-select: none; -webkit-user-drag: none; }
-.product-detail-photo > .products-image { position: absolute; inset: 0; object-fit: contain; }
+.product-detail-photo > .products-image { position: absolute; inset: 0; object-fit: cover; }
 .product-photo-error { position: absolute; inset: 0; display: grid; place-items: center; padding: 1.5rem; color: var(--ink-soft); text-align: center; }
 .product-gallery-controls { position: absolute; inset: 0; pointer-events: none; }
 .product-gallery-controls .products-gallery-arrow { position: absolute; top: 50%; margin-top: -21px; width: 42px; height: 42px; border: 0; border-radius: 50%; background: var(--bg-elevated); color: var(--ink); box-shadow: 0 1px 2px rgba(var(--shadow-color), .1), 0 6px 18px rgba(var(--shadow-color), .18); pointer-events: auto; opacity: 0; transition: opacity .2s var(--ease-out), transform .2s var(--ease-out); }
@@ -131,8 +135,8 @@ html:has(.product-zoom[open]) { overflow: hidden; }
   .product-gallery, .product-purchase { position: static; }
   .product-gallery { grid-template-columns: minmax(0, 1fr); }
   .product-gallery-main { grid-row: 1; }
-  .product-thumbnails { flex-direction: row; overflow-x: auto; padding: 3px; }
-  .product-thumbnail { width: 58px; height: 58px; }
+  .product-thumbnails { flex-direction: row; height: auto; min-height: 0; overflow-x: auto; overflow-y: hidden; padding: 3px; }
+  .product-thumbnail { width: 58px; height: 72px; }
   .product-information dl { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 }
 @media (prefers-reduced-motion: reduce) {

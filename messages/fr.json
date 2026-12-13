@@ -455,6 +455,8 @@
         "postalHelp": "Commencez par le code postal : la province et, si possible, la ville se remplissent toutes seules.",
         "cityFilled": "Remplie à partir du code postal. Vérifiez-la et modifiez-la au besoin.",
         "citySource": "Suggestions de villes à partir des données de",
+        "cityToggle": "Afficher les villes",
+        "cityList": "Villes de {province}",
         "calculate": "Calculer l’expédition",
         "calculating": "Obtention des tarifs…",
         "services": "Choisissez un service de livraison",
