@@ -48,17 +48,28 @@ test('optional by default: the first factor opens the dashboard, and the switch 
   await expect(toggle).toBeEnabled();
   expect(await toggle.evaluate((element) => getComputedStyle(element).cursor)).toBe('pointer');
 
-  // Without a confirmed authenticator, the switch unfolds the accordion on the setup.
+  // Without a confirmed authenticator, the switch first spins while the QR code and key are
+  // made, the accordion still folded; it unfolds on the setup only once they are there.
   await toggle.click();
   const setup = page.locator('#security-mfa-setup');
+  await expect(toggle).toHaveAttribute('aria-busy', 'true');
+  await expect(page.locator('.mfa-accordion-chip')).toHaveText('Gerando código…');
+  await expect(accordion).toHaveAttribute('aria-expanded', 'false');
+  await expect(setup.getByRole('img', { name: /QR code/ })).not.toBeVisible();
   await expect(setup).toBeVisible();
   await expect(accordion).toHaveAttribute('aria-expanded', 'true');
+  await expect(toggle).not.toHaveAttribute('aria-busy', 'true');
+  await expect(setup.getByRole('img', { name: /QR code/ })).toBeVisible();
+  await expect(setup.getByLabel('Código de 6 dígitos')).toBeFocused();
   await expect(page.locator('.mfa-accordion-chip')).toHaveText('Falta o código');
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   // The switch shows "on" at once, waiting for the code.
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('#security-mfa-state')).toHaveText('Quase ligada: confirme o código do app abaixo para concluir.');
   await expect(setup.getByRole('img', { name: /QR code/ })).toBeVisible();
+  // One background: the setup is not a second box inside the accordion.
+  expect(await setup.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+  expect(await setup.evaluate((element) => getComputedStyle(element).borderLeftStyle)).toBe('none');
   await expect(setup.locator('.mfa-secret code')).toHaveText('ISOL ATED SECR ET23');
   await page.locator('.security-mfa').screenshot({ path: 'test-results/security-mfa-setup.png', animations: 'disabled' });
   await setup.getByRole('button', { name: 'Agora não', exact: true }).click();

@@ -195,6 +195,8 @@ createServer(async (request, response) => {
     const body = request.method === 'POST' ? await readBody(request) : {};
     let answer = {}, status = 200;
     if (!factorId) {
+      // A real enrollment takes a moment: long enough for a test to see the wait.
+      await new Promise((resolve) => setTimeout(resolve, 700));
       const factor = { id: '60000000-0000-4000-8000-' + String(mfaFactors.length + 1).padStart(12, '0'), friendly_name: body.friendly_name,
         factor_type: 'totp', status: 'unverified', created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
       mfaFactors.push(factor);

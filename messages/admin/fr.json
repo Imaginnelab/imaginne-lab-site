@@ -375,6 +375,8 @@
       "mfa_enrolled": "Authentificateur ajouté",
       "mfa_policy": "Exigence de l’application d’authentification modifiée"
     },
+    "mfaChipPreparing": "Préparation…",
+    "mfaStatePreparing": "Préparation du QR code et de la clé de votre authentificateur…",
     "mfaChipOn": "Activée",
     "mfaChipOff": "Désactivée",
     "mfaChipWaiting": "Code requis",
