@@ -40,7 +40,9 @@ test('the contact section shows email and Instagram, no address, and sends a val
   await contact.scrollIntoViewIfNeeded();
   await expect(contact.locator('a[href^="mailto:"]')).toHaveCount(1);
   await expect(contact.locator('a[href*="instagram.com"]')).toHaveCount(1);
-  await expect(contact).not.toContainText(/Avenue|Street|Rua|Surrey|V3S/);
+  // The country names of the phone list (Ruanda…) are not an address: they stay out of this check.
+  const text = await contact.evaluate((section) => { const copy = section.cloneNode(true) as HTMLElement; copy.querySelectorAll('select').forEach((list) => list.remove()); return copy.textContent ?? ''; });
+  expect(text).not.toMatch(/Avenue|Street|Rua|Surrey|V3S/);
   for (const label of ['Nome completo', 'Telefone', 'E-mail', 'Comentários']) await expect(contact.getByLabel(label, { exact: false }).first()).toBeVisible();
 
   // Empty submit: every required field is flagged and focus goes to the first one.
@@ -64,6 +66,49 @@ test('the contact section shows email and Instagram, no address, and sends a val
   expect(stored.length).toBe(before + 1);
   expect(stored[0]).toMatchObject({ name: 'Cliente Teste', email: 'cliente@isolated.test', phone: '+1 604 555 0101', locale: 'pt', message: 'Quero um porta-retrato com luz.\nTamanho 15 cm.' });
   expect(stored[0].sender_hash).toMatch(/^[0-9a-f]{64}$/);
+});
+
+test('the phone takes the chosen country format and is sent in international form', async ({ page, request }) => {
+  await page.goto('/pt/');
+  const contact = page.locator('#contact');
+  await contact.scrollIntoViewIfNeeded();
+  const country = contact.locator('#contact-phone-country');
+  const phone = contact.locator('#contact-phone');
+  // Canada first, with an example of its format; every country is listed by its Portuguese name.
+  await expect(country).toHaveValue('CA');
+  await expect(contact.locator('.contact-phone-country span')).toHaveText('CA +1');
+  await expect(phone).toHaveAttribute('placeholder', /^\(\d{3}\) \d{3}-\d{4}$/);
+  await expect(country.locator('option[value="BR"]').first()).toHaveText('Brasil (+55)');
+  expect(await country.locator('optgroup').nth(1).locator('option').count()).toBeGreaterThan(200);
+
+  await country.selectOption('BR');
+  await expect(contact.locator('.contact-phone-country span')).toHaveText('BR +55');
+  await phone.fill('11912345678');
+  await expect(phone).toHaveValue('(11) 91234-5678');
+  // Letters never get in.
+  await phone.fill('11abc');
+  await expect(phone).toHaveValue('(11)');
+
+  // A number too short for the country is flagged before sending.
+  await contact.locator('#contact-name').fill('Cliente Telefone');
+  await contact.locator('#contact-email').fill('telefone@isolated.test');
+  await contact.locator('#contact-message').fill('Teste do telefone.');
+  await phone.fill('1191234');
+  await contact.getByRole('button', { name: 'Enviar mensagem', exact: true }).click();
+  await expect(phone).toHaveAttribute('aria-invalid', 'true');
+  await expect(phone).toBeFocused();
+  await expect(contact.locator('#contact-phone-error')).toHaveText('Informe um telefone válido para o país escolhido, ou deixe em branco.');
+
+  // A number pasted with its calling code moves the list to that country.
+  await phone.fill('+33 6 12 34 56 78');
+  await expect(country).toHaveValue('FR');
+  await expect(phone).toHaveValue('06 12 34 56 78');
+  await expect(phone).not.toHaveAttribute('aria-invalid', 'true');
+  await contact.getByRole('button', { name: 'Enviar mensagem', exact: true }).click();
+  await expect(contact.locator('.contact-status')).toContainText('Obrigado');
+  await expect(country).toHaveValue('CA');
+  const stored = await (await request.get('http://127.0.0.1:4312/__contact')).json();
+  expect(stored[0]).toMatchObject({ name: 'Cliente Telefone', phone: '+33 6 12 34 56 78' });
 });
 
 test('the contact form fits phones in each language, in light and dark themes', async ({ page }) => {

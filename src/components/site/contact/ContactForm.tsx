@@ -5,15 +5,19 @@ import type { Locale } from '@/i18n/config';
 import type { Dictionary } from '@/i18n/dictionaries';
 import { sendContactMessage } from '@/lib/contact/actions';
 import { CONTACT_LIMITS, contactSchema, type ContactField } from '@/lib/contact/schema';
+import { DEFAULT_PHONE_COUNTRY, SUGGESTED_PHONE_COUNTRIES, formatPhoneInput, isPhoneCountry, phoneDigits, phoneForMessage,
+  phoneFromInternational, phonePlaceholder, type PhoneCountry } from '@/lib/contact/phone';
 
 type Copy = Dictionary['home']['contact']['form'];
 const fields: ContactField[] = ['name', 'phone', 'email', 'message'];
 const empty = { name: '', phone: '', email: '', message: '' };
 
 // Name, phone, email and comments. Checked in the browser for quick feedback and again on the
-// server; the button shows a spinner while the message is on its way.
-export function ContactForm({ locale, copy }: { locale: Locale; copy: Copy }) {
+// server; the button shows a spinner while the message is on its way. The phone has a country
+// list and takes that country's format while it is typed; it is sent in international form.
+export function ContactForm({ locale, copy, countries }: { locale: Locale; copy: Copy; countries: PhoneCountry[] }) {
   const [values, setValues] = useState(empty);
+  const [country, setCountry] = useState(DEFAULT_PHONE_COUNTRY);
   const [invalid, setInvalid] = useState<ContactField[]>([]);
   const [status, setStatus] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [pending, start] = useTransition();
@@ -27,17 +31,19 @@ export function ContactForm({ locale, copy }: { locale: Locale; copy: Copy }) {
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
-    const input = { ...values, locale, website: honeypot.current?.value ?? '' };
+    const phone = phoneForMessage(values.phone, country);
+    const input = { ...values, phone: phone ?? values.phone, locale, website: honeypot.current?.value ?? '' };
     const checked = contactSchema.safeParse(input);
-    if (!checked.success) {
-      const list = [...new Set(checked.error.issues.map((issue) => String(issue.path[0])))].filter((field): field is ContactField => fields.includes(field as ContactField));
+    if (!checked.success || phone === undefined) {
+      const issues = checked.success ? [] : checked.error.issues.map((issue) => String(issue.path[0]));
+      const list = [...new Set([...issues, ...(phone === undefined ? ['phone'] : [])])].filter((field): field is ContactField => fields.includes(field as ContactField));
       setInvalid(list); setStatus({ kind: 'error', text: copy.errors.invalid }); focusFirst(list);
       return;
     }
     setInvalid([]); setStatus(null);
     start(async () => {
       const result = await sendContactMessage(input).catch(() => ({ ok: false as const, error: 'unavailable' as const }));
-      if (result.ok) { setValues(empty); setStatus({ kind: 'success', text: copy.success }); return; }
+      if (result.ok) { setValues(empty); setCountry(DEFAULT_PHONE_COUNTRY); setStatus({ kind: 'success', text: copy.success }); return; }
       if (result.error === 'invalid') { setInvalid(result.fields); focusFirst(result.fields); }
       setStatus({ kind: 'error', text: copy.errors[result.error] });
     });
@@ -52,6 +58,33 @@ export function ContactForm({ locale, copy }: { locale: Locale; copy: Copy }) {
       if (invalid.includes(name)) setInvalid((current) => current.filter((item) => item !== name));
     },
   });
+  // Keeps the digits in the country's format while typing at the end; anywhere else the text is
+  // left as typed so the caret does not jump. Deleting a space or a bracket deletes the digit
+  // before it, and a number that starts with + moves the list to its country.
+  function typePhone(event: React.ChangeEvent<HTMLInputElement>) {
+    const raw = event.target.value;
+    const international = phoneFromInternational(raw, country);
+    let next: string;
+    if (international) { setCountry(international.country); next = international.national; }
+    else {
+      let digits = phoneDigits(raw);
+      const atEnd = event.target.selectionStart === null || event.target.selectionStart >= raw.length;
+      if (atEnd && digits === phoneDigits(values.phone) && raw.length < values.phone.length) digits = digits.slice(0, -1);
+      next = atEnd ? formatPhoneInput(digits, country) : raw.replace(/[^0-9()\-.\s]/g, '');
+    }
+    setValues((current) => ({ ...current, phone: next }));
+    if (invalid.includes('phone')) setInvalid((current) => current.filter((item) => item !== 'phone'));
+  }
+  function chooseCountry(event: React.ChangeEvent<HTMLSelectElement>) {
+    const code = event.target.value;
+    if (!isPhoneCountry(code)) return;
+    setCountry(code);
+    setValues((current) => ({ ...current, phone: formatPhoneInput(current.phone, code) }));
+    if (invalid.includes('phone')) setInvalid((current) => current.filter((item) => item !== 'phone'));
+  }
+  const chosen = countries.find((item) => item.code === country);
+  const suggested = SUGGESTED_PHONE_COUNTRIES.map((code) => countries.find((item) => item.code === code)).filter((item): item is PhoneCountry => !!item);
+  const option = (item: PhoneCountry) => <option key={item.code} value={item.code}>{item.name} ({item.dial})</option>;
   const error = (name: ContactField) => invalid.includes(name)
     ? <p className="contact-field-error" id={'contact-' + name + '-error'}>{copy.fieldErrors[name]}</p> : null;
   return (
@@ -65,7 +98,18 @@ export function ContactForm({ locale, copy }: { locale: Locale; copy: Copy }) {
         </div>
         <div className="contact-field">
           <label htmlFor="contact-phone">{copy.phone} <span className="contact-optional">{copy.optional}</span></label>
-          <input {...field('phone')} type="tel" autoComplete="tel" inputMode="tel" />
+          <div className="contact-phone">
+            <div className="contact-phone-country">
+              <span aria-hidden="true">{country} {chosen?.dial}</span>
+              <svg className="icon" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z" /></svg>
+              <select id="contact-phone-country" name="phoneCountry" value={country} onChange={chooseCountry} disabled={pending}
+                aria-label={copy.phoneCountry + (chosen ? ': ' + chosen.name + ' (' + chosen.dial + ')' : '')}>
+                <optgroup label={copy.phoneSuggested}>{suggested.map(option)}</optgroup>
+                <optgroup label={copy.phoneAll}>{countries.map(option)}</optgroup>
+              </select>
+            </div>
+            <input {...field('phone')} onChange={typePhone} type="tel" autoComplete="tel-national" inputMode="tel" placeholder={phonePlaceholder(country)} />
+          </div>
           {error('phone')}
         </div>
       </div>
