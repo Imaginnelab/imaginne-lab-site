@@ -477,7 +477,9 @@ depende do `this`, e a mutação volta a falhar.
    acesso liberado ao domínio, e confirmar o 2FA da conta.
 2. **Stripe.** Conferir os eventos do webhook (lista acima) e o Radar.
 3. **Backups do Supabase.** Precisa de decisão de plano.
-4. **GitHub.** Um admin da organização liga Dependabot alerts, secret scanning e push protection.
+4. ~~**GitHub.**~~ **Feito (13/12).** Os alertas do Dependabot, o secret scanning, a push protection e o
+   private vulnerability reporting estão ativos, confirmados no painel pelo dono da conta. `npm audit`:
+   0 vulnerabilidades. A política de segurança está em `SECURITY.md`. Code scanning (CodeQL) é opcional.
 5. **Os 2 admins reais.** Com o MFA opcional (migração `20261214_admin_mfa_optional`), o painel
    abre só com a senha. Recomendado: cada um cadastra o autenticador em `/admin-verify` e, quando
    os dois tiverem, um deles liga a exigência em Admin → Segurança.
