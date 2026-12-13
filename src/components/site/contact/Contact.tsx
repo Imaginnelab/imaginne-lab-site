@@ -1,6 +1,7 @@
 import type { Locale } from '@/i18n/config';
 import type { Dictionary } from '@/i18n/dictionaries';
 import { CONTACT_EMAIL, INSTAGRAM_URL } from '@/lib/contact/schema';
+import { phoneCountries } from '@/lib/contact/phone';
 import { BulbMascot } from '../Mascot';
 import { ContactForm } from './ContactForm';
 
@@ -35,7 +36,7 @@ export function Contact({ locale, anchors, copy }: Props) {
             </li>
           </ul>
         </div>
-        <ContactForm locale={locale} copy={copy.form} />
+        <ContactForm locale={locale} copy={copy.form} countries={phoneCountries(locale)} />
       </div>
     </section>
   );

@@ -199,6 +199,9 @@
         "title": "Envie uma mensagem",
         "name": "Nome completo",
         "phone": "Telefone",
+        "phoneCountry": "País do telefone",
+        "phoneSuggested": "Mais usados",
+        "phoneAll": "Todos os países",
         "email": "E-mail",
         "message": "Comentários",
         "messagePlaceholder": "Sua ideia, o tamanho que precisa, um prazo ou uma dúvida sobre um pedido…",
@@ -209,7 +212,7 @@
         "success": "Obrigado! Sua mensagem chegou ao nosso estúdio. Responderemos por e-mail em breve.",
         "fieldErrors": {
           "name": "Informe seu nome.",
-          "phone": "Use apenas números, espaços e + ( ) - .",
+          "phone": "Informe um telefone válido para o país escolhido, ou deixe em branco.",
           "email": "Informe um e-mail válido.",
           "message": "Escreva sua mensagem (até 4.000 caracteres)."
         },

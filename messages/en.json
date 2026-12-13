@@ -199,6 +199,9 @@
         "title": "Send us a message",
         "name": "Full name",
         "phone": "Phone",
+        "phoneCountry": "Phone country",
+        "phoneSuggested": "Most used",
+        "phoneAll": "All countries",
         "email": "Email",
         "message": "Comments",
         "messagePlaceholder": "Your idea, the size you need, a deadline, or a question about an order…",
@@ -209,7 +212,7 @@
         "success": "Thank you! Your message reached our studio. We will reply by email soon.",
         "fieldErrors": {
           "name": "Enter your name.",
-          "phone": "Use only numbers, spaces and + ( ) - .",
+          "phone": "Enter a valid phone number for the chosen country, or leave it blank.",
           "email": "Enter a valid email address.",
           "message": "Write your message (up to 4,000 characters)."
         },
