@@ -9,6 +9,8 @@ async function chooseShipping(page: Page) {
   await page.getByLabel('Endereço', { exact: true }).fill('123 Test Street');
   await page.getByLabel('Cidade', { exact: true }).fill('Vancouver');
   await page.getByLabel('Código postal', { exact: true }).fill('V6B 1A1');
+  // This test is about the quote: the address is not kept for the account.
+  await page.getByLabel('Salvar este endereço para as próximas compras').uncheck();
   await page.getByRole('button', { name: 'Calcular frete', exact: true }).click();
   await page.getByRole('radio', { name: /Expedited Parcel/ }).check();
 }
@@ -178,7 +180,7 @@ test('the postal code comes first and fills in the province and, when known, the
   await page.goto('/pt/checkout/');
   const form = page.locator('.checkout-shipping form');
   await expect(form.locator('#shipping-line2')).toBeVisible();
-  expect(await form.locator('input:not([type="radio"]), select').evaluateAll((fields) => fields.map((field) => field.id)))
+  expect(await form.locator('input:not([type="radio"]):not([type="checkbox"]), select').evaluateAll((fields) => fields.map((field) => field.id)))
     .toEqual(['shipping-name', 'shipping-postal-code', 'shipping-province', 'shipping-city', 'shipping-line1', 'shipping-line2']);
   const postal = page.getByLabel('Código postal', { exact: true }), city = page.getByLabel('Cidade', { exact: true });
   const province = page.getByRole('combobox', { name: 'Província ou território', exact: true });
@@ -215,6 +217,8 @@ test('the postal code comes first and fills in the province and, when known, the
   await expect(city).toHaveValue('Vancouver');
   await expect(province).toHaveValue('BC');
   await page.getByLabel('Endereço', { exact: true }).fill('123 Test Street');
+  // This test is about the quote: the address is not kept for the account.
+  await page.getByLabel('Salvar este endereço para as próximas compras').uncheck();
   await page.getByRole('button', { name: 'Calcular frete', exact: true }).click();
   await expect(page.getByRole('radio', { name: /Expedited Parcel/ })).toBeVisible();
 });
@@ -250,6 +254,8 @@ test('a wrong address is pointed out field by field before any quote', async ({ 
   await page.getByLabel('Código postal', { exact: true }).fill('v6b1a1');
   await expect(page.getByLabel('Código postal', { exact: true })).toHaveValue('V6B 1A1');
   await expect(page.locator('.shipping-field-error')).toHaveCount(0);
+  // This test is about the quote: the address is not kept for the account.
+  await page.getByLabel('Salvar este endereço para as próximas compras').uncheck();
   await calculate.click();
   await expect(page.getByRole('radio', { name: /Expedited Parcel/ })).toBeVisible();
   // Changing the province re-checks the postal code at once.
@@ -365,4 +371,80 @@ test('when the last unit is already held, the new checkout is closed and the buy
   const mine = sessions.filter((session) => session.client_reference_id === '20000000-0000-4000-8000-000000000009');
   expect(mine.length).toBeGreaterThan(0);
   expect(mine.every((session) => session.status === 'expired')).toBe(true);
+});
+
+test('an address is saved once, shown as a card, quoted on its own and kept per account', async ({ page, context }) => {
+  const buyer = '20000000-0000-4000-8000-000000000021';
+  await signInLocally(context, buyer);
+  await page.addInitScript(({ id, colorId }) => localStorage.setItem('imaginne-cart-v1', JSON.stringify([{ id, colorId, quantity: 1 }])), { id, colorId });
+  await page.goto('/pt/checkout/');
+  const pay = page.getByRole('button', { name: 'Continuar para pagamento de teste' });
+  // No address yet: the form, with saving on by default.
+  const remember = page.getByLabel('Salvar este endereço para as próximas compras');
+  await expect(remember).toBeChecked();
+  await page.getByLabel('Nome do destinatário', { exact: true }).fill('Ana Souza');
+  await page.getByLabel('Código postal', { exact: true }).fill('V6B 1A1');
+  await page.getByLabel('Endereço', { exact: true }).fill('123 Test Street');
+  await page.getByRole('button', { name: 'Calcular frete', exact: true }).click();
+  // Saved: the inputs give way to a selected card, and the quote is for it.
+  const cards = page.locator('.saved-address');
+  await expect(cards).toHaveCount(1);
+  await expect(page.locator('.checkout-shipping form')).toHaveCount(0);
+  await expect(cards.first()).toHaveClass(/is-selected/);
+  await expect(cards.first()).toContainText('Ana Souza');
+  await expect(cards.first()).toContainText('Vancouver, Colúmbia Britânica · V6B 1A1');
+  await expect(page.getByRole('status').filter({ hasText: 'Endereço salvo' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /Expedited Parcel/ })).toBeVisible();
+  await page.locator('.checkout-shipping').screenshot({ path: 'test-results/saved-address-card.png', animations: 'disabled' });
+
+  // Next visit: nothing to type, the saved address is quoted at once.
+  await page.reload();
+  await expect(cards).toHaveCount(1);
+  await page.getByRole('radio', { name: /Expedited Parcel/ }).check();
+  await expect(pay).toBeEnabled();
+
+  // A second address, then the cancel button brings the cards back untouched.
+  await page.getByRole('button', { name: 'Adicionar outro endereço' }).click();
+  await expect(page.getByRole('heading', { name: 'Novo endereço' })).toBeVisible();
+  await expect(pay).toBeDisabled();
+  await page.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(cards).toHaveCount(1);
+  await page.getByRole('button', { name: 'Adicionar outro endereço' }).click();
+  await page.getByLabel('Nome do destinatário', { exact: true }).fill('Ana Souza');
+  await page.getByLabel('Código postal', { exact: true }).fill('M5V 3L9');
+  await expect(page.getByLabel('Cidade', { exact: true })).toHaveValue('Toronto');
+  await page.getByLabel('Endereço', { exact: true }).fill('1 King Street West');
+  await page.getByRole('button', { name: 'Calcular frete', exact: true }).click();
+  await expect(cards).toHaveCount(2);
+  await expect(page.locator('.saved-address.is-selected')).toContainText('Toronto, Ontário · M5V 3L9');
+  await expect(page.getByRole('radio', { name: /Expedited Parcel/ })).toBeVisible();
+
+  // The pencil opens the form filled in; saving changes the card in place.
+  await page.getByRole('button', { name: 'Editar o endereço de Ana Souza' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Editar endereço' })).toBeVisible();
+  await expect(page.getByLabel('Endereço', { exact: true })).toHaveValue('1 King Street West');
+  await expect(page.getByLabel('Salvar este endereço para as próximas compras')).toHaveCount(0);
+  await page.getByLabel('Complemento (opcional)').fill('Apt 4');
+  await page.getByRole('button', { name: 'Salvar e calcular frete' }).click();
+  await expect(cards).toHaveCount(2);
+  await expect(page.locator('.saved-address.is-selected')).toContainText('1 King Street West, Apt 4');
+
+  // Choosing the other card quotes it; a service then unlocks payment.
+  await cards.filter({ hasText: 'Vancouver' }).locator('label').click();
+  await expect(cards.filter({ hasText: 'Vancouver' })).toHaveClass(/is-selected/);
+  await page.getByRole('radio', { name: /Expedited Parcel/ }).check();
+  await expect(pay).toBeEnabled();
+
+  // The bin asks first, then removes; the remaining card stays selected.
+  await page.getByRole('button', { name: 'Remover o endereço de Ana Souza' }).last().click();
+  await expect(page.getByText('Remover este endereço?')).toBeVisible();
+  await page.locator('.saved-address-confirm').getByRole('button', { name: 'Remover' }).click();
+  await expect(cards).toHaveCount(1);
+
+  // Another account never sees these addresses.
+  await context.clearCookies();
+  await signInLocally(context, '20000000-0000-4000-8000-000000000022');
+  await page.reload();
+  await expect(page.locator('.saved-address')).toHaveCount(0);
+  await expect(page.getByLabel('Nome do destinatário', { exact: true })).toBeVisible();
 });

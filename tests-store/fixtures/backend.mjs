@@ -33,6 +33,8 @@ let adminMfaRequired = false;
 const claimsOf = (request) => { try { return JSON.parse(Buffer.from(request.headers.authorization.slice(7).split('.')[1], 'base64url').toString()); } catch { return {}; } };
 // Contact messages sent through the RPC, as the database would keep them.
 const contactMessages = [];
+// Saved delivery addresses, per account.
+const savedAddresses = new Map();
 const archiveProducts = Array.from({ length: 21 }, (_, index) => ({ ...product, id: '10000000-0000-4000-8000-1' + String(index).padStart(11, '0'),
   name_pt: 'Peça arquivada ' + String(index + 1).padStart(2, '0'), name_en: 'Archived piece ' + String(index + 1).padStart(2, '0'), name_fr: 'Pièce archivée ' + String(index + 1).padStart(2, '0'),
   is_active: false, sort_order: 100 + index, view_count: 0, model_path: null, model_bytes: null }));
@@ -264,6 +266,35 @@ createServer(async (request, response) => {
     const body = await readBody(request);
     writes.push(body);
     response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify([{ id: product.id, ...body }])); return;
+  }
+  if (url.pathname === '/rest/v1/saved_addresses') {
+    // RLS: each account reads and writes only its own rows; signed-out callers see none.
+    const signedIn = request.headers.authorization?.endsWith('.isolated');
+    const mine = savedAddresses.get(currentUserId) ?? [];
+    if (signedIn) savedAddresses.set(currentUserId, mine);
+    const id = url.searchParams.get('id')?.slice(3);
+    const single = request.headers.accept?.includes('vnd.pgrst.object');
+    const send = (status, body) => { response.writeHead(status, { 'Content-Type': 'application/json' }); response.end(JSON.stringify(body)); };
+    const columns = (row) => ({ id: row.id, name: row.name, line1: row.line1, line2: row.line2, city: row.city, province: row.province, postal_code: row.postal_code });
+    if (!signedIn && request.method !== 'GET') { send(401, { code: '42501', message: 'permission denied' }); return; }
+    if (request.method === 'GET') { send(200, [...mine].sort((a, b) => b.updated_at - a.updated_at).map(columns)); return; }
+    if (request.method === 'POST') {
+      if (mine.length >= 10) { send(400, { code: '54000', message: 'Too many saved addresses' }); return; }
+      const row = { ...(await readBody(request)), id: crypto.randomUUID(), updated_at: Date.now() + mine.length };
+      mine.push(row); send(201, single ? columns(row) : [columns(row)]); return;
+    }
+    const row = mine.find((item) => item.id === id);
+    if (request.method === 'PATCH') {
+      if (row) Object.assign(row, await readBody(request), { id: row.id, updated_at: Date.now() + 100 });
+      send(200, single ? (row ? columns(row) : null) : row ? [columns(row)] : []); return;
+    }
+    if (request.method === 'DELETE') { if (row) mine.splice(mine.indexOf(row), 1); send(200, []); return; }
+  }
+  if (url.pathname === '/__saved_addresses' && request.method === 'POST') {
+    // Lets a test start with addresses already saved for an account.
+    const body = await readBody(request);
+    savedAddresses.set(body.userId, body.rows.map((row, index) => ({ ...row, id: row.id ?? crypto.randomUUID(), updated_at: Date.now() - index })));
+    response.writeHead(200, { 'Content-Type': 'application/json' }); response.end('true'); return;
   }
   if (!['GET', 'HEAD'].includes(request.method)) { response.writeHead(405); response.end(); return; }
   if (url.pathname.startsWith('/storage/') && url.pathname.endsWith('.jpg')) {
