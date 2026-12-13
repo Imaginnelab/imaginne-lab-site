@@ -100,7 +100,9 @@ export function ContactForm({ locale, copy, countries }: { locale: Locale; copy:
           <label htmlFor="contact-phone">{copy.phone} <span className="contact-optional">{copy.optional}</span></label>
           <div className="contact-phone">
             <div className="contact-phone-country">
-              <span aria-hidden="true">{country} {chosen?.dial}</span>
+              {/* eslint-disable-next-line @next/next/no-img-element -- a 1 kB static SVG; the image optimizer adds nothing here. */}
+              <img className="contact-phone-flag" src={'/flags/' + country + '.svg'} alt="" width={21} height={14} decoding="async" />
+              <span aria-hidden="true">{chosen?.dial}</span>
               <svg className="icon" viewBox="0 0 256 256" aria-hidden="true"><path fill="currentColor" d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z" /></svg>
               <select id="contact-phone-country" name="phoneCountry" value={country} onChange={chooseCountry} disabled={pending}
                 aria-label={copy.phoneCountry + (chosen ? ': ' + chosen.name + ' (' + chosen.dial + ')' : '')}>

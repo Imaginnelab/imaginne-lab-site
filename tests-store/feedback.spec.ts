@@ -76,13 +76,16 @@ test('the phone takes the chosen country format and is sent in international for
   const phone = contact.locator('#contact-phone');
   // Canada first, with an example of its format; every country is listed by its Portuguese name.
   await expect(country).toHaveValue('CA');
-  await expect(contact.locator('.contact-phone-country span')).toHaveText('CA +1');
+  await expect(contact.locator('.contact-phone-country span')).toHaveText('+1');
+  await expect(contact.locator('.contact-phone-flag')).toHaveAttribute('src', '/flags/CA.svg');
+  await expect.poll(() => contact.locator('.contact-phone-flag').evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
   await expect(phone).toHaveAttribute('placeholder', /^\(\d{3}\) \d{3}-\d{4}$/);
   await expect(country.locator('option[value="BR"]').first()).toHaveText('Brasil (+55)');
   expect(await country.locator('optgroup').nth(1).locator('option').count()).toBeGreaterThan(200);
 
   await country.selectOption('BR');
-  await expect(contact.locator('.contact-phone-country span')).toHaveText('BR +55');
+  await expect(contact.locator('.contact-phone-country span')).toHaveText('+55');
+  await expect(contact.locator('.contact-phone-flag')).toHaveAttribute('src', '/flags/BR.svg');
   await phone.fill('11912345678');
   await expect(phone).toHaveValue('(11) 91234-5678');
   // Letters never get in.
@@ -102,6 +105,7 @@ test('the phone takes the chosen country format and is sent in international for
   // A number pasted with its calling code moves the list to that country.
   await phone.fill('+33 6 12 34 56 78');
   await expect(country).toHaveValue('FR');
+  await expect(contact.locator('.contact-phone-flag')).toHaveAttribute('src', '/flags/FR.svg');
   await expect(phone).toHaveValue('06 12 34 56 78');
   await expect(phone).not.toHaveAttribute('aria-invalid', 'true');
   await contact.getByRole('button', { name: 'Enviar mensagem', exact: true }).click();

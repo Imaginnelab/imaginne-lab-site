@@ -1002,12 +1002,13 @@ html[data-nav="scrolled"] .nav:not(.is-synced) .wrap::before {
 .contact-phone input { flex: 1; border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .contact-phone-country {
   position: relative; flex: none; display: inline-flex; align-items: center; gap: .3rem;
-  padding: 0 .6rem 0 .8rem; margin-right: -1px;
+  padding: 0 .6rem 0 .75rem; margin-right: -1px;
   border: 1px solid var(--border-strong); border-radius: var(--radius-sm) 0 0 var(--radius-sm);
   background: var(--bg); color: var(--ink); font-size: .95rem; font-variant-numeric: tabular-nums; white-space: nowrap;
   transition: border-color .2s, box-shadow .2s;
 }
 .contact-phone-country .icon { width: .85rem; height: .85rem; color: var(--ink-faint); }
+.contact-phone-flag { flex: none; width: 21px; height: 14px; border-radius: 3px; object-fit: cover; box-shadow: 0 0 0 1px var(--border); }
 .contact-phone-country select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
 .contact-phone-country select:disabled { cursor: default; }
 .contact-phone-country:has(select:disabled) { opacity: .7; }
