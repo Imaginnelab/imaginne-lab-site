@@ -13,7 +13,7 @@ type Props = {
   cartKey: string; disabled: boolean; choice: ShippingChoice | null;
   onChange: (choice: ShippingChoice | null) => void;
 };
-const provinces = ['AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'NT', 'NU', 'ON', 'PE', 'QC', 'SK', 'YT'];
+const provinces = ['AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'NT', 'NU', 'ON', 'PE', 'QC', 'SK', 'YT'] as const;
 
 export function ShippingOptions({ locale, copy, lines, cartKey, disabled, choice, onChange }: Props) {
   const [address, setAddress] = useState({ name: '', line1: '', line2: '', city: '', province: 'BC', postalCode: '' });
@@ -52,13 +52,14 @@ export function ShippingOptions({ locale, copy, lines, cartKey, disabled, choice
             autoComplete={{ name: 'shipping name', line1: 'shipping address-line1', line2: 'shipping address-line2', city: 'shipping address-level2' }[field]}
             onChange={(event) => update(field, event.target.value)} /></label>)}
         <div className="shipping-location"><label htmlFor="shipping-province">{copy.province}
-          <select id="shipping-province" name="province" autoComplete="shipping address-level1" value={address.province} onChange={(event) => update('province', event.target.value)}>
-            {provinces.map((province) => <option key={province} value={province}>{province}</option>)}
+          {/* The value sent stays the two-letter code; the list shows the name in the page language. */}
+          <select className="site-select" id="shipping-province" name="province" autoComplete="shipping address-level1" value={address.province} onChange={(event) => update('province', event.target.value)}>
+            {provinces.map((province) => <option key={province} value={province}>{copy.provinces[province]} ({province})</option>)}
           </select></label>
           <label htmlFor="shipping-postal-code">{copy.postalCode}<input id="shipping-postal-code" name="postalCode" autoComplete="shipping postal-code"
             value={address.postalCode} required maxLength={10} onChange={(event) => update('postalCode', event.target.value)} /></label>
         </div>
-        <button className="btn btn-ghost" type="submit">{pending ? copy.calculating : copy.calculate}</button>
+        <button className="btn btn-ghost" type="submit" aria-busy={pending || undefined}>{pending ? copy.calculating : copy.calculate}</button>
       </fieldset>
     </form>
     {invalidAddress ? <p role="alert">{copy.invalidAddress}</p> : null}

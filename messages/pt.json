@@ -446,6 +446,7 @@
         "line2": "Complemento (opcional)",
         "city": "Cidade",
         "province": "Província ou território",
+        "provinces": {"AB": "Alberta", "BC": "Colúmbia Britânica", "MB": "Manitoba", "NB": "Nova Brunswick", "NL": "Terra Nova e Labrador", "NS": "Nova Escócia", "NT": "Territórios do Noroeste", "NU": "Nunavut", "ON": "Ontário", "PE": "Ilha do Príncipe Eduardo", "QC": "Quebec", "SK": "Saskatchewan", "YT": "Yukon"},
         "postalCode": "Código postal",
         "calculate": "Calcular frete",
         "calculating": "Consultando fretes…",
