@@ -457,6 +457,8 @@
         "transit": "Estimativa: {days} dias após a postagem; não inclui produção.",
         "transitOne": "Estimativa: 1 dia após a postagem; não inclui produção.",
         "invalidAddress": "Confira o endereço e se o código postal corresponde à província selecionada.",
+        "line1Placeholder": "Ex.: 123 Main Street",
+        "fieldErrors": {"name": "Informe o nome de quem vai receber (pelo menos 2 letras).", "line1": "Informe o número e a rua, por exemplo 123 Main Street.", "line2": "O complemento pode ter até 150 caracteres.", "city": "Informe a cidade.", "postalFormat": "Use o formato A1A 1A1, por exemplo V6B 1A1.", "postalProvince": "Esse código postal não é de {province}. Lá ele começa com {letters}."},
         "reviewNote": "Escolha um serviço Canada Post antes de pagar. Para alterar o endereço de entrega, volte a esta página e recalcule o frete.",
         "errors": {
           "configuration": "O frete Canada Post ainda não está configurado neste ambiente.",

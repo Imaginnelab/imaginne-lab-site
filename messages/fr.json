@@ -457,6 +457,8 @@
         "transit": "Estimation : {days} jours après l’envoi ; le temps de fabrication s’ajoute.",
         "transitOne": "Estimation : 1 jour après l’envoi ; le temps de fabrication s’ajoute.",
         "invalidAddress": "Vérifiez votre adresse et assurez-vous que le code postal correspond à la province choisie.",
+        "line1Placeholder": "Ex. : 123, rue Main",
+        "fieldErrors": {"name": "Indiquez le nom du destinataire (au moins 2 lettres).", "line1": "Indiquez le numéro civique et la rue, par exemple 123, rue Main.", "line2": "Le complément peut compter jusqu’à 150 caractères.", "city": "Indiquez la ville.", "postalFormat": "Utilisez le format A1A 1A1, par exemple V6B 1A1.", "postalProvince": "Ce code postal ne correspond pas à la province choisie ({province}) : il doit commencer par {letters}."},
         "reviewNote": "Choisissez un service Postes Canada avant de payer. Pour changer l’adresse de livraison, revenez à cette page et recalculez l’expédition.",
         "errors": {
           "configuration": "L’expédition Postes Canada n’est pas encore configurée dans cet environnement.",

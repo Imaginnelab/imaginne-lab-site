@@ -80,6 +80,10 @@ test('the phone takes the chosen country format and is sent in international for
   await expect(contact.locator('.contact-phone-flag')).toHaveAttribute('src', '/flags/CA.svg');
   await expect.poll(() => contact.locator('.contact-phone-flag').evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
   await expect(phone).toHaveAttribute('placeholder', /^\(\d{3}\) \d{3}-\d{4}$/);
+  // Digits past the longest Canadian number are dropped, so the format stays.
+  await phone.fill('123123123123123');
+  await expect(phone).toHaveValue('1 (231) 231-2312');
+  await phone.fill('');
   await expect(country.locator('option[value="BR"]').first()).toHaveText('Brasil (+55)');
   expect(await country.locator('optgroup').nth(1).locator('option').count()).toBeGreaterThan(200);
 

@@ -6,6 +6,7 @@ import { getMyOrder } from '@/lib/orders/queries';
 import { BackLink } from '@/components/navigation/BackLink';
 import { CheckPaymentStatus } from '@/components/checkout/CheckPaymentStatus';
 import { OrderDetails } from '@/components/orders/OrderDetails';
+import { OrderTitle } from '@/components/orders/OrderTitle';
 import '@/styles/orders.css';
 
 type Props = { params: Promise<{ locale: string; id: string }> };
@@ -17,7 +18,7 @@ export default async function MyOrderPage({ params }: Props) {
   if (!result.ok && result.error === 'notFound') notFound();
   return <article className="orders-page wrap">
     <BackLink href={localePath(locale, '/orders')} label={copy.back} />
-    <h1>{result.ok ? copy.number.replace('{number}', result.order.number) : copy.title}</h1>
+    {result.ok ? <OrderTitle order={result.order} locale={locale} copy={copy} /> : <h1>{copy.title}</h1>}
     <p className="orders-test-notice">{copy.testNotice}</p>
     {result.ok ? <OrderDetails order={result.order} locale={locale} copy={copy} /> :
       <section className="order-empty"><p role="alert">{copy[result.error === 'notFound' ? 'unavailable' : result.error]}</p>{result.error === 'unavailable' ? <CheckPaymentStatus label={copy.retry} /> : null}</section>}

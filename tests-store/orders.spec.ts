@@ -86,6 +86,7 @@ test('administrator advances an order and the customer sees shipment tracking an
   await expect(page.getByRole('radio', { name: /Pagamento confirmado/ })).toBeChecked();
   await expect(save).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Recarregar pedido', exact: true })).toBeVisible();
+  await expect(page.locator('.order-title .order-date')).toContainText('Pedido realizado em');
   // The tracking number opens only from "Shipped" on, and says so.
   await expect(tracking).toBeDisabled();
   await expect(page.locator('#order-tracking-help')).toHaveText('Liberado a partir da etapa “Enviado”.');
@@ -194,6 +195,14 @@ test('order history and timeline fit mobile, dark theme, and all three languages
   await page.goto('/pt/orders/');
   await expect(page.locator('.order-card').filter({ hasText: order.name })).toBeVisible();
   await page.screenshot({ path: 'test-results/orders-desktop.png', fullPage: true });
+  // The day the order was placed sits beside the order number, at the top of the page.
+  await page.goto('/pt/orders/' + order.id + '/');
+  const title = page.locator('.order-title');
+  await expect(title.locator('.order-date')).toContainText('Pedido realizado em');
+  const [heading, date] = await Promise.all([title.locator('h1').boundingBox(), title.locator('.order-date').boundingBox()]);
+  expect(date!.x).toBeGreaterThan(heading!.x + heading!.width);
+  expect(Math.abs((date!.y + date!.height / 2) - (heading!.y + heading!.height / 2))).toBeLessThan(heading!.height);
+  await expect(page.locator('.order-details > .order-date, main > .order-date')).toHaveCount(0);
   await page.goto('/orders/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your orders');
   await page.goto('/fr/orders/' + order.id + '/');

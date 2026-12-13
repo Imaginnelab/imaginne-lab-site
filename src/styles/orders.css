@@ -201,3 +201,11 @@
   .security-mfa-setup .mfa-step.is-embedded section .mfa-qr { grid-row: 1 / span 3; grid-column: 1; margin: 0; }
   .security-mfa-setup .mfa-step.is-embedded section > :not(.mfa-qr) { grid-column: 2; }
 }
+
+/* Order page heading: the number with the day it was placed beside it (below it on a phone). */
+.order-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem 1.25rem; }
+.orders-page .order-title h1 { margin-bottom: 0; }
+.order-title .order-date { display: inline-flex; align-items: center; gap: .4rem; margin: 0; padding: .35rem .8rem; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--bg-elevated); font-size: .88rem; }
+.order-title .order-date span { color: var(--ink-faint); }
+.order-title .order-date time { color: var(--ink); font-weight: 500; }
+.order-title + * { margin-top: 1rem; }

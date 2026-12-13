@@ -457,6 +457,8 @@
         "transit": "Estimate: {days} days after mailing; production time is additional.",
         "transitOne": "Estimate: 1 day after mailing; production time is additional.",
         "invalidAddress": "Check your address and make sure the postal code matches the selected province.",
+        "line1Placeholder": "E.g. 123 Main Street",
+        "fieldErrors": {"name": "Enter the recipient's name (at least 2 letters).", "line1": "Enter the civic number and street, e.g. 123 Main Street.", "line2": "The unit can be up to 150 characters.", "city": "Enter the city.", "postalFormat": "Use the A1A 1A1 format, e.g. V6B 1A1.", "postalProvince": "This postal code is not in {province}. There it starts with {letters}."},
         "reviewNote": "Choose a Canada Post service before paying. To change the delivery address, return to this page and calculate shipping again.",
         "errors": {
           "configuration": "Canada Post shipping is not configured in this environment yet.",

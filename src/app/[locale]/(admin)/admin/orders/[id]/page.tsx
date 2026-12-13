@@ -6,6 +6,7 @@ import { getAdminOrder } from '@/lib/orders/queries';
 import { BackLink } from '@/components/navigation/BackLink';
 import { CheckPaymentStatus } from '@/components/checkout/CheckPaymentStatus';
 import { OrderDetails } from '@/components/orders/OrderDetails';
+import { OrderTitle } from '@/components/orders/OrderTitle';
 import { OrderStatusEditor } from '@/components/orders/OrderStatusEditor';
 import '@/styles/orders.css';
 
@@ -20,7 +21,7 @@ export default async function AdminOrderPage({ params }: Props) {
   if (!result.ok && result.error === 'signIn') redirect(localePath(locale));
   return <article className="orders-page admin-orders-page wrap">
     <BackLink href={localePath(locale, '/admin/orders')} label={copy.back} />
-    <h1>{result.ok ? copy.number.replace('{number}', result.order.number) : copy.admin.title}</h1>
+    {result.ok ? <OrderTitle order={result.order} locale={locale} copy={copy} /> : <h1>{copy.admin.title}</h1>}
     <p className="orders-test-notice">{copy.testNotice}</p>
     {result.ok ? <>
       <OrderStatusEditor key={result.order.id + ':' + result.order.revision} order={result.order} copy={copy.admin} labels={copy.status} />
