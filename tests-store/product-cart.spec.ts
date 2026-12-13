@@ -4,6 +4,7 @@ const id = '10000000-0000-4000-8000-000000000001';
 const quote = '10000000-0000-4000-8000-000000000002';
 const missing = '10000000-0000-4000-8000-000000000099';
 const productPath = '/pt/products/' + id + '/';
+const colorId = '30000000-0000-4000-8000-000000000001';
 
 test('catalogue opens localized product details, shows all public fields and defers 3D downloads', async ({ page }) => {
   const models: string[] = [];
@@ -199,4 +200,37 @@ test('selected colours create separate cart lines with product, colour and quant
   await expect(page.locator('.cart-item')).toHaveCount(1);
   await expect(pink.locator('input')).toHaveValue('3');
   await page.screenshot({ path: 'test-results/store-cart-selected-colour.png', animations: 'disabled' });
+});
+
+test('while the cart loads, its items show as shimmering shapes, then the real ones take their place', async ({ page }) => {
+  await page.addInitScript(([product, color]) => localStorage.setItem('imaginne-cart-v1', JSON.stringify([{ id: product, colorId: color, quantity: 2 }])), [id, colorId] as const);
+  await page.goto('/pt/');
+  await page.waitForLoadState('networkidle');
+  // The cart's product read (a server action) is held back until the shapes have been checked.
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/*', async (route) => {
+    if (route.request().method() === 'POST' && route.request().headers()['next-action']) await held;
+    await route.continue();
+  });
+  await page.getByRole('button', { name: /Abrir carrinho/ }).click();
+  const cart = page.getByRole('dialog', { name: /Meu carrinho/ });
+  const shapes = cart.locator('.cart-item-skeleton');
+  await expect(shapes).toHaveCount(1);
+  await expect(cart.locator('.cart-body')).toHaveAttribute('aria-busy', 'true');
+  // The words are for screen readers only; the shapes are hidden from them.
+  await expect(cart.getByRole('status').filter({ hasText: 'Atualizando seu carrinho…' })).toHaveCount(1);
+  expect(await cart.locator('.cart-loading-label').evaluate((label) => label.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
+  await expect(cart.locator('.cart-loading ul')).toHaveAttribute('aria-hidden', 'true');
+  expect(await shapes.first().locator('.cart-skeleton-photo').evaluate((shape) => getComputedStyle(shape).animationName)).toBe('cart-shimmer');
+  await expect(cart.locator('.cart-subtotal .cart-skeleton-total')).toBeVisible();
+  // The shape is the real card's size, so nothing jumps.
+  const shapeHeight = (await shapes.first().boundingBox())!.height;
+  await cart.screenshot({ path: 'test-results/cart-loading.png' });
+  release();
+  await expect(cart.locator('.cart-item-name')).toHaveText('Vaso escultural');
+  await expect(shapes).toHaveCount(0);
+  const itemHeight = (await cart.locator('.cart-item').first().boundingBox())!.height;
+  expect(Math.abs(itemHeight - shapeHeight)).toBeLessThan(4);
+  await page.unroute('**/*');
 });

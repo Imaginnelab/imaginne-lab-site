@@ -22,7 +22,5 @@ export default async function NewPasswordPage({ params }: Props) {
       <a className="btn btn-primary account-card-action" href={localePath(locale)}>{copy.goStore}</a>
     </AccountCard>;
   }
-  return <AccountCard title={copy.passwordTitle} text={copy.passwordIntro}>
-    <NewPasswordForm copy={copy} messages={dictionary.account} email={user.email ?? ''} storeHref={localePath(locale)} />
-  </AccountCard>;
+  return <NewPasswordForm copy={copy} messages={dictionary.account} email={user.email ?? ''} storeHref={localePath(locale)} />;
 }

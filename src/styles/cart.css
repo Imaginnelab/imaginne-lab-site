@@ -16,6 +16,25 @@
 .cart-empty p { max-width: 30ch; margin: 0 0 1.5rem; color: var(--ink-soft); font-size: .95rem; }
 .cart-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .cart-feedback { padding: 2rem 1.25rem; color: var(--ink-soft); text-align: center; }
+/* Loading: each item's shape with a soft light sweeping across it, the same sizes as the real
+   card so nothing jumps when it arrives. */
+.cart-skeleton { display: block; border-radius: 8px; background: linear-gradient(100deg, var(--bg-sunken) 30%, color-mix(in srgb, var(--bg-sunken) 40%, var(--bg-elevated)) 50%, var(--bg-sunken) 70%) 0 0 / 300% 100%;
+  animation: cart-shimmer 1.5s ease-in-out infinite; }
+.cart-loading-label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cart-skeleton-photo { width: 88px; height: 88px; }
+.cart-skeleton-lines { display: grid; align-content: start; min-width: 0; }
+/* Each bar sits where its line of the real card will be (name, colour, price, quantity, remove). */
+.cart-skeleton-name { width: 78%; height: 16px; margin-top: 3px; }
+.cart-skeleton-color { width: 46%; height: 12px; margin-top: 15px; }
+.cart-skeleton-price { width: 32%; height: 16px; margin-top: 16px; }
+.cart-skeleton-quantity { width: 7.5rem; height: 46px; margin-top: 16px; border-radius: var(--radius-pill); }
+.cart-skeleton-remove { grid-column: 1 / -1; justify-self: end; width: 4.2rem; height: 14px; margin: 15px .25rem; }
+.cart-skeleton-total { display: inline-block; width: 5.5rem; height: 1.1rem; vertical-align: middle; }
+.cart-item-skeleton:nth-child(2) .cart-skeleton { animation-delay: .12s; }
+.cart-item-skeleton:nth-child(3) .cart-skeleton { animation-delay: .24s; }
+.cart-item-skeleton:nth-child(4) .cart-skeleton { animation-delay: .36s; }
+@keyframes cart-shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .cart-skeleton { animation: none; } }
 .cart-items { display: grid; gap: 1rem; list-style: none; padding: 1.25rem; margin: 0; }
 .cart-item { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 1rem; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-elevated); }
 .cart-item-photo { align-self: start; overflow: hidden; border-radius: 8px; background: var(--bg-sunken); }
@@ -45,5 +64,5 @@
 .cart-drawer :focus-visible, .cart-trigger:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 /* Shared screen-reader text also works on pages without catalogue CSS. */
 .cart-drawer .products-status, .quantity-control .products-status { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-@media (max-width: 380px) { .nav-actions { gap: .25rem; } .cart-item { grid-template-columns: 64px minmax(0, 1fr); gap: .75rem; padding: .75rem; } .cart-item-photo img { width: 64px; height: 64px; } }
+@media (max-width: 380px) { .nav-actions { gap: .25rem; } .cart-item { grid-template-columns: 64px minmax(0, 1fr); gap: .75rem; padding: .75rem; } .cart-item-photo img, .cart-skeleton-photo { width: 64px; height: 64px; } }
 @media (max-height: 600px) { .cart-summary { padding-block: .6rem; } .cart-summary p { margin-bottom: .35rem; } .cart-header { padding-block: .5rem; } }
