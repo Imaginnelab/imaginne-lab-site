@@ -80,14 +80,36 @@ test('administrator advances an order and the customer sees shipment tracking an
   const order = await createOrder(request);
   await signInLocally(context, adminId);
   await page.goto('/pt/admin/orders/' + order.id + '/');
-  await page.getByRole('combobox', { name: 'Status do pedido', exact: true }).selectOption('in_production');
-  await page.getByRole('button', { name: 'Salvar atualização', exact: true }).click();
+  const save = page.getByRole('button', { name: 'Salvar atualização', exact: true });
+  const tracking = page.getByLabel('Código de rastreio da Canada Post (opcional)');
+  // Nothing changed yet: nothing to save. The reload is an icon with a name.
+  await expect(page.getByRole('radio', { name: /Pagamento confirmado/ })).toBeChecked();
+  await expect(save).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Recarregar pedido', exact: true })).toBeVisible();
+  // The tracking number opens only from "Shipped" on, and says so.
+  await expect(tracking).toBeDisabled();
+  await expect(page.locator('#order-tracking-help')).toHaveText('Liberado a partir da etapa “Enviado”.');
+
+  await page.getByRole('radio', { name: /Em produção/ }).check();
+  await expect(page.locator('.order-editor-state')).toHaveText('Ao salvar, o pedido passa de “Pagamento confirmado” para “Em produção”.');
+  await expect(page.locator('.order-editor-message')).toHaveText('Alterações não salvas');
+  await save.click();
   await expect(page.locator('.order-progress h2')).toHaveText('Em produção');
-  await page.getByRole('combobox', { name: 'Status do pedido', exact: true }).selectOption('shipped');
-  await page.getByLabel('Código de rastreio da Canada Post (opcional)').fill('1234 5678 9012');
+  // A completed stage cannot be chosen again.
+  await expect(page.getByRole('radio', { name: /Pagamento confirmado/ })).toBeDisabled();
+  await expect(page.getByRole('radio', { name: /Em produção/ })).toBeChecked();
+
+  // Jumping to "Shipped" marks the stage in between and goes straight to the tracking number.
+  await page.getByRole('radio', { name: /Enviado/ }).check();
+  await expect(page.locator('.order-stage.is-next')).toHaveCount(2);
+  await expect(tracking).toBeEnabled();
+  await expect(tracking).toBeFocused();
+  await expect(page.locator('#order-tracking-help')).toContainText('Canada Post');
+  await tracking.fill('1234 5678 9012');
   await page.getByLabel('Previsão de entrega (opcional)').fill('2026-12-10');
-  await page.getByRole('button', { name: 'Salvar atualização', exact: true }).click();
+  await save.click();
   await expect(page.locator('.order-progress h2')).toHaveText('Enviado');
+  await expect(tracking).toHaveValue('123456789012');
   const customer = await browser.newContext({ baseURL: 'http://localhost:4311' });
   await signInLocally(customer);
   const customerPage = await customer.newPage();
@@ -97,6 +119,41 @@ test('administrator advances an order and the customer sees shipment tracking an
   await expect(customerPage.getByRole('link', { name: 'Rastrear na Canada Post' })).toHaveAttribute('href', /canadapost-postescanada\.ca\/track-reperage/);
   await expect(customerPage.locator('.order-progress')).toContainText('Previsão de entrega:');
   await customer.close();
+});
+
+test('canceling is set apart, warns before saving and can be undone until then', async ({ page, context, request }) => {
+  const order = await createOrder(request);
+  await signInLocally(context, adminId);
+  await page.goto('/pt/admin/orders/' + order.id + '/');
+  await page.getByRole('radio', { name: 'Cancelar pedido' }).check();
+  await expect(page.locator('.order-editor-state')).toContainText('não estorna o pagamento');
+  await expect(page.getByLabel('Previsão de entrega (opcional)')).toBeDisabled();
+  await page.getByRole('button', { name: 'Manter pedido', exact: true }).click();
+  await expect(page.getByRole('radio', { name: /Pagamento confirmado/ })).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Salvar atualização', exact: true })).toBeDisabled();
+
+  await page.getByRole('radio', { name: 'Cancelar pedido' }).check();
+  await page.getByRole('button', { name: 'Confirmar cancelamento', exact: true }).click();
+  await expect(page.locator('.order-progress h2')).toHaveText('Cancelado');
+  await expect(page.locator('.order-editor-state')).toHaveText('Pedido cancelado: as etapas não mudam mais.');
+  for (const name of [/Em produção/, /Enviado/, /Entregue/]) await expect(page.getByRole('radio', { name })).toBeDisabled();
+  await expect(page.getByRole('radio', { name: 'Cancelar pedido' })).toHaveCount(0);
+});
+
+test('the order editor fits a phone and the dark theme', async ({ page, context, request }) => {
+  const order = await createOrder(request);
+  await signInLocally(context, adminId);
+  await page.addInitScript(() => localStorage.setItem('imaginne-theme', 'dark'));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/pt/admin/orders/' + order.id + '/');
+  await page.getByRole('radio', { name: /Enviado/ }).check();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.locator('.order-editor').screenshot({ path: 'test-results/order-editor-mobile-dark.png', animations: 'disabled' });
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.addInitScript(() => localStorage.setItem('imaginne-theme', 'light'));
+  await page.goto('/pt/admin/orders/' + order.id + '/');
+  await page.getByRole('radio', { name: /Preparando envio/ }).check();
+  await page.locator('.order-editor').screenshot({ path: 'test-results/order-editor-desktop.png', animations: 'disabled' });
 });
 
 test('pending payment never appears confirmed and cannot be advanced by the admin editor', async ({ page, context, request }) => {
