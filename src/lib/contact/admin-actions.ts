@@ -10,7 +10,7 @@ import { logAdminAction } from '@/lib/security/audit';
 // Changes to the admin inbox. Anyone can call a Server Action, so each one checks the caller
 // and the input; RLS remains the real authorization.
 const idSchema = z.uuid();
-const refresh = () => revalidatePath('/[locale]/admin/messages', 'page');
+const refresh = () => revalidatePath('/[locale]/admin', 'page');
 
 export async function setContactMessageHandled(id: unknown, handled: unknown): Promise<AdminResult> {
   if (!(await getAdmin())) return { ok: false, code: 'unauthorized' };

@@ -38,7 +38,8 @@ test('invalid statuses, repeated query fields, impossible dates and reversed ran
 
 test('pagination and newest-order URLs preserve active filters in every locale', () => {
   const filters = adminOrderFiltersSchema.parse({ status: 'shipped', from: '2026-11-01', to: '2026-11-08' });
-  expect(orderListHref('pt', true, filters, 'cursor')).toBe('/pt/admin/orders/?status=shipped&from=2026-11-01&to=2026-11-08&after=cursor');
-  expect(orderListHref('en', true, filters)).toBe('/admin/orders/?status=shipped&from=2026-11-01&to=2026-11-08');
+  expect(orderListHref('pt', true, filters, 'cursor')).toBe('/pt/admin/?tab=orders&status=shipped&from=2026-11-01&to=2026-11-08&after=cursor#admin-tabs');
+  expect(orderListHref('en', true, filters)).toBe('/admin/?tab=orders&status=shipped&from=2026-11-01&to=2026-11-08');
+  expect(orderListHref('pt', true, adminOrderFiltersSchema.parse({}))).toBe('/pt/admin/?tab=orders');
   expect(orderListHref('fr', false, filters, 'cursor')).toBe('/fr/orders/?after=cursor');
 });

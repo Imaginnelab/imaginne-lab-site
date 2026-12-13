@@ -216,7 +216,11 @@ test('admin combines status and inclusive creation dates in the filter panel, th
   const previousDay = await createOrder(request, customerId, false, { createdAt: '2026-01-15T02:59:59Z', status: 'shipped' });
   const differentStatus = await createOrder(request, customerId, false, { createdAt: '2026-01-15T12:00:00Z' });
   await signInLocally(context, adminId);
+  // The old address of the list opens the Orders tab, which shows how many orders there are.
   await page.goto('/pt/admin/orders/');
+  await expect(page).toHaveURL(/\/pt\/admin\/\?tab=orders$/);
+  await expect(page.locator('#tab-orders .admin-tab-count')).toHaveText(/^\d+\+?$/);
+  expect(Number((await page.locator('#tab-orders .admin-tab-count').innerText()).replace(/\D/g, ''))).toBeGreaterThanOrEqual(5);
   // The filters live behind an icon; nothing is filtered yet, so the icon is hollow.
   const trigger = page.getByRole('button', { name: 'Filtros', exact: true });
   await expect(trigger).not.toHaveClass(/is-active/);
@@ -236,7 +240,9 @@ test('admin combines status and inclusive creation dates in the filter panel, th
   await drawer.getByLabel('Criados até').fill('2026-01-15');
   await page.screenshot({ path: 'test-results/admin-order-filter-drawer.png' });
   await drawer.getByRole('button', { name: 'Aplicar filtros', exact: true }).click();
-  await expect(page).toHaveURL(/status=shipped/);
+  // The filters stay in the Orders tab of the dashboard.
+  await expect(page).toHaveURL(/\/pt\/admin\/\?tab=orders&status=shipped/);
+  await expect(page.locator('#tab-orders')).toHaveAttribute('aria-selected', 'true');
   await expect(drawer).toBeHidden();
   // Filtering: the icon is filled and says how many filters are on; they are listed beside it.
   const active = page.getByRole('button', { name: 'Filtros (3 ativos)', exact: true });
@@ -259,7 +265,8 @@ test('admin combines status and inclusive creation dates in the filter panel, th
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: 'test-results/admin-order-filters-mobile.png', fullPage: true });
   await page.getByRole('link', { name: 'Limpar filtros', exact: true }).click();
-  await expect(page).toHaveURL(/\/pt\/admin\/orders\/$/);
+  await expect(page).toHaveURL(/\/pt\/admin\/\?tab=orders$/);
+  await expect(page.locator('#tab-orders')).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('button', { name: 'Filtros', exact: true }).click();
   await expect(page.getByLabel('Status', { exact: true })).toHaveValue('all');
   await expect(page.getByLabel('Criados a partir de')).toHaveValue('');
@@ -297,7 +304,7 @@ test('admin pagination shows twenty a page, goes forward and back keeping the fi
   await expect(pager.locator('.pager-step.is-previous')).toHaveAttribute('aria-disabled', 'true');
   const first = await rows.first().locator('th').innerText();
   await pager.getByRole('link', { name: 'Próxima' }).click();
-  await expect(page).toHaveURL(/status=delivered&from=2026-02-02&to=2026-02-02&after=/);
+  await expect(page).toHaveURL(/\?tab=orders&status=delivered&from=2026-02-02&to=2026-02-02&after=.+#admin-tabs$/);
   await expect(rows).toHaveCount(2);
   await expect(pager).toContainText('Página 2');
   await expect(pager.locator('.pager-step.is-next')).toHaveAttribute('aria-disabled', 'true');

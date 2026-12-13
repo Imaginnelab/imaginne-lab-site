@@ -29,7 +29,10 @@
     "tabs": "Sections du tableau de bord",
     "tabProducts": "Produits",
     "tabCoupons": "Coupons",
-    "tabCount": "{label}, {n} au total"
+    "tabCount": "{label}, {n} au total",
+    "tabLoading": "Chargement de {label}…",
+    "tabFailed": "Impossible d’ouvrir {label}.",
+    "tabRetry": "Réessayer"
   },
   "products": {
     "colPhoto": "Photo",
@@ -394,5 +397,12 @@
     "mfaCancel": "Pas maintenant",
     "mfaError": "Impossible d’enregistrer. Réessayez."
   },
-  "pager": {"label": "Pagination", "previous": "Précédente", "next": "Suivante", "page": "Page {n}", "pageOf": "Page {n} sur {total}", "range": "{from}–{to} sur {total}"}
+  "pager": {
+    "label": "Pagination",
+    "previous": "Précédente",
+    "next": "Suivante",
+    "page": "Page {n}",
+    "pageOf": "Page {n} sur {total}",
+    "range": "{from}–{to} sur {total}"
+  }
 }

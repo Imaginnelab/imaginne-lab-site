@@ -38,15 +38,17 @@ export async function readSecurityLog(pages: { alerts: number; activity: number 
   } catch { return { ok: false, error: 'unavailable' }; }
 }
 
-// Only the 24-hour count, for the dashboard badge. Zero when it cannot be read.
-export async function recentSecurityEvents(now = Date.now()): Promise<number> {
-  if (!(await getAdmin())) return 0;
+// How many alerts there are in all and in the last 24 hours, for the Security tab. Zero when they cannot be read.
+export async function securityEventCounts(now = Date.now()): Promise<{ total: number; recent: number }> {
+  if (!(await getAdmin())) return { total: 0, recent: 0 };
   try {
     const supabase = await createClient();
-    const { count, error } = await supabase.from('security_events').select('id', { count: 'exact', head: true })
-      .gte('at', new Date(now - 24 * 60 * 60_000).toISOString());
-    return error ? 0 : count ?? 0;
-  } catch { return 0; }
+    const [all, recent] = await Promise.all([
+      supabase.from('security_events').select('id', { count: 'exact', head: true }),
+      supabase.from('security_events').select('id', { count: 'exact', head: true }).gte('at', new Date(now - 24 * 60 * 60_000).toISOString()),
+    ]);
+    return { total: all.error ? 0 : all.count ?? 0, recent: recent.error ? 0 : recent.count ?? 0 };
+  } catch { return { total: 0, recent: 0 }; }
 }
 
 // Details as short "key: value" text. React escapes it; long values are cut.

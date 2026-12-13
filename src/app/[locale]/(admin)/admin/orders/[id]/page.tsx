@@ -4,6 +4,7 @@ import { isLocale, localePath } from '@/i18n/config';
 import { getOrderDictionary } from '@/i18n/order-dictionaries';
 import { getAdminOrder } from '@/lib/orders/queries';
 import { BackLink } from '@/components/navigation/BackLink';
+import { adminTabHref } from '@/lib/admin/tabs';
 import { CheckPaymentStatus } from '@/components/checkout/CheckPaymentStatus';
 import { OrderDetails } from '@/components/orders/OrderDetails';
 import { OrderTitle } from '@/components/orders/OrderTitle';
@@ -20,7 +21,7 @@ export default async function AdminOrderPage({ params }: Props) {
   if (!result.ok && result.error === 'notFound') notFound();
   if (!result.ok && result.error === 'signIn') redirect(localePath(locale));
   return <article className="orders-page admin-orders-page wrap">
-    <BackLink href={localePath(locale, '/admin/orders')} label={copy.back} />
+    <BackLink href={adminTabHref(locale, 'orders')} label={copy.back} />
     {result.ok ? <OrderTitle order={result.order} locale={locale} copy={copy} /> : <h1>{copy.admin.title}</h1>}
     <p className="orders-test-notice">{copy.testNotice}</p>
     {result.ok ? <>

@@ -281,13 +281,22 @@ test('the admin lists products in a table with the main photo, twenty a page, an
   await signInLocally(context);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/pt/admin/');
-  // One bar: Products and Coupons are tabs here, Orders, Messages and Security are links beside them.
+  // One bar of five tabs, all on this page, each with how many items it holds.
   const bar = page.locator('.admin-tabs').first();
-  await expect(bar.locator('.admin-tab')).toHaveText([/Produtos/, /Cupons/, /Pedidos/, /Mensagens/, /Segurança/]);
+  await expect(bar.getByRole('tab')).toHaveText([/^Produtos\d+$/, /^Cupons\d+$/, /^Pedidos\d+\+?$/, /^Mensagens\d+$/, /^Segurança\d+$/]);
+  await expect(bar.locator('a')).toHaveCount(0);
   await expect(page.locator('.admin-heading-links')).toHaveCount(0);
-  // One row with even spacing: no divider, and the link tabs follow right after Coupons.
+  // The arrow keys go round all five; Home and End reach the ends.
+  await page.locator('#tab-products').focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator('#tab-security')).toBeFocused();
+  await expect(page.locator('#tab-security')).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#security .security-table').first()).toBeVisible();
+  await page.keyboard.press('Home');
+  await expect(page.locator('#tab-products')).toHaveAttribute('aria-selected', 'true');
+  await expect(page).toHaveURL(/\/pt\/admin\/$/);
+  // One row with even spacing, no divider.
   const tabs = bar.locator('.admin-tab');
-  expect(await bar.locator('.admin-tabs-links').evaluate((element) => getComputedStyle(element).borderLeftStyle)).toBe('none');
   const [coupons, orders] = [(await tabs.nth(1).boundingBox())!, (await tabs.nth(2).boundingBox())!];
   const [products] = [(await tabs.nth(0).boundingBox())!];
   expect(Math.round(orders.x - (coupons.x + coupons.width))).toBe(Math.round(coupons.x - (products.x + products.width)));

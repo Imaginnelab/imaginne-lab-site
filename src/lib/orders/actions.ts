@@ -39,7 +39,7 @@ export async function updateOrderStatus(input: unknown): Promise<OrderUpdateResu
       await logAdminAction('order_status', value.id, { from: before, to: value.status, revision: value.revision + 1 });
       for (const locale of locales) {
         revalidatePath(localePath(locale, '/orders')); revalidatePath(localePath(locale, '/orders/' + value.id));
-        revalidatePath(localePath(locale, '/admin/orders')); revalidatePath(localePath(locale, '/admin/orders/' + value.id));
+        revalidatePath(localePath(locale, '/admin')); revalidatePath(localePath(locale, '/admin/orders/' + value.id));
       }
       return { ok: true };
     } catch { return { ok: false, error: 'unavailable' }; }

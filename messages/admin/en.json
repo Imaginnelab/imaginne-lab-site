@@ -29,7 +29,10 @@
     "tabs": "Dashboard sections",
     "tabProducts": "Products",
     "tabCoupons": "Coupons",
-    "tabCount": "{label}, {n} in total"
+    "tabCount": "{label}, {n} in total",
+    "tabLoading": "Loading {label}…",
+    "tabFailed": "{label} could not be opened.",
+    "tabRetry": "Try again"
   },
   "products": {
     "colPhoto": "Photo",
@@ -394,5 +397,12 @@
     "mfaCancel": "Not now",
     "mfaError": "Could not save. Try again."
   },
-  "pager": {"label": "Pagination", "previous": "Previous", "next": "Next", "page": "Page {n}", "pageOf": "Page {n} of {total}", "range": "{from}–{to} of {total}"}
+  "pager": {
+    "label": "Pagination",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {n}",
+    "pageOf": "Page {n} of {total}",
+    "range": "{from}–{to} of {total}"
+  }
 }

@@ -6,13 +6,20 @@ import { listCoupons, listProducts, maintenanceState, mostViewedProductId } from
 import { AdminTabs } from '@/components/admin/AdminTabs';
 import { MfaPolicyCard } from '@/components/admin/security/MfaPolicyCard';
 import '@/styles/mfa.css';
-import { AdminSectionLinks, adminSections } from '@/components/admin/AdminSections';
+import { adminSectionTabs } from '@/components/admin/AdminSections';
+import { AdminSection } from '@/components/admin/sections/AdminSection';
+import { AdminPanelLoading } from '@/components/admin/AdminTabs';
+import { adminTabName, isAdminSection } from '@/lib/admin/tabs';
+import { fill } from '@/lib/admin/client/text';
+import { Suspense } from 'react';
+import { randomUUID } from 'node:crypto';
+import '@/styles/orders.css';
 import { ProductsPanel } from '@/components/admin/ProductsPanel';
 import { CouponsPanel } from '@/components/admin/CouponsPanel';
 import { MaintenanceCard } from '@/components/admin/MaintenanceCard';
 import { AdminSessionRefresh } from '@/components/admin/AdminSessionRefresh';
 
-type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ lang?: string | string[] }> };
+type Props = { params: Promise<{ locale: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 // Up to two letters of the administrator's name for the avatar.
 const initials = (name: string) => name.trim().split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map((part) => part[0]!.toUpperCase()).join('');
@@ -22,7 +29,8 @@ const initials = (name: string) => name.trim().split(/[\s@._-]+/).filter(Boolean
 const requestTime = async () => Date.now();
 
 export default async function AdminPage({ params, searchParams }: Props) {
-  const [{ locale }, { lang }] = await Promise.all([params, searchParams]);
+  const [{ locale }, query] = await Promise.all([params, searchParams]);
+  const { lang } = query;
   if (!isLocale(locale)) notFound();
   // Links of the previous site: /admin/?lang=pt is now /pt/admin/.
   if (typeof lang === 'string' && isLocale(lang) && lang !== locale) redirect(localePath(lang, '/admin'));
@@ -30,9 +38,13 @@ export default async function AdminPage({ params, searchParams }: Props) {
   const user = await requireAdminPage(locale);
   const [t, products, coupons, maintenance, star, now, sections] = await Promise.all([
     getAdminDictionary(locale), listProducts().catch(() => null), listCoupons().catch(() => null),
-    maintenanceState().catch(() => null), mostViewedProductId().catch(() => null), requestTime(), adminSections(locale),
+    maintenanceState().catch(() => null), mostViewedProductId().catch(() => null), requestTime(), adminSectionTabs(locale),
   ]);
   const m = t.interface;
+  // The tab of the address. A tab drawn on the server comes with this page, its list streamed in
+  // after the rest; the other server tabs are only drawn when they are opened.
+  const tab = adminTabName(query.tab);
+  const label = sections.find((item) => item.name === tab)?.label ?? '';
   return (
     <>
       <AdminSessionRefresh />
@@ -64,11 +76,13 @@ export default async function AdminPage({ params, searchParams }: Props) {
             }} />
           </div>
           <MfaPolicyCard key={String(user.mfaRequired) + user.mfa} required={user.mfaRequired} verified={user.mfa} copy={t.security} mfaCopy={t.mfa} />
-          <AdminTabs locale={locale} copy={{ tabs: m.tabs, tabProducts: m.tabProducts, tabCoupons: m.tabCoupons, tabCount: m.tabCount }}
+          <AdminTabs locale={locale} copy={{ tabs: m.tabs, tabProducts: m.tabProducts, tabCoupons: m.tabCoupons, tabCount: m.tabCount,
+            tabLoading: m.tabLoading, tabFailed: m.tabFailed, tabRetry: m.tabRetry }} initial={tab} sections={sections} drawing={randomUUID()}
+            section={isAdminSection(tab) ? { name: tab, node: <Suspense fallback={<AdminPanelLoading label={fill(m.tabLoading, { label })} />}>
+              <AdminSection locale={locale} tab={tab} query={query} /></Suspense> } : null}
             initialCounts={{ products: products?.total ?? null, coupons: coupons?.total ?? null }}
             products={<ProductsPanel locale={locale} copy={t.products} pager={t.pager} menuLabel={m.rowActions} initial={products} mostViewedId={star} />}
-            coupons={<CouponsPanel locale={locale} copy={t.coupons} pager={t.pager} menuLabel={m.rowActions} initial={coupons} initialNow={now} />}
-            links={<AdminSectionLinks locale={locale} copy={sections.copy} counts={sections.counts} />} />
+            coupons={<CouponsPanel locale={locale} copy={t.coupons} pager={t.pager} menuLabel={m.rowActions} initial={coupons} initialNow={now} />} />
         </section>
       </div>
     </>

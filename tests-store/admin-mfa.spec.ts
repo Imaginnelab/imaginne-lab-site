@@ -95,9 +95,10 @@ test('optional by default: the first factor opens the dashboard, and the switch 
   await page.screenshot({ path: 'test-results/security-mfa-on.png' });
   await page.reload();
   await expect(toggle).toHaveAttribute('aria-checked', 'true');
-  // The Security page keeps only the logs now.
-  await page.goto('/pt/admin/security/');
-  await expect(page.locator('#security-mfa-switch')).toHaveCount(0);
+  // The Security tab keeps only the logs.
+  await page.goto('/pt/admin/?tab=security');
+  await expect(page.locator('#security .security-table').first()).toBeVisible();
+  await expect(page.locator('#security #security-mfa-switch')).toHaveCount(0);
 });
 
 test('at the second factor the switch turns the requirement off and on with one click', async ({ page, context }) => {
@@ -117,7 +118,7 @@ test('at the second factor the switch turns the requirement off and on with one 
 
 test('once required, the first factor alone opens no admin page and the step is no longer optional', async ({ page, context }) => {
   await signIn(context, ADMIN, 'aal1');
-  for (const path of ['/pt/admin/', '/pt/admin/orders/', '/pt/admin/messages/', '/pt/admin/security/']) {
+  for (const path of ['/pt/admin/', '/pt/admin/?tab=orders', '/pt/admin/orders/', '/pt/admin/messages/', '/pt/admin/?tab=security']) {
     await page.goto(path);
     await expect(page, path).toHaveURL(/\/pt\/admin-verify\/$/);
     await expect(page.locator('#product-new, .orders-table, .inbox-table, .security-table')).toHaveCount(0);
