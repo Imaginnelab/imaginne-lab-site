@@ -252,18 +252,52 @@ test('administrators read contact messages, mark them handled and delete them; v
 
   await signInLocally(context);
   await page.goto('/pt/admin/');
-  await page.getByRole('link', { name: 'Mensagens', exact: true }).click();
+  // Messages is a tab of the dashboard bar, with the count of new ones.
+  const tab = page.locator('#admin-messages-link');
+  await expect(tab).toHaveAccessibleName(/^Mensagens · \d+ nova/);
+  await tab.click();
   await expect(page).toHaveURL(/\/pt\/admin\/messages\/$/);
-  const card = page.locator('.inbox-card').filter({ hasText: 'Message Admin' });
-  await expect(card).toContainText('Bonjour, un cadre lumineux ?');
-  await expect(card).toContainText('Français');
-  await expect(card.locator('a[href="mailto:admin-inbox@isolated.test"]')).toBeVisible();
-  await card.getByRole('button', { name: 'Marcar como respondida', exact: true }).click();
-  await expect(card.locator('.inbox-badge')).toHaveText('Respondida');
+  await expect(page.locator('#admin-messages-link')).toHaveAttribute('aria-current', 'page');
+  await expect(page.locator('.inbox-table thead th')).toHaveText(['Recebida', 'Remetente', 'Mensagem', 'Idioma', 'Status', 'Ações']);
+  const row = page.locator('.inbox-table tbody tr').filter({ hasText: 'Message Admin' });
+  await expect(row).toContainText('Bonjour, un cadre lumineux ?');
+  await expect(row).toContainText('Français');
+  await expect(row.locator('a[href="mailto:admin-inbox@isolated.test"]')).toBeVisible();
+  await row.getByRole('button', { name: 'Marcar como respondida', exact: true }).click();
+  await expect(row.locator('.inbox-badge')).toHaveText('Respondida');
   await page.screenshot({ path: 'test-results/admin-inbox.png', fullPage: true, animations: 'disabled' });
-  await card.getByRole('button', { name: 'Excluir', exact: true }).click();
+  await row.getByRole('button', { name: 'Excluir', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Excluir', exact: true }).click();
-  await expect(page.locator('.inbox-card').filter({ hasText: 'Message Admin' })).toHaveCount(0);
+  await expect(page.locator('.inbox-table tbody tr').filter({ hasText: 'Message Admin' })).toHaveCount(0);
+});
+
+test('the inbox shows twenty messages a page with the page count, and turns into cards on a phone', async ({ page, context }) => {
+  await signInLocally(context);
+  await page.goto('/pt/admin/messages/');
+  const rows = page.locator('.inbox-table tbody tr');
+  const pager = page.getByRole('navigation', { name: 'Paginação' });
+  await expect(rows).toHaveCount(20);
+  await expect(pager.locator('.pager-where strong')).toHaveText(/^Página 1 de \d+$/);
+  const total = Number((await pager.locator('.pager-where span').innerText()).match(/de (\d+)$/)![1]);
+  expect(total).toBeGreaterThan(20);
+  await pager.getByRole('link', { name: 'Próxima' }).click();
+  await expect(page).toHaveURL(/\?page=2$/);
+  await expect(pager.locator('.pager-where span')).toHaveText('21–' + Math.min(40, total) + ' de ' + total);
+  await expect(rows).toHaveCount(Math.min(20, total - 20));
+  // The oldest message is on the last page.
+  await expect(page.locator('.inbox-table')).toContainText('Arquivo 24');
+  await pager.getByRole('link', { name: 'Anterior' }).click();
+  await expect(page).toHaveURL(/\/pt\/admin\/messages\/$/);
+  await expect(rows).toHaveCount(20);
+  // A page that does not exist goes to the last one; nonsense goes to the first.
+  await page.goto('/pt/admin/messages/?page=99');
+  await expect(page).toHaveURL(/\?page=2$/);
+  await page.goto('/pt/admin/messages/?page=abc');
+  await expect(pager.locator('.pager-where strong')).toHaveText(/^Página 1 de/);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(await rows.first().evaluate((element) => getComputedStyle(element).display)).toBe('grid');
+  await page.screenshot({ path: 'test-results/admin-inbox-cards.png', fullPage: true });
 });
 
 test('the content security policy blocks nothing the pages need, for visitors and the admin', async ({ page, context }) => {
@@ -326,5 +360,6 @@ test('no form can put a password or message into the address bar, even before th
   await signInLocally(context);
   await page.goto('/pt/admin/');
   await page.locator('#product-new').click();
+  await expect(page.locator('form.product-form')).toBeVisible();
   expect(await methods()).toEqual((await methods()).map(() => 'post'));
 });

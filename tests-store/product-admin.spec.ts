@@ -274,3 +274,44 @@ test('cards show only the introductory sentence without cutting into the next se
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(description).toHaveCSS('-webkit-line-clamp', 'none');
 });
+
+test('the admin lists products in a table with the main photo, twenty a page, and the sections share one tab bar', async ({ page, context }) => {
+  await signInLocally(context);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/pt/admin/');
+  // One bar: Products and Coupons are tabs here, Orders, Messages and Security are links beside them.
+  const bar = page.locator('.admin-tabs').first();
+  await expect(bar.locator('.admin-tab')).toHaveText([/Produtos/, /Cupons/, /Pedidos/, /Mensagens/, /Segurança/]);
+  await expect(page.locator('.admin-heading-links')).toHaveCount(0);
+  // Only administrators get here: no "access permission" card, a badge on the account instead.
+  await expect(page.getByText('Permissão de acesso')).toHaveCount(0);
+  await expect(page.locator('.admin-account .admin-role-badge')).toHaveText('Administrador');
+  await expect(page.locator('.admin-avatar')).toHaveText(/^[A-Z]{1,2}$/);
+  await page.locator('.admin-grid').screenshot({ path: 'test-results/admin-dashboard-cards.png' });
+  const table = page.locator('.products-table');
+  await expect(table.locator('thead th')).toHaveText(['Foto', 'Produto', 'Preço', 'Fotos', 'Visualizações', 'Ordem', 'Status', 'Ações']);
+  const rows = page.locator('#products-list > tr.product-row');
+  await expect(rows).toHaveCount(20);
+  // Every row keeps its main photo.
+  const photo = rows.first().locator('img.product-thumb');
+  await expect(photo).toBeVisible();
+  await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
+  const pager = page.locator('#products').getByRole('navigation', { name: 'Paginação' });
+  await expect(pager.locator('.pager-where')).toContainText('Página 1 de 2');
+  await expect(pager.locator('.pager-where')).toContainText('1–20 de 23');
+  await pager.getByRole('button', { name: 'Próxima' }).click();
+  await expect(rows).toHaveCount(3);
+  await expect(pager.locator('.pager-where')).toContainText('21–23 de 23');
+  await expect(rows.last()).toContainText('Peça arquivada 21');
+  await expect(rows.last()).toHaveClass(/is-inactive/);
+  await page.screenshot({ path: 'test-results/admin-products-page-2.png', fullPage: true });
+  await pager.getByRole('button', { name: 'Anterior' }).click();
+  await expect(rows).toHaveCount(20);
+  await expect(rows.first()).toContainText('Vaso escultural');
+  // On a phone each product is a card, photo beside the name, and nothing overflows.
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(await rows.first().evaluate((element) => getComputedStyle(element).display)).toBe('grid');
+  await expect(rows.first().locator('img.product-thumb')).toBeVisible();
+  await page.screenshot({ path: 'test-results/admin-products-cards.png', fullPage: true });
+});

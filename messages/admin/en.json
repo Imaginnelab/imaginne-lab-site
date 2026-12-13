@@ -10,7 +10,6 @@
     "recheck": "Unable to re-confirm your access right now. Check your connection; the dashboard stays open.",
     "welcome": "Welcome to your admin dashboard.",
     "profile": "Your account",
-    "access": "Access permission",
     "role": "Administrator",
     "maintenance": "Maintenance mode",
     "maintenanceHelp": "When on, only administrators see the site; the public sees a maintenance screen and no products.",
@@ -32,6 +31,15 @@
     "tabCount": "{label}, {n} in total"
   },
   "products": {
+    "colPhoto": "Photo",
+    "colName": "Product",
+    "colPrice": "Price",
+    "colPhotos": "Photos",
+    "colViews": "Views",
+    "colOrder": "Order",
+    "colStatus": "Status",
+    "colActions": "Actions",
+    "tableLabel": "Product list",
     "title": "Products",
     "subtitle": "Active products appear in the home page carousel.",
     "add": "New product",
@@ -183,6 +191,13 @@
     "coverHint": "Choose “Use as featured photo” on any photo, then save the product. It will appear first on the home page, catalogue and product details."
   },
   "coupons": {
+    "colCode": "Code",
+    "colDiscount": "Discount",
+    "colPeriod": "Valid",
+    "colUses": "Uses",
+    "colStatus": "Status",
+    "colActions": "Actions",
+    "tableLabel": "Coupon list",
     "title": "Discount coupons",
     "subtitle": "There is no checkout yet: coupons stay registered here for when there is one.",
     "add": "New coupon",
@@ -263,6 +278,13 @@
     "deleteText": "The coupon \"{code}\" will be removed. This cannot be undone."
   },
   "messages": {
+    "colReceived": "Received",
+    "colFrom": "From",
+    "colMessage": "Message",
+    "colStatus": "Status",
+    "colActions": "Actions",
+    "tableLabel": "Message list",
+    "readMore": "Read the whole message",
     "title": "Messages",
     "intro": "Messages sent with the contact form on the home page.",
     "open": "Messages",
@@ -352,6 +374,10 @@
       "mfa_enrolled": "Authenticator added",
       "mfa_policy": "Authenticator requirement changed"
     },
+    "mfaChipOn": "On",
+    "mfaChipOff": "Off",
+    "mfaChipWaiting": "Code needed",
+    "mfaToggle": "Two-step verification details",
     "mfaTitle": "Two-step authenticator",
     "mfaExplain": "Protects the dashboard even if a password leaks: besides the password, an administrator types a 6-digit code that the authenticator app on their phone makes every 30 seconds.",
     "mfaStateOn": "On. Every administrator needs the app code to open the dashboard.",
@@ -364,5 +390,6 @@
     "mfaSetupHelp": "As soon as the code is accepted, 2-step verification is turned on for every administrator.",
     "mfaCancel": "Not now",
     "mfaError": "Could not save. Try again."
-  }
+  },
+  "pager": {"label": "Pagination", "previous": "Previous", "next": "Next", "page": "Page {n}", "pageOf": "Page {n} of {total}", "range": "{from}–{to} of {total}"}
 }

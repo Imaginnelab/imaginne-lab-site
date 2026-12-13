@@ -6,8 +6,9 @@ import type { AdminDictionary } from '@/i18n/admin-dictionaries';
 import { PanelContext, type PanelName } from './panel-context';
 type Copy = Pick<AdminDictionary['interface'], 'tabs' | 'tabProducts' | 'tabCoupons' | 'tabCount'>;
 const names: PanelName[] = ['products', 'coupons'];
-export function AdminTabs({ copy, locale, initialCounts, products, coupons }: {
+export function AdminTabs({ copy, locale, initialCounts, products, coupons, links }: {
   copy: Copy; locale: string; initialCounts: { products: number | null; coupons: number | null }; products: ReactNode; coupons: ReactNode;
+  links?: ReactNode;
 }) {
   const [selected, setSelected] = useState<PanelName>('products');
   const [counts, setCounts] = useState(initialCounts);
@@ -68,7 +69,9 @@ export function AdminTabs({ copy, locale, initialCounts, products, coupons }: {
     if (button && element) { element.style.setProperty('--tab-x', button.offsetLeft + 'px'); element.style.setProperty('--tab-w', button.offsetWidth + 'px'); }
   }, [selected, counts]);
   return <PanelContext.Provider value={{ active: selected, publish }}>
-    <div className="admin-tabs" id="admin-tabs" role="tablist" aria-label={copy.tabs} ref={bar}
+    {/* One bar: the two lists of this page are tabs; the sections with their own page follow as links. */}
+    <div className="admin-tabs" ref={bar}>
+    <div className="admin-tabs-group" id="admin-tabs" role="tablist" aria-label={copy.tabs}
       onKeyDown={(event) => {
         const button = event.target instanceof Element ? event.target.closest<HTMLElement>('[role="tab"]') : null;
         const index = names.indexOf(button?.dataset.tab as PanelName);
@@ -86,6 +89,8 @@ export function AdminTabs({ copy, locale, initialCounts, products, coupons }: {
           <span className="admin-tab-label" data-label={label}><span>{label}</span></span><span className="admin-tab-count" hidden={count === null}>{number}</span>
         </button>;
       })}
+    </div>
+    {links ? <nav className="admin-tabs-group admin-tabs-links" aria-label={copy.tabs}>{links}</nav> : null}
     </div>
     <section className="products" id="products" role="tabpanel" aria-labelledby="tab-products" hidden={selected !== 'products'} ref={(element) => { panels.current.products = element; }}>{products}</section>
     <section className="products coupons" id="coupons" role="tabpanel" aria-labelledby="tab-coupons" hidden={selected !== 'coupons'} ref={(element) => { panels.current.coupons = element; }}>{coupons}</section>

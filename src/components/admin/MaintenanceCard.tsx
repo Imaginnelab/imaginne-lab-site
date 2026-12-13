@@ -19,8 +19,11 @@ export function MaintenanceCard({ initial, copy }: { initial: boolean | null; co
   const locked = useRef(false);
   const router = useRouter();
   const busy = pending || confirmBusy;
-  return <article className="admin-card maintenance-card" id="maintenance-card" aria-labelledby="maintenance-heading" aria-busy={busy}>
-    <h2 id="maintenance-heading">{copy.maintenance}</h2><p id="maintenance-help" className="maintenance-help">{copy.maintenanceHelp}</p>
+  return <article className={'admin-card maintenance-card' + (on ? ' is-on' : '')} id="maintenance-card" aria-labelledby="maintenance-heading" aria-busy={busy}>
+    <div className="maintenance-top">
+      <svg className="maintenance-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.8 17a1.6 1.6 0 0 0 2.3 2.3l5.5-5.5a4 4 0 0 0 5.2-5.4l-2.4 2.4-2.2-.5-.5-2.2z" /></svg>
+      <div><h2 id="maintenance-heading">{copy.maintenance}</h2><p id="maintenance-help" className="maintenance-help">{copy.maintenanceHelp}</p></div>
+    </div>
     <div className="maintenance-row">
       <button className="switch is-icon" id="maintenance-switch" type="button" role="switch" aria-checked={on === true}
         aria-labelledby="maintenance-heading" aria-describedby="maintenance-help" disabled={busy || on === null} aria-busy={busy ? 'true' : undefined}

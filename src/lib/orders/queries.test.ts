@@ -79,11 +79,33 @@ test('pagination does not skip matching purchases and survives an account email 
   const first = await listMyOrders();
   expect(first.ok && first.orders.length).toBe(20);
   if (!first.ok || !first.next) throw new Error('Expected another page');
-  expect(decodeOrderCursor(first.next, 'customer:owner', 'isolated-cursor-key')).toBe('cs_test_order19');
+  expect(first.ok && [first.page, first.previous]).toEqual([1, null]);
+  expect(decodeOrderCursor(first.next, 'customer:owner', 'isolated-cursor-key')).toEqual({ id: 'cs_test_order19', page: 2, back: [''] });
   state.user = { id: 'owner', email: 'changed@isolated.test' };
   const next = await listMyOrders(first.next);
   expect(next.ok && next.orders.map((order) => order.id)).toEqual(sessions.slice(20).map((item) => item.id));
   expect(next.ok && next.next).toBeNull();
+  // Page two knows its number and links back to the first page, which needs no cursor.
+  expect(next.ok && [next.page, next.previous]).toEqual([2, '']);
+});
+
+test('previous links walk back page by page, bound to the same customer', async () => {
+  const sessions = Array.from({ length: 65 }, (_, index) => ({ ...session, id: 'cs_test_order' + index }));
+  state.list.mockImplementation(async ({ starting_after }: { starting_after?: string }) => {
+    const index = starting_after ? sessions.findIndex((item) => item.id === starting_after) + 1 : 0;
+    return { data: sessions.slice(index), has_more: false };
+  });
+  const one = await listMyOrders();
+  const two = one.ok && one.next ? await listMyOrders(one.next) : null;
+  const three = two?.ok && two.next ? await listMyOrders(two.next) : null;
+  if (!three?.ok || !three.previous) throw new Error('Expected a third page with a way back');
+  expect(three.page).toBe(3);
+  expect(three.orders[0].id).toBe('cs_test_order40');
+  const back = await listMyOrders(three.previous);
+  expect(back.ok && [back.page, back.orders[0].id, back.previous]).toEqual([2, 'cs_test_order20', '']);
+  // Another customer cannot use the way back either.
+  state.user = { id: 'intruder', email: 'intruder@isolated.test' };
+  expect(await listMyOrders(three.previous)).toMatchObject({ ok: false, error: 'notFound' });
 });
 
 test('a scan containing only other customers returns a private continuation, not a false empty-history claim', async () => {

@@ -1,19 +1,21 @@
-import { NavigationLink } from '@/components/navigation/NavigationLink';
 import { notFound, redirect } from 'next/navigation';
 import { getAdminDictionary } from '@/i18n/admin-dictionaries';
-import { getOrderDictionary } from '@/i18n/order-dictionaries';
 import { isLocale, localePath } from '@/i18n/config';
 import { requireAdminPage } from '@/lib/admin/guard';
 import { listCoupons, listProducts, maintenanceState, mostViewedProductId } from '@/lib/admin/queries';
 import { AdminTabs } from '@/components/admin/AdminTabs';
+import { MfaPolicyCard } from '@/components/admin/security/MfaPolicyCard';
+import '@/styles/mfa.css';
+import { AdminSectionLinks, adminSections } from '@/components/admin/AdminSections';
 import { ProductsPanel } from '@/components/admin/ProductsPanel';
 import { CouponsPanel } from '@/components/admin/CouponsPanel';
 import { MaintenanceCard } from '@/components/admin/MaintenanceCard';
 import { AdminSessionRefresh } from '@/components/admin/AdminSessionRefresh';
-import { recentSecurityEvents } from '@/lib/security/admin-log';
-import { fill } from '@/lib/admin/client/text';
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ lang?: string | string[] }> };
+
+// Up to two letters of the administrator's name for the avatar.
+const initials = (name: string) => name.trim().split(/[\s@._-]+/).filter(Boolean).slice(0, 2).map((part) => part[0]!.toUpperCase()).join('');
 
 // The instant of this request, read as data: the coupon states of the first paint are computed
 // from it on both sides, so server and browser agree.
@@ -26,10 +28,9 @@ export default async function AdminPage({ params, searchParams }: Props) {
   if (typeof lang === 'string' && isLocale(lang) && lang !== locale) redirect(localePath(lang, '/admin'));
   // The layout already refuses visitors; a page must not depend on that alone.
   const user = await requireAdminPage(locale);
-  const [t, products, coupons, maintenance, star, now, ordersCopy, alerts] = await Promise.all([
+  const [t, products, coupons, maintenance, star, now, sections] = await Promise.all([
     getAdminDictionary(locale), listProducts().catch(() => null), listCoupons().catch(() => null),
-    maintenanceState().catch(() => null), mostViewedProductId().catch(() => null), requestTime(), getOrderDictionary(locale),
-    recentSecurityEvents(),
+    maintenanceState().catch(() => null), mostViewedProductId().catch(() => null), requestTime(), adminSections(locale),
   ]);
   const m = t.interface;
   return (
@@ -41,19 +42,20 @@ export default async function AdminPage({ params, searchParams }: Props) {
         <section id="admin-content" aria-labelledby="admin-title">
           <div className="admin-heading">
             <h1 className="heading" id="admin-title">{t.pageHeading}</h1>
-            <div className="admin-heading-links">
-              <NavigationLink className="btn btn-ghost btn-sm" href={localePath(locale, '/admin/orders')}>{ordersCopy.admin.title}</NavigationLink>
-              <NavigationLink className="btn btn-ghost btn-sm" href={localePath(locale, '/admin/messages')}>{t.messages.open}</NavigationLink>
-              <NavigationLink className="btn btn-ghost btn-sm" id="admin-security-link" href={localePath(locale, '/admin/security')}
-                aria-label={alerts ? t.security.open + ' · ' + fill(t.security.recent, { n: alerts }) : undefined}>
-                {t.security.open}{alerts ? <span className="admin-alert-count" aria-hidden="true">{alerts}</span> : null}
-              </NavigationLink>
-            </div>
           </div>
           <p id="admin-welcome" className="lede">{m.welcome}</p>
           <div className="admin-grid">
-            <article className="admin-card"><h2 id="profile-heading">{m.profile}</h2><p id="admin-name">{user.fullName}</p><p id="admin-email">{user.email}</p></article>
-            <article className="admin-card"><h2 id="access-heading">{m.access}</h2><p id="admin-role">{m.role}</p></article>
+            <article className="admin-card admin-account" aria-labelledby="profile-heading">
+              <span className="admin-avatar" aria-hidden="true">{initials(user.fullName || user.email || "")}</span>
+              <div className="admin-account-text">
+                <h2 id="profile-heading" className="visually-hidden">{m.profile}</h2>
+                <p id="admin-name" className="admin-account-name">{user.fullName}</p>
+                <p id="admin-email" className="admin-account-email">{user.email}</p>
+                <p className="admin-role-badge" id="admin-role">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2.8 4.5 5.6v5.6c0 4.7 3.1 8.6 7.5 10 4.4-1.4 7.5-5.3 7.5-10V5.6z" /><path d="m8.8 12 2.2 2.2 4.2-4.4" /></svg>
+                  {m.role}</p>
+              </div>
+            </article>
             <MaintenanceCard initial={maintenance} copy={{
               maintenance: m.maintenance, maintenanceHelp: m.maintenanceHelp, maintenanceOn: m.maintenanceOn, maintenanceOff: m.maintenanceOff,
               maintenanceChecking: m.maintenanceChecking, maintenanceSaving: m.maintenanceSaving, maintenanceLoadError: m.maintenanceLoadError,
@@ -61,10 +63,12 @@ export default async function AdminPage({ params, searchParams }: Props) {
               maintenanceConfirmTitle: m.maintenanceConfirmTitle, maintenanceConfirmText: m.maintenanceConfirmText, maintenanceConfirmYes: m.maintenanceConfirmYes, maintenanceCancel: m.maintenanceCancel,
             }} />
           </div>
+          <MfaPolicyCard key={String(user.mfaRequired) + user.mfa} required={user.mfaRequired} verified={user.mfa} copy={t.security} mfaCopy={t.mfa} />
           <AdminTabs locale={locale} copy={{ tabs: m.tabs, tabProducts: m.tabProducts, tabCoupons: m.tabCoupons, tabCount: m.tabCount }}
             initialCounts={{ products: products?.total ?? null, coupons: coupons?.total ?? null }}
-            products={<ProductsPanel locale={locale} copy={t.products} initial={products} mostViewedId={star} />}
-            coupons={<CouponsPanel locale={locale} copy={t.coupons} initial={coupons} initialNow={now} />} />
+            products={<ProductsPanel locale={locale} copy={t.products} pager={t.pager} initial={products} mostViewedId={star} />}
+            coupons={<CouponsPanel locale={locale} copy={t.coupons} pager={t.pager} initial={coupons} initialNow={now} />}
+            links={<AdminSectionLinks locale={locale} copy={sections.copy} counts={sections.counts} />} />
         </section>
       </div>
     </>

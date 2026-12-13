@@ -1,27 +1,23 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { retryWithFocus } from '@/components/catalogue/retry-focus';
-type Copy = { loading: string; loadingMore: string; loadError: string; moreError: string; empty: string; noResults: string; retry: string };
-export function ListFeedback({ active, size, term, loading, failed, hasMore, more, retry, copy, children }: {
-  active: boolean; size: number; term: string; loading: boolean; failed: boolean; hasMore: boolean;
-  more: () => Promise<void>; retry: () => Promise<void>; copy: Copy; children: React.ReactNode;
+import { Pager, type PagerCopy } from '@/components/navigation/Pager';
+import { ADMIN_PAGE } from '@/lib/admin/schemas';
+type Copy = { loading: string; loadError: string; empty: string; noResults: string; retry: string };
+
+// What an admin table says around its rows: loading, failure (with a retry), nothing found, and
+// the page bar under it. Moving to another page brings the table's top back into view.
+export function ListFeedback({ size, term, loading, failed, page, pages, total, go, retry, copy, pager, children }: {
+  size: number; term: string; loading: boolean; failed: boolean; page: number; pages: number; total: number;
+  go: (page: number) => Promise<void>; retry: () => Promise<void>; copy: Copy; pager: PagerCopy; children: React.ReactNode;
 }) {
-  const sentinel = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const element = sentinel.current;
-    if (!active || !element || !hasMore || failed || loading) return;
-    if (window.IntersectionObserver) {
-      const observer = new IntersectionObserver((entries) => { if (entries.some((entry) => entry.isIntersecting)) void more(); }, { rootMargin: '220px 0px' });
-      observer.observe(element); return () => observer.disconnect();
-    }
-    let frame = 0;
-    const schedule = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; if (element.getBoundingClientRect().top < innerHeight + 220) void more(); }); };
-    window.addEventListener('scroll', schedule, { passive: true }); window.addEventListener('resize', schedule, { passive: true }); schedule();
-    return () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', schedule); window.removeEventListener('resize', schedule); };
-  }, [active, hasMore, failed, loading, more]);
-  const mode = loading ? 'loading' : failed ? 'error' : hasMore ? 'ready' : 'end';
-  const retryClick = (button: HTMLButtonElement) => retryWithFocus(async () => { await retry(); return true; }, button,
-    () => button.closest('section')?.querySelector<HTMLUListElement>('.products-list') ?? null);
+  const table = (button: HTMLElement) => button.closest('section')?.querySelector<HTMLElement>('.data-table-wrap') ?? null;
+  const retryClick = (button: HTMLButtonElement) => retryWithFocus(async () => { await retry(); return true; }, button, () => table(button));
+  const move = (to: number, from: HTMLElement | null) => {
+    void go(to);
+    const top = from && table(from);
+    if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
   return <>
     <div className="products-state" hidden={size > 0}>
       <p role="status">{loading ? copy.loading : failed ? copy.loadError : term ? copy.noResults.replace('{term}', term) : copy.empty}</p>
@@ -29,11 +25,20 @@ export function ListFeedback({ active, size, term, loading, failed, hasMore, mor
         aria-busy={loading ? 'true' : undefined} onClick={(event) => { void retryClick(event.currentTarget); }}>{copy.retry}</button>
     </div>
     {children}
-    <div ref={sentinel} className="list-more" data-mode={mode}>
-      <span className="list-spinner" aria-hidden="true" />
-      <span className="list-more-text" role="status">{size ? loading ? copy.loadingMore : failed ? copy.moreError : '' : ''}</span>
-      <button className="btn btn-ghost btn-sm" type="button" hidden={!failed || !size} disabled={loading}
-        aria-busy={loading ? 'true' : undefined} onClick={(event) => { void retryClick(event.currentTarget); }}>{copy.retry}</button>
-    </div>
+    {size && failed ? <p className="list-error" role="alert">{copy.loadError}
+      <button className="btn btn-ghost btn-sm" type="button" disabled={loading} aria-busy={loading ? 'true' : undefined}
+        onClick={(event) => { void retryClick(event.currentTarget); }}>{copy.retry}</button></p> : null}
+    {size ? <PagerSlot page={page} pages={pages} total={total} loading={loading} copy={pager} move={move} /> : null}
   </>;
+}
+
+function PagerSlot({ page, pages, total, loading, copy, move }: {
+  page: number; pages: number; total: number; loading: boolean; copy: PagerCopy; move: (to: number, from: HTMLElement | null) => void;
+}) {
+  const slot = useRef<HTMLDivElement>(null);
+  return <div className="list-pager" ref={slot}>
+    <Pager copy={copy} page={page} pages={pages} total={total} size={ADMIN_PAGE} busy={loading}
+      previous={page > 1 ? { onClick: () => move(page - 1, slot.current) } : null}
+      next={page < pages ? { onClick: () => move(page + 1, slot.current) } : null} />
+  </div>;
 }

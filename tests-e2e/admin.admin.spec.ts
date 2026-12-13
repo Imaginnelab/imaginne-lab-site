@@ -12,7 +12,7 @@ const couponCode = `E2E-${token.toUpperCase()}`;
 const productName = `[E2E] Peça ${token}`;
 const shot = (name: string) => `test-results/shots/${name}.png`;
 
-const rows = (page: Page, panel: 'products' | 'coupons') => page.locator(`#${panel}-list > li.product-row`);
+const rows = (page: Page, panel: 'products' | 'coupons') => page.locator(`#${panel}-list > tr.product-row`);
 const count = async (page: Page, panel: 'products' | 'coupons') => Number((await page.locator(`#tab-${panel} .admin-tab-count`).innerText()).replace(/\D/g, ''));
 
 async function open(page: Page, panel: 'products' | 'coupons' = 'products') {
@@ -77,18 +77,21 @@ test('tabs switch between products and coupons, keep their counts and the hash',
 });
 
 test('the product list searches and pages on scroll', async ({ page }) => {
-  // Works with whatever the catalogue holds: twelve rows per page, the rest on scroll.
+  // Works with whatever the catalogue holds: twenty rows a page, the rest on the next pages.
   await open(page);
   const list = rows(page, 'products');
   const total = await count(page, 'products');
-  const firstPage = Math.min(total, 12);
+  const firstPage = Math.min(total, 20);
   await expect(list).toHaveCount(firstPage);
 
-  // Infinite list: reaching the end brings the remaining rows, with none repeated.
-  if (total > firstPage) await page.locator('#products .list-more').scrollIntoViewIfNeeded();
-  await expect(list).toHaveCount(total, { timeout: 20_000 });
-  await expect(page.locator('#products .list-more')).toHaveAttribute('data-mode', 'end');
+  // Walk every page with "Next": no row repeated, every product seen once.
   const names = await page.locator('#products-list .product-name-text').allTextContents();
+  const next = page.locator('#products').getByRole('button', { name: 'Próxima' });
+  while (names.length < total) {
+    await next.click();
+    await expect(page.locator('#products .data-table')).not.toHaveAttribute('aria-busy', 'true', { timeout: 20_000 });
+    names.push(...await page.locator('#products-list .product-name-text').allTextContents());
+  }
   expect(names.length).toBe(total);
   expect(new Set(names).size).toBe(names.length);
   await page.screenshot({ path: shot('admin-produtos-todos'), fullPage: true });

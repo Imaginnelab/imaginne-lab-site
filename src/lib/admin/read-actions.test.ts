@@ -32,7 +32,7 @@ test('list parameters are validated before the queries', async () => {
 test('pages come back in the shape the lists expect', async () => {
   assert.deepEqual(await loadAdminProducts({ offset: 12, limit: 12, search: 'vaso' }), { ok: true, page: state.page, mostViewedId: 'star' });
   assert.deepEqual(await loadAdminCoupons({ offset: 12 }), { ok: true, page: state.page });
-  assert.deepEqual(state.asked, [['products', { offset: 12, limit: 12, search: 'vaso' }], ['coupons', { offset: 12, limit: 12, search: '' }]]);
+  assert.deepEqual(state.asked, [['products', { offset: 12, limit: 12, search: 'vaso' }], ['coupons', { offset: 12, limit: 20, search: '' }]]);
   assert.deepEqual(await loadAdminMaintenance(), { ok: true, on: false });
   state.page = null; state.on = null;
   assert.deepEqual(await loadAdminProducts({}), { ok: false, code: 'failed' });

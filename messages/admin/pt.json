@@ -10,7 +10,6 @@
     "recheck": "Não foi possível reconfirmar seu acesso agora. Verifique sua conexão; o painel continua aberto.",
     "welcome": "Bem-vindo ao painel administrativo.",
     "profile": "Sua conta",
-    "access": "Permissão de acesso",
     "role": "Administrador",
     "maintenance": "Modo manutenção",
     "maintenanceHelp": "Ligado, só administradores veem o site; o público vê uma tela de manutenção e nenhum produto.",
@@ -32,6 +31,15 @@
     "tabCount": "{label}, {n} no total"
   },
   "products": {
+    "colPhoto": "Foto",
+    "colName": "Produto",
+    "colPrice": "Preço",
+    "colPhotos": "Fotos",
+    "colViews": "Visualizações",
+    "colOrder": "Ordem",
+    "colStatus": "Status",
+    "colActions": "Ações",
+    "tableLabel": "Lista de produtos",
     "title": "Produtos",
     "subtitle": "Produtos ativos aparecem no carrossel da página inicial.",
     "add": "Novo produto",
@@ -183,6 +191,13 @@
     "coverHint": "Escolha “Usar como destaque” na foto desejada e salve o produto. Ela aparecerá primeiro na página inicial, no catálogo e nos detalhes."
   },
   "coupons": {
+    "colCode": "Código",
+    "colDiscount": "Desconto",
+    "colPeriod": "Validade",
+    "colUses": "Usos",
+    "colStatus": "Status",
+    "colActions": "Ações",
+    "tableLabel": "Lista de cupons",
     "title": "Cupons de desconto",
     "subtitle": "Ainda não há checkout: os cupons ficam cadastrados aqui para quando houver.",
     "add": "Novo cupom",
@@ -263,6 +278,13 @@
     "deleteText": "O cupom \"{code}\" será removido. Esta ação não pode ser desfeita."
   },
   "messages": {
+    "colReceived": "Recebida",
+    "colFrom": "Remetente",
+    "colMessage": "Mensagem",
+    "colStatus": "Status",
+    "colActions": "Ações",
+    "tableLabel": "Lista de mensagens",
+    "readMore": "Ler mensagem inteira",
     "title": "Mensagens",
     "intro": "Mensagens enviadas pelo formulário de contato da página inicial.",
     "open": "Mensagens",
@@ -352,6 +374,10 @@
       "mfa_enrolled": "Autenticador adicionado",
       "mfa_policy": "Exigência do autenticador alterada"
     },
+    "mfaChipOn": "Ligada",
+    "mfaChipOff": "Desligada",
+    "mfaChipWaiting": "Falta o código",
+    "mfaToggle": "Detalhes da verificação em 2 etapas",
     "mfaTitle": "Autenticador de 2 etapas",
     "mfaExplain": "Protege o painel mesmo se uma senha vazar: além da senha, o administrador digita um código de 6 dígitos que o app autenticador do celular gera a cada 30 segundos.",
     "mfaStateOn": "Ligada. Todo administrador precisa do código do app para abrir o painel.",
@@ -364,5 +390,6 @@
     "mfaSetupHelp": "Assim que o código for aceito, a verificação em 2 etapas é ligada para todos os administradores.",
     "mfaCancel": "Agora não",
     "mfaError": "Não foi possível salvar. Tente de novo."
-  }
+  },
+  "pager": {"label": "Paginação", "previous": "Anterior", "next": "Próxima", "page": "Página {n}", "pageOf": "Página {n} de {total}", "range": "{from}–{to} de {total}"}
 }

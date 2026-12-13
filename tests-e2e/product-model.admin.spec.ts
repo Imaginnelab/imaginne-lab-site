@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const token = Math.random().toString(36).slice(2, 8).padEnd(6, 'y');
 const name = `[E2E] Modelo ${token}`;
-const mine = (page: Page) => page.locator('#products-list > li.product-row').filter({ hasText: token });
+const mine = (page: Page) => page.locator('#products-list > tr.product-row').filter({ hasText: token });
 
 async function find(page: Page) {
   await page.goto('/pt/admin/#products');
@@ -14,7 +14,7 @@ async function find(page: Page) {
   await box.locator('.search-toggle').click();
   await box.locator('.search-input').fill(token);
   await box.locator('.search-input').press('Enter');
-  await expect(page.locator('#products-list')).not.toHaveAttribute('aria-busy', 'true');
+  await expect(page.locator('#products .data-table')).not.toHaveAttribute('aria-busy', 'true');
   await expect(box.locator('.search-clear')).not.toHaveAttribute('aria-busy', 'true');
 }
 

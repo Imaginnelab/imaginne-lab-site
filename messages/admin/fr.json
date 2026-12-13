@@ -10,7 +10,6 @@
     "recheck": "Impossible de reconfirmer votre accès pour le moment. Vérifiez votre connexion ; le tableau de bord reste ouvert.",
     "welcome": "Bienvenue dans votre tableau de bord.",
     "profile": "Votre compte",
-    "access": "Autorisation d’accès",
     "role": "Administrateur",
     "maintenance": "Mode maintenance",
     "maintenanceHelp": "Activé, seuls les administrateurs voient le site ; le public voit un écran de maintenance et aucun produit.",
@@ -32,6 +31,15 @@
     "tabCount": "{label}, {n} au total"
   },
   "products": {
+    "colPhoto": "Photo",
+    "colName": "Produit",
+    "colPrice": "Prix",
+    "colPhotos": "Photos",
+    "colViews": "Vues",
+    "colOrder": "Ordre",
+    "colStatus": "Statut",
+    "colActions": "Actions",
+    "tableLabel": "Liste des produits",
     "title": "Produits",
     "subtitle": "Les produits actifs apparaissent dans le carrousel de la page d’accueil.",
     "add": "Nouveau produit",
@@ -183,6 +191,13 @@
     "coverHint": "Choisissez « Utiliser comme photo principale » sur une photo, puis enregistrez le produit. Elle apparaîtra en premier sur l’accueil, le catalogue et la fiche du produit."
   },
   "coupons": {
+    "colCode": "Code",
+    "colDiscount": "Remise",
+    "colPeriod": "Validité",
+    "colUses": "Utilisations",
+    "colStatus": "Statut",
+    "colActions": "Actions",
+    "tableLabel": "Liste des coupons",
     "title": "Coupons de réduction",
     "subtitle": "Il n’y a pas encore de paiement : les coupons restent enregistrés ici pour plus tard.",
     "add": "Nouveau coupon",
@@ -263,6 +278,13 @@
     "deleteText": "Le coupon « {code} » sera supprimé. Cette action est irréversible."
   },
   "messages": {
+    "colReceived": "Reçu",
+    "colFrom": "Expéditeur",
+    "colMessage": "Message",
+    "colStatus": "Statut",
+    "colActions": "Actions",
+    "tableLabel": "Liste des messages",
+    "readMore": "Lire tout le message",
     "title": "Messages",
     "intro": "Messages envoyés avec le formulaire de contact de la page d’accueil.",
     "open": "Messages",
@@ -352,6 +374,10 @@
       "mfa_enrolled": "Authentificateur ajouté",
       "mfa_policy": "Exigence de l’application d’authentification modifiée"
     },
+    "mfaChipOn": "Activée",
+    "mfaChipOff": "Désactivée",
+    "mfaChipWaiting": "Code requis",
+    "mfaToggle": "Détails de la vérification en deux étapes",
     "mfaTitle": "Authentification en deux étapes",
     "mfaExplain": "Protège le tableau de bord même si un mot de passe fuite : en plus du mot de passe, l’administrateur saisit un code à 6 chiffres que l’application d’authentification du téléphone génère toutes les 30 secondes.",
     "mfaStateOn": "Activée. Chaque administrateur a besoin du code de l’application pour ouvrir le tableau de bord.",
@@ -364,5 +390,6 @@
     "mfaSetupHelp": "Dès que le code est accepté, la vérification en 2 étapes est activée pour tous les administrateurs.",
     "mfaCancel": "Pas maintenant",
     "mfaError": "Impossible d’enregistrer. Réessayez."
-  }
+  },
+  "pager": {"label": "Pagination", "previous": "Précédente", "next": "Suivante", "page": "Page {n}", "pageOf": "Page {n} sur {total}", "range": "{from}–{to} sur {total}"}
 }

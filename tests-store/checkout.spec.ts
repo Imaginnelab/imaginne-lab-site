@@ -293,9 +293,9 @@ test('a paid checkout holds the stock first and the signed webhook fulfils it on
   expect(fulfilled[0].body).toMatchObject({ p_user: '20000000-0000-4000-8000-000000000001', p_amount: session.amount_total, p_currency: 'cad',
     p_items: [{ product_id: id, quantity: 1 }] });
 
-  // A forged signature changes nothing.
+  // A forged signature changes nothing. (Always a different first digit: replacing a 0 by a 0 would forge nothing.)
   const forged = signedEvent(event);
-  const tampered = await request.post('/api/stripe/webhook/', { ...forged, headers: { ...forged.headers, 'stripe-signature': forged.headers['stripe-signature'].replace(/v1=./, 'v1=0') } });
+  const tampered = await request.post('/api/stripe/webhook/', { ...forged, headers: { ...forged.headers, 'stripe-signature': forged.headers['stripe-signature'].replace(/v1=(.)/, (_, first: string) => 'v1=' + (first === '0' ? '1' : '0')) } });
   expect(tampered.status()).toBe(400);
   expect((await rpc()).filter((call) => call.name === 'fulfill_checkout')).toHaveLength(2);
 });
