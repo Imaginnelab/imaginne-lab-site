@@ -352,7 +352,7 @@ de falhas: prova que cada controle listado tem um teste que quebra se o controle
 | SEC-008 e SEC-134 MFA de admin | TOTP **opcional por padrão**, exigido quando um admin liga a chave em Admin → Segurança (decisão de produto de 13/12). Com a chave ligada, `getAdmin()` exige `aal2`, as páginas admin mandam o admin em `aal1` para `/admin-verify` e no banco `is_admin()` exige `aal2`, fechando políticas, storage e RPCs admin. Desligada, o admin entra com senha e pode cadastrar o autenticador quando quiser. A chave só muda pela RPC `set_admin_mfa_required` (ligar exige sessão `aal2`, quem liga nunca fica trancado), cada mudança vai para `admin_audit`, e sem a linha de configuração tudo falha fechado (exigido). Verificação limitada a 10 tentativas em 10 min por conta | `mfa.test.ts`, `mfa-policy-actions.test.ts`, `admin-mfa.spec.ts` (5, nos dois modos), PGlite `check-admin-mfa-optional-migration.mjs` (matriz e mutações), `check-production-catalog.sql`, e2e com TOTP real |
 | SEC-016 Condição de corrida | Trava em memória trocada por lease no banco (`take_order_lock`, 30 s, só admin) | `orders/actions.test.ts`, PGlite, concorrência (1 de 10 leases) |
 | SEC-024 e SEC-110 Estoque | A sessão de checkout reserva o estoque no banco antes de ir ao Stripe (`reserve_stock`, com `for update`). Sem reserva, a sessão é expirada na hora e o comprador vê "estoque". A reserva acaba com a sessão; o fulfillment baixa o estoque e marca oversell | `inventory.test.ts`, `checkout/actions.test.ts`, `checkout.spec.ts` (reserva e esgotado), PGlite, concorrência (1 de 20 reservas, estoque nunca negativo) |
-| SEC-135 SPF e DMARC | **Ainda pendente.** O DNS é da Porkbun e a chave de API não foi fornecida (pedido expirou). Registros prontos: `TXT @ "v=spf1 -all"` e `TXT _dmarc "v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s"`. O domínio não envia e-mail (Auth sem SMTP próprio) | `probe-production.mjs` checa e hoje falha nesses 2 itens |
+| SEC-135 SPF e DMARC | **Feito em 13/12** (ver "Ainda manual"); antes: **Ainda pendente.** O DNS é da Porkbun e a chave de API não foi fornecida (pedido expirou). Registros prontos: `TXT @ "v=spf1 -all"` e `TXT _dmarc "v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s"`. O domínio não envia e-mail (Auth sem SMTP próprio) | `probe-production.mjs` checa e hoje falha nesses 2 itens |
 | SEC-139 Auditoria | Tabela `admin_audit` só de inserção, gravada por `log_admin_action` com o ator vindo da sessão; as 13 ações admin gravam. O status do pedido grava também `order_by_<status>` no Stripe. Página `/admin/security` lista as últimas 50 | `records.test.ts`, `admin/actions.test.ts`, `orders/actions.test.ts`, `admin-log.test.ts`, `admin-security.spec.ts`, PGlite (sem update/delete) |
 | SEC-140 Alertas | Tabela `security_events`: login bloqueado, webhook recusado, pagamento divergente, oversell, reembolso, checkout sem estoque e autenticador novo. Contador de 24 h no painel e lista em `/admin/security`. Alertas do Stripe e do Vercel continuam nos painéis | Mesmos testes do SEC-139, `webhook.test.ts`, `fulfillment.test.ts` |
 
@@ -473,9 +473,15 @@ depende do `this`, e a mutação volta a falhar.
 
 ### Ainda manual
 
-1. **DNS (SEC-135, SEC-068).** Criar os 2 TXT acima na Porkbun, ou fornecer uma chave de API com
-   acesso liberado ao domínio, e confirmar o 2FA da conta.
-2. **Stripe.** Conferir os eventos do webhook (lista acima) e o Radar.
+1. ~~**DNS (SEC-135, SEC-068).**~~ **Feito (13/12)** pela API da Porkbun, depois de confirmar que o
+   domínio não tem MX nem remetente no código: `TXT @ "v=spf1 -all"` e
+   `TXT _dmarc "v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s"`. Eles aparecem no servidor
+   autoritativo e no 8.8.8.8. `probe-production.mjs`: **33 de 33**. A chave de API pode ser apagada.
+   Se um dia o domínio passar a enviar e-mail, ajuste os 2 registros antes. Ainda falta confirmar
+   o 2FA da conta Porkbun.
+2. **Stripe.** ~~Eventos do webhook~~ **feito (13/12):** o endpoint de teste
+   `we_1Ua3x7RpQS0XuT85LDZ3pl98` tinha 4 dos 5 eventos; `charge.refunded` foi adicionado e ele
+   segue `enabled`. Falta só conferir o Radar no painel.
 3. **Backups do Supabase.** Precisa de decisão de plano.
 4. ~~**GitHub.**~~ **Feito (13/12).** Os alertas do Dependabot, o secret scanning, a push protection e o
    private vulnerability reporting estão ativos, confirmados no painel pelo dono da conta. `npm audit`:
