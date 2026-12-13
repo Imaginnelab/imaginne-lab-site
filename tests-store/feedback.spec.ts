@@ -439,10 +439,27 @@ test('the product page photo is 4:5 edge to edge, with small square previews and
   // The selected ring is drawn inside the preview (border), never outside where it could be clipped.
   expect(await page.locator('.product-thumbnail[aria-pressed="true"]').first().evaluate((thumb) => [getComputedStyle(thumb).boxShadow, getComputedStyle(thumb).borderTopWidth])).toEqual(['none', '2px']);
   expect(await column.evaluate((list) => list.scrollHeight <= list.clientHeight + 1)).toBe(true);
+  // Each picture (here a tall one) sits inside its square with the same light frame on all four sides.
+  const frames = () => page.$$eval('.product-thumbnail', (thumbs) => thumbs.flatMap((thumb) => {
+    const image = thumb.querySelector('img');
+    if (!image) return [];
+    const [outer, inner] = [thumb.getBoundingClientRect(), image.getBoundingClientRect()];
+    return [[inner.top - outer.top, outer.right - inner.right, outer.bottom - inner.bottom, inner.left - outer.left].map((side) => Math.round(side * 10) / 10)];
+  }));
+  await page.waitForFunction(() => [...document.querySelectorAll('.product-thumbnail img')].every((image) => (image as HTMLImageElement).complete));
+  for (const sides of await frames()) {
+    expect(Math.min(...sides)).toBeGreaterThanOrEqual(2.9);
+    expect(Math.max(...sides) - Math.min(...sides)).toBeLessThan(0.5);
+  }
   const [rail, photo] = [(await column.boundingBox())!, (await main.boundingBox())!];
   expect(rail.y + rail.height).toBeLessThanOrEqual(photo.y + photo.height + 1);
   await page.locator('.product-gallery').screenshot({ path: 'test-results/product-gallery-thumbs.png' });
   // On a phone the previews wrap under the photo instead of scrolling sideways.
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await column.evaluate((list) => [getComputedStyle(list).flexWrap, getComputedStyle(list).overflowX])).toEqual(['wrap', 'visible']);
+  for (const sides of await frames()) {
+    expect(Math.min(...sides)).toBeGreaterThanOrEqual(2.9);
+    expect(Math.max(...sides) - Math.min(...sides)).toBeLessThan(0.5);
+  }
+  await column.screenshot({ path: 'test-results/product-gallery-thumbs-phone.png' });
 });
