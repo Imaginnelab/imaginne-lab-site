@@ -1,7 +1,8 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ maintenance: false, admin: false, fail: false, missing: false, error: null as { code: string; message: string } | null, calls: [] as unknown[][], rows: [] as unknown[] }));
-vi.mock('@/lib/dal', () => ({ isUnderMaintenance: async () => state.maintenance, getAdmin: async () => state.admin ? { id: 'admin' } : null }));
+vi.mock('@/lib/dal', () => ({ isUnderMaintenance: async () => state.maintenance, getAdmin: async () => state.admin ? { id: 'admin' } : null,
+  siteOpen: async () => !state.maintenance || state.admin }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ from: (table: string) => {
   state.calls.push(['from', table]);
   let selected = '';

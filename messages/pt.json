@@ -437,6 +437,7 @@
       "checkStatus": "Consultar status do pagamento",
       "coupon": {
         "toggle": "Tem um cupom?",
+        "cancel": "Cancelar",
         "label": "Código do cupom",
         "placeholder": "Ex.: BEMVINDO10",
         "apply": "Aplicar",

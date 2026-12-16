@@ -437,6 +437,7 @@
       "checkStatus": "Check payment status",
       "coupon": {
         "toggle": "Have a coupon?",
+        "cancel": "Cancel",
         "label": "Coupon code",
         "placeholder": "E.g. WELCOME10",
         "apply": "Apply",

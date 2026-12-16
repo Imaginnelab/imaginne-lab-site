@@ -1,6 +1,6 @@
 'use server';
 
-import { getCurrentUser } from '@/lib/dal';
+import { getCurrentUser, siteOpen } from '@/lib/dal';
 import { createClient } from '@/lib/supabase/server';
 import { listSavedAddresses } from './queries';
 import { SAVED_ADDRESS_COLUMNS, saveAddressSchema, savedAddressFromRow, savedAddressIdSchema,
@@ -14,6 +14,7 @@ export async function saveAddress(input: unknown): Promise<SaveAddressResult> {
   if (!parsed.success) return { ok: false, error: 'invalid' };
   try {
     if (!(await getCurrentUser())) return { ok: false, error: 'signIn' };
+    if (!(await siteOpen())) return { ok: false, error: 'unavailable' };
     const { id, address } = parsed.data;
     const row = { name: address.name, line1: address.line1, line2: address.line2, city: address.city,
       province: address.province, postal_code: address.postalCode };
@@ -33,6 +34,7 @@ export async function deleteAddress(input: unknown): Promise<DeleteAddressResult
   if (!id.success) return { ok: false, error: 'invalid' };
   try {
     if (!(await getCurrentUser())) return { ok: false, error: 'signIn' };
+    if (!(await siteOpen())) return { ok: false, error: 'unavailable' };
     const supabase = await createClient();
     const { error } = await supabase.from('saved_addresses').delete().eq('id', id.data);
     if (error) return { ok: false, error: 'unavailable' };

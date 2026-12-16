@@ -54,6 +54,15 @@ async function adminMfaRequired(supabase: Awaited<ReturnType<typeof createClient
   } catch { return true; }
 }
 
+// Whether the store is open to whoever makes this request: always, except under maintenance,
+// when only administrators (with the second factor when it is required) get in. Every public
+// Server Action and route checks it first, so a tab left open before maintenance can do nothing
+// either: the pages are only the first gate (MaintenanceGate). Sign-in and the account e-mail
+// links stay open; the Stripe webhook too (payments already made must still be recorded).
+export async function siteOpen(): Promise<boolean> {
+  return !(await isUnderMaintenance()) || (await getAdmin()) !== null;
+}
+
 // For Server Actions and admin pages: the administrator, with the second factor when the site
 // requires it, or null. Callers must stop on null (audit 2026-12-12, SEC-008).
 export async function getAdmin(): Promise<CurrentUser | null> {

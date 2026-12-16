@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { headers } from 'next/headers';
 import { z } from '@/lib/zod';
 import { createClient } from '@/lib/supabase/server';
+import { siteOpen } from '@/lib/dal';
 import { serverToken } from '@/lib/security/server-token';
 import { contactSchema, type ContactField, type ContactResult } from './schema';
 import { checkAttachments } from './attachments';
@@ -39,6 +40,8 @@ export async function sendContactMessage(input: unknown, attachments: unknown): 
   if (!files) return { ok: false, error: 'attachments' };
   if (website) return { ok: true };
   try {
+    // Under maintenance nothing is received, not even from a page opened before it.
+    if (!(await siteOpen())) return { ok: false, error: 'unavailable' };
     const supabase = await createClient();
     const sender = await senderHash();
     let ticket: string | null = null;
