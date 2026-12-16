@@ -710,6 +710,40 @@ html { scrollbar-gutter: stable; }
 .filter-field { display: grid; gap: .45rem; }
 .filter-field label { font-size: .88rem; font-weight: 500; }
 .filter-field input, .filter-field select { width: 100%; min-height: 46px; padding: .6rem .75rem; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-elevated); color: var(--ink); font: inherit; font-size: .95rem; }
+/* Status in the filter panel: pills to tick, any number, each in its stage's colour. */
+.filter-statuses { margin: 0; padding: 0; border: 0; min-width: 0; }
+.filter-statuses legend { padding: 0; margin-bottom: .2rem; font-size: .88rem; font-weight: 500; }
+.filter-statuses .order-help { margin: 0 0 .35rem; }
+.filter-status-options { display: flex; flex-wrap: wrap; gap: .5rem; }
+.filter-status { --pill: #6B7280; position: relative; display: inline-flex; align-items: center; gap: .5rem; min-height: 38px; padding: .35rem .85rem .35rem .55rem; line-height: 1.2; border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: var(--bg-elevated); color: var(--ink); font-size: .88rem; font-weight: 500; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+.filter-status input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.filter-status-check { display: grid; place-items: center; width: 18px; height: 18px; border: 2px solid var(--pill); border-radius: 50%; transition: background .15s; }
+.filter-status:hover { border-color: var(--pill); }
+.filter-status:has(input:checked) { border-color: var(--pill); background: color-mix(in srgb, var(--pill) 14%, var(--bg-elevated)); color: color-mix(in srgb, var(--pill) 78%, #000); font-weight: 600; }
+.filter-status:has(input:checked) .filter-status-check { background: var(--pill) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat; }
+.filter-status:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+[data-theme="dark"] .filter-status:has(input:checked) { background: color-mix(in srgb, var(--pill) 26%, var(--bg-elevated)); color: color-mix(in srgb, var(--pill) 45%, #fff); }
+
+/* The quick filter above the orders: a row of stage pills that scrolls sideways on a phone. */
+.status-filter-bar { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.25rem 0 1rem; padding: .25rem .1rem; }
+@media (max-width: 640px) { .status-filter-bar { flex-wrap: nowrap; overflow-x: auto; padding-bottom: .5rem; scrollbar-width: thin; } }
+.status-filter { --pill: var(--ink); display: inline-flex; flex: none; align-items: center; gap: .5rem; min-height: 36px; padding: .35rem .9rem; border: 1px solid var(--border-strong); border-radius: var(--radius-pill); background: var(--bg-elevated); color: var(--ink-soft); font-size: .86rem; line-height: 1.2; font-weight: 500; text-decoration: none; white-space: nowrap; transition: background .15s, border-color .15s, color .15s, box-shadow .15s, transform .15s; }
+.status-filter:hover { border-color: var(--pill); color: var(--ink); transform: translateY(-1px); }
+.status-filter:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.status-filter-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--pill); }
+.status-filter.is-on { border-color: var(--pill); background: var(--pill); color: #fff; font-weight: 600; box-shadow: 0 6px 16px -8px var(--pill); }
+.status-filter.is-on .status-filter-dot { background: #fff; }
+.status-filter.is-all.is-on { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.status-filter .link-pending { display: inline-block; width: .9em; height: .9em; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: btn-spin .7s linear infinite; }
+.status-filter:has(.link-pending) .status-filter-dot { display: none; }
+:is(.filter-status, .status-filter).order-status-payment_pending { --pill: #CA8A04; }
+:is(.filter-status, .status-filter).order-status-confirmed { --pill: #2563EB; }
+:is(.filter-status, .status-filter).order-status-in_production { --pill: #7C3AED; }
+:is(.filter-status, .status-filter).order-status-packing { --pill: #0D9488; }
+:is(.filter-status, .status-filter).order-status-shipped { --pill: #EA580C; }
+:is(.filter-status, .status-filter).order-status-delivered { --pill: #16A34A; }
+:is(.filter-status, .status-filter).order-status-canceled { --pill: #DC2626; }
+@media (prefers-reduced-motion: reduce) { .status-filter:hover { transform: none; } .status-filter .link-pending { animation: btn-pulse 1.4s ease-in-out infinite; } }
 .filter-drawer-foot { display: flex; justify-content: flex-end; gap: .6rem; padding: 1rem 1.25rem; border-top: 1px solid var(--border); background: var(--bg-elevated); }
 @media (max-width: 500px) { .filter-drawer-foot .btn { flex: 1; } }
 @media (prefers-reduced-motion: reduce) { .filter-drawer[open] { animation: none; } }

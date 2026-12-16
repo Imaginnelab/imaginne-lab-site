@@ -18,8 +18,8 @@
 .orders-page .order-status { margin: 0 0 .5rem; font-size: 1.2rem; font-weight: 600; }
 .order-card-content > p { margin: .4rem 0; overflow-wrap: anywhere; }
 .order-item-count { color: var(--ink-soft); font-size: .85rem; }
-.order-status-delivered { color: var(--forest); }
-[data-theme="dark"] .order-status-delivered { color: var(--ink); }
+.order-status.order-status-delivered { color: var(--forest); }
+[data-theme="dark"] .order-status.order-status-delivered { color: var(--ink); }
 .order-empty, .order-section, .order-progress { padding: 1.5rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-elevated); }
 .order-empty { padding-block: 3rem; text-align: center; }
 .order-empty h2 { margin-bottom: .75rem; font-size: 1.3rem; }
