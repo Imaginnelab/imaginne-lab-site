@@ -128,7 +128,10 @@ export function CheckoutReview({ locale, copy, cartCopy, signedIn, configured, s
       <dl><div><dt>{cartCopy.subtotal}</dt><dd>{result?.ok && cart.ok ? formatPrice(cart.subtotalCents, locale) : '—'}</dd></div>
         {coupon && couponReady ? <div className="checkout-discount"><dt>{copy.coupon.discount} <span>{coupon.code}</span></dt><dd>−{formatPrice(coupon.discountCents, locale)}</dd></div> : null}
         <div><dt>{carrierEnabled ? copy.carrier.label : copy.shipping}</dt><dd>{deliveryCents === null ? '—' : formatPrice(deliveryCents, locale)}</dd></div>
-        <div className="checkout-total"><dt>{copy.total}</dt><dd>{result?.ok && cart.ok && deliveryCents !== null ? formatPrice(cart.subtotalCents - discountCents + deliveryCents, locale) : '—'}</dd></div></dl>
+        <div className="checkout-total"><dt>{copy.total}</dt><dd>{!result?.ok || !cart.ok ? '—'
+          : deliveryCents !== null ? formatPrice(cart.subtotalCents - discountCents + deliveryCents, locale)
+          // Before a shipping service is chosen: the items with the discount, shipping still to add.
+          : <>{formatPrice(cart.subtotalCents - discountCents, locale)} <small className="checkout-total-note">{copy.plusShipping}</small></>}</dd></div></dl>
       {signedIn && configured ? <CouponField locale={locale} copy={copy.coupon} lines={lines} subtotalCents={subtotalCents} value={coupon}
         onChange={(next) => { setError(null); setCoupon(next); }} disabled={pending} /> : null}
       <p>{carrierEnabled ? copy.carrier.reviewNote : copy.deliveryNote}</p>

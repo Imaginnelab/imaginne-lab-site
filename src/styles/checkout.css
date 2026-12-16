@@ -184,3 +184,4 @@
 .coupon-note { margin: .35rem 0 0; color: var(--ink-faint); font-size: .78rem; }
 @keyframes coupon-in { from { opacity: 0; transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .coupon-form, .coupon-applied { animation: none; } }
+.checkout-total-note { color: var(--ink-faint); font-size: .78rem; font-weight: 500; white-space: nowrap; }
