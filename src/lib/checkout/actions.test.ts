@@ -1,6 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({
+const state = vi.hoisted(() => ({ closed: false,
   user: { id: 'user', email: 'user@isolated.test' } as { id: string; email: string } | null,
   configured: true, taxEnabled: false, price: 4990, creates: vi.fn(), reads: vi.fn(),
   settings: vi.fn(), registrations: vi.fn(),
@@ -28,7 +28,7 @@ vi.mock('./coupons', async (original) => ({
   releaseCouponSession: (...args: unknown[]) => state.releaseSession(...args),
 }));
 vi.mock('@/lib/rate-limit', () => ({ takeActionSlot: async (action: string) => { state.slots(action); return state.allowed; } }));
-vi.mock('@/lib/dal', () => ({ getCurrentUser: async () => state.user }));
+vi.mock('@/lib/dal', () => ({ getCurrentUser: async () => state.user, siteOpen: async () => !state.closed }));
 vi.mock('@/lib/shipping/service', () => ({ quoteCartShipping: (...args: unknown[]) => state.quote(...args) }));
 vi.mock('@/lib/products/queries', () => ({ getCartProducts: (...args: unknown[]) => {
   state.reads(...args);
@@ -46,7 +46,7 @@ const input = { locale: 'pt', lines: [{ id: '10000000-0000-4000-8000-00000000000
 
 beforeEach(() => {
   vi.stubEnv('CANADA_POST_ENABLED', 'false');
-  Object.assign(state, { user: { id: 'user', email: 'user@isolated.test' }, configured: true, taxEnabled: false, price: 4990, allowed: true, hold: { ok: true, value: true } });
+  Object.assign(state, { closed: false, user: { id: 'user', email: 'user@isolated.test' }, configured: true, taxEnabled: false, price: 4990, allowed: true, hold: { ok: true, value: true } });
   vi.clearAllMocks();
   state.creates.mockResolvedValue({ id: 'cs_test_checkout', livemode: false, url: 'https://checkout.stripe.com/test' });
   state.customers.mockResolvedValue({ id: 'cus_isolated', livemode: false });
@@ -349,4 +349,12 @@ test('the coupon preview needs a signed-in buyer and the current subtotal, and n
   expect(await previewCoupon(preview)).toEqual({ ok: false, error: 'signIn' });
   expect(state.quoteCoupon).toHaveBeenCalledTimes(4);
   expect(state.creates).not.toHaveBeenCalled(); expect(state.coupons).not.toHaveBeenCalled();
+});
+
+test('under maintenance no checkout opens and no coupon is looked up, whatever an old tab sends', async () => {
+  state.closed = true;
+  expect(await createCheckout(input)).toEqual({ ok: false, error: 'unavailable' });
+  expect(await previewCoupon({ locale: 'pt', lines: input.lines, subtotalCents: 9980, code: 'WELCOME10' })).toEqual({ ok: false, error: 'unavailable' });
+  expect(state.creates).not.toHaveBeenCalled();
+  expect(state.reserve).not.toHaveBeenCalled();
 });

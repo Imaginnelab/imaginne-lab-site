@@ -1,6 +1,6 @@
 'use server';
 
-import { getCurrentUser } from '@/lib/dal';
+import { getCurrentUser, siteOpen } from '@/lib/dal';
 import { getCartProducts } from '@/lib/products/queries';
 import { prepareCheckoutCart } from '@/lib/checkout/cart';
 import { quoteCartShipping } from './service';
@@ -12,6 +12,7 @@ export async function quoteShipping(input: unknown): Promise<ShippingQuoteResult
   if (!parsed.success) return { ok: false, error: 'invalidPostalCode' };
   try {
     if (!await getCurrentUser()) return { ok: false, error: 'signIn' };
+    if (!(await siteOpen())) return { ok: false, error: 'providerUnavailable' };
     // Every quote calls Canada Post: a per-account limit protects the carrier quota.
     if (!(await takeActionSlot('shipping_quote'))) return { ok: false, error: 'providerUnavailable' };
     const { locale, lines, postalCode } = parsed.data;

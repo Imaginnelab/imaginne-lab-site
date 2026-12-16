@@ -437,6 +437,7 @@
       "checkStatus": "Vérifier l’état du paiement",
       "coupon": {
         "toggle": "Vous avez un coupon ?",
+        "cancel": "Annuler",
         "label": "Code du coupon",
         "placeholder": "Ex. : BIENVENUE10",
         "apply": "Appliquer",

@@ -1,7 +1,7 @@
 'use server';
 
 import { createHash } from 'node:crypto';
-import { getCurrentUser } from '@/lib/dal';
+import { getCurrentUser, siteOpen } from '@/lib/dal';
 import { getCartProducts } from '@/lib/products/queries';
 import { localePath } from '@/i18n/config';
 import type Stripe from 'stripe';
@@ -25,6 +25,7 @@ export async function previewCoupon(input: unknown): Promise<CouponPreviewResult
   try {
     const user = await getCurrentUser();
     if (!user) return { ok: false, error: 'signIn' };
+    if (!(await siteOpen())) return { ok: false, error: 'unavailable' };
     const { locale, lines, subtotalCents, code } = parsed.data;
     const products = await getCartProducts({ locale, ids: [...new Set(lines.map((line) => line.id))] });
     if (!products.ok) return { ok: false, error: 'unavailable' };
@@ -64,6 +65,8 @@ export async function createCheckout(input: unknown): Promise<CheckoutResult> {
   try {
     const user = await getCurrentUser();
     if (!user) return { ok: false, error: 'signIn' };
+    // Under maintenance no checkout opens, whatever an old tab still shows.
+    if (!(await siteOpen())) return { ok: false, error: 'unavailable' };
     const settings = checkoutSettings();
     if (!settings) return { ok: false, error: 'configuration' };
     // Each attempt may create Stripe objects: a per-account limit keeps one account from flooding them.

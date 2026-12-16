@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
 // The contact action against a simulated database and request: nothing here reaches Supabase.
-const state = vi.hoisted(() => ({
+const state = vi.hoisted(() => ({ closed: false,
   calls: [] as { name: string; args: Record<string, unknown> }[],
   answer: { error: null } as { error: { code?: string; message?: string } | null },
   headers: new Map<string, string>([['x-real-ip', '203.0.113.7']]),
@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
   uploads: [] as { path: string; size: number; contentType?: string; upsert?: boolean }[],
   uploadError: null as { message: string } | null,
 }));
+vi.mock('@/lib/dal', () => ({ siteOpen: async () => !state.closed }));
 vi.mock('next/headers', () => ({ headers: async () => ({ get: (name: string) => state.headers.get(name) ?? null }) }));
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => {
@@ -33,7 +34,7 @@ import { contactSchema } from './schema';
 const valid = { name: '  Tailine  ', email: 'Cliente@Example.com', phone: '+1 (604) 555-0101', message: 'Quero um porta-retrato.\nCom luz.', locale: 'pt', website: '' };
 
 beforeEach(() => {
-  Object.assign(state, { calls: [], answer: { error: null }, throws: false, headers: new Map([['x-real-ip', '203.0.113.7']]),
+  Object.assign(state, { closed: false, calls: [], answer: { error: null }, throws: false, headers: new Map([['x-real-ip', '203.0.113.7']]),
     ticket: { data: '50000000-0000-4000-8000-000000000001', error: null }, uploads: [], uploadError: null });
 });
 
@@ -157,4 +158,10 @@ test('a ticket refusal or a failed upload never sends the message half-way', asy
   state.ticket = { data: '../other', error: null }; state.uploadError = null; state.uploads = [];
   expect(await sendContactMessage(valid, form(jpeg()))).toEqual({ ok: false, error: 'unavailable' });
   expect(state.uploads).toHaveLength(0);
+});
+
+test('under maintenance nothing is received, not even from a page opened before it', async () => {
+  state.closed = true;
+  expect(await sendContactMessage(valid, undefined)).toEqual({ ok: false, error: 'unavailable' });
+  expect(state.calls).toHaveLength(0);
 });

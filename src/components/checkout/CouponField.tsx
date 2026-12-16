@@ -26,6 +26,13 @@ export function CouponField({ locale, copy, lines, subtotalCents, value, onChang
   const input = useRef<HTMLInputElement>(null);
   const inputId = useId(), errorId = useId();
   const stale = !!value && subtotalCents !== null && value.subtotalCents !== subtotalCents;
+  const toggle = useRef<HTMLButtonElement>(null);
+  // Changed their mind: the field closes empty and the focus goes back to "Have a coupon?".
+  function cancel() {
+    if (pending) return;
+    setOpen(false); setCode(''); setError(null); setNotice('');
+    requestAnimationFrame(() => toggle.current?.focus());
+  }
 
   function check(wanted: string, total: number, quiet = false) {
     start(async () => {
@@ -69,16 +76,17 @@ export function CouponField({ locale, copy, lines, subtotalCents, value, onChang
   </div>;
 
   return <div className="coupon-field">
-    {!open ? <button type="button" className="coupon-toggle" disabled={disabled} aria-expanded="false"
+    {!open ? <button ref={toggle} type="button" className="coupon-toggle" disabled={disabled} aria-expanded="false"
       onClick={() => { setOpen(true); requestAnimationFrame(() => input.current?.focus()); }}>{copy.toggle}</button> :
-      <form className="coupon-form" noValidate onSubmit={(event) => {
+      <form className="coupon-form" noValidate onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); cancel(); } }} onSubmit={(event) => {
         event.preventDefault();
         const wanted = code.trim().toUpperCase();
         if (pending || disabled || subtotalCents === null) return;
         if (!COUPON_CODE.test(wanted)) { setError('invalid'); return; }
         setNotice(''); check(wanted, subtotalCents);
       }}>
-        <label htmlFor={inputId}>{copy.label}</label>
+        <div className="coupon-form-head"><label htmlFor={inputId}>{copy.label}</label>
+          <button type="button" className="coupon-cancel" disabled={pending} onClick={cancel}>{copy.cancel}</button></div>
         <div className="coupon-entry">
           <input ref={input} id={inputId} name="coupon" value={code} maxLength={32} autoComplete="off" autoCapitalize="characters" spellCheck={false}
             placeholder={copy.placeholder} disabled={disabled || pending} aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined}

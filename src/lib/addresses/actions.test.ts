@@ -1,14 +1,14 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
 // The saved-address actions against a simulated session and database: nothing reaches Supabase.
-const state = vi.hoisted(() => ({
+const state = vi.hoisted(() => ({ closed: false,
   user: { id: '20000000-0000-4000-8000-000000000001' } as { id: string } | null,
   calls: [] as { op: string; table: string; payload?: unknown; filters: [string, unknown][] }[],
   answer: { data: null as unknown, error: null as { code?: string } | null },
   list: [] as unknown[],
 }));
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/dal', () => ({ getCurrentUser: async () => state.user }));
+vi.mock('@/lib/dal', () => ({ getCurrentUser: async () => state.user, siteOpen: async () => !state.closed }));
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     from: (table: string) => {
@@ -35,7 +35,7 @@ const address = { name: '  Ana Souza ', line1: '123 Main Street', line2: '', cit
 const row = { id: '60000000-0000-4000-8000-000000000001', name: 'Ana Souza', line1: '123 Main Street', line2: '', city: 'Vancouver', province: 'BC', postal_code: 'V6B1A1' };
 
 beforeEach(() => {
-  Object.assign(state, { user: { id: '20000000-0000-4000-8000-000000000001' }, calls: [], answer: { data: row, error: null }, list: [row] });
+  Object.assign(state, { closed: false, user: { id: '20000000-0000-4000-8000-000000000001' }, calls: [], answer: { data: row, error: null }, list: [row] });
 });
 
 test('a new address is validated, normalised and inserted without any owner field', async () => {
@@ -78,4 +78,11 @@ test('removing returns the list that is left', async () => {
   state.answer = { data: null, error: null }; state.list = [];
   expect(await deleteAddress(row.id)).toEqual({ ok: true, addresses: [] });
   expect(state.calls.find((call) => call.op === 'delete')?.filters).toEqual([['id', row.id]]);
+});
+
+test('under maintenance a signed-in customer can neither save nor remove an address', async () => {
+  state.closed = true;
+  expect(await saveAddress({ address })).toEqual({ ok: false, error: 'unavailable' });
+  expect(await deleteAddress(row.id)).toEqual({ ok: false, error: 'unavailable' });
+  expect(state.calls.filter((call) => call.op !== 'select')).toHaveLength(0);
 });

@@ -2,7 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 
 import { createClient } from '@/lib/supabase/server';
-import { getAdmin, isUnderMaintenance } from '@/lib/dal';
+import { getAdmin, siteOpen } from '@/lib/dal';
 import { SUPABASE_URL } from '@/lib/env';
 import { formatPrice, imageUrl, localized, modelUrl, priceCents } from './format';
 import { searchFilter, searchTerm } from '@/lib/search';
@@ -112,7 +112,7 @@ export async function getCartProducts(input: unknown): Promise<ProductsResult> {
 }
 
 export async function catalogueAllowed(): Promise<boolean> {
-  return !(await isUnderMaintenance()) || (await getAdmin()) !== null;
+  return siteOpen();
 }
 
 export async function getProductPage(input: unknown): Promise<PageResult> {
