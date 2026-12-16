@@ -83,8 +83,9 @@ export function CouponField({ locale, copy, lines, subtotalCents, value, onChang
           <input ref={input} id={inputId} name="coupon" value={code} maxLength={32} autoComplete="off" autoCapitalize="characters" spellCheck={false}
             placeholder={copy.placeholder} disabled={disabled || pending} aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined}
             onChange={(event) => { setCode(event.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '')); setError(null); }} />
-          <button type="submit" className="btn btn-ghost btn-sm" disabled={disabled || pending || !code.trim() || subtotalCents === null} aria-busy={pending || undefined}>
-            {pending ? copy.applying : copy.apply}
+          {/* Same size while checking: the spinner takes the place of the word. */}
+          <button type="submit" className="coupon-apply" disabled={disabled || pending || !code.trim() || subtotalCents === null} aria-busy={pending || undefined}>
+            {pending ? <span className="visually-hidden">{copy.applying}</span> : copy.apply}
           </button>
         </div>
         {error ? <p className="coupon-error" id={errorId} role="alert">{copy.errors[error]}</p> : null}

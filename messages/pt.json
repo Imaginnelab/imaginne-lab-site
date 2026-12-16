@@ -426,6 +426,7 @@
       "taxNotConfigured": "Calculados no pagamento",
       "totalBeforeTax": "Total antes dos impostos",
       "total": "Total",
+      "plusShipping": "+ frete",
       "deliveryNote": "Entrega dentro do Canadá. Os valores finais aparecem na Stripe antes de pagar.",
       "signInNote": "Use Entrar no topo da página para continuar. Seu carrinho será mantido.",
       "pay": "Continuar para o pagamento",
