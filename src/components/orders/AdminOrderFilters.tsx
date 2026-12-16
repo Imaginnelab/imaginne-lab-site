@@ -14,14 +14,15 @@ function FilterIcon() {
 }
 
 // A filter button that opens the options in a panel from the right, like the cart. The icon is
-// filled while a filter is on, and the active filters stay listed beside it with a way to clear.
+// filled while a filter is on; the dates in use stay listed beside it with a way to clear. The
+// stages picked show in the quick filter under the title (OrderStatusFilter).
 export function AdminOrderFilters({ locale, values, copy, labels, dates }: {
   locale: Locale; values: FilterValues; copy: Copy; labels: OrderDictionary['status']; dates: { from: string; to: string };
 }) {
   const [open, setOpen] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const active = (values.status !== 'all' ? 1 : 0) + (values.from ? 1 : 0) + (values.to ? 1 : 0);
+  const active = (values.status.length ? 1 : 0) + (values.from ? 1 : 0) + (values.to ? 1 : 0);
   const name = active === 0 ? copy.open : active === 1 ? copy.openOne : copy.openMany.replace('{n}', String(active));
   useEffect(() => {
     const element = dialog.current;
@@ -30,16 +31,15 @@ export function AdminOrderFilters({ locale, values, copy, labels, dates }: {
     const button = trigger.current;
     element.showModal();
     document.body.style.overflow = 'hidden';
-    element.querySelector<HTMLElement>('select, input:not([type="hidden"])')?.focus();
+    element.querySelector<HTMLElement>('input:not([type="hidden"])')?.focus();
     return () => { element.close(); document.body.style.overflow = overflow; if (button?.isConnected) button.focus({ preventScroll: true }); };
   }, [open]);
   const chips = [
-    values.status !== 'all' ? labels[values.status] : '',
     values.from ? copy.fromShort.replace('{date}', dates.from) : '',
     values.to ? copy.toShort.replace('{date}', dates.to) : '',
   ].filter(Boolean);
   return <div className="order-filter-bar">
-    {chips.length ? <p className="order-filter-chips"><span>{copy.active}</span>{chips.map((chip) => <span className="order-filter-chip" key={chip}>{chip}</span>)}
+    {active ? <p className="order-filter-chips">{chips.length ? <span>{copy.active}</span> : null}{chips.map((chip) => <span className="order-filter-chip" key={chip}>{chip}</span>)}
       <NavigationLink className="order-filter-clear" href={adminTabHref(locale, 'orders')}>{copy.clear}</NavigationLink></p> : null}
     <button ref={trigger} type="button" className={'filter-trigger' + (active ? ' is-active' : '')} aria-haspopup="dialog" aria-expanded={open}
       aria-label={name} title={name} onClick={() => setOpen(true)}>
@@ -53,10 +53,12 @@ export function AdminOrderFilters({ locale, values, copy, labels, dates }: {
         <header className="filter-drawer-head"><h2 id="order-filter-title"><FilterIcon />{copy.title}</h2>
           <button type="button" className="filter-drawer-close" aria-label={copy.close} onClick={() => setOpen(false)}><span aria-hidden="true">×</span></button></header>
         <div className="filter-drawer-body">
-          <div className="filter-field"><label htmlFor="order-filter-status">{copy.status}</label>
-            <select className="site-select" id="order-filter-status" name="status" defaultValue={values.status}>
-              {orderFilterStatuses.map((status) => <option value={status} key={status}>{status === 'all' ? copy.all : labels[status]}</option>)}
-            </select></div>
+          <fieldset className="filter-field filter-statuses" aria-describedby="order-filter-status-help"><legend>{copy.status}</legend>
+            <p className="order-help" id="order-filter-status-help">{copy.statusHelp}</p>
+            <div className="filter-status-options">{orderFilterStatuses.map((status) => <label className={'filter-status order-status-' + status} key={status}>
+              <input type="checkbox" name="status" value={status} defaultChecked={values.status.includes(status)} />
+              <span className="filter-status-check" aria-hidden="true" />{labels[status]}</label>)}</div>
+          </fieldset>
           <div className="filter-field"><label htmlFor="order-filter-from">{copy.from}</label><input id="order-filter-from" name="from" type="date" defaultValue={values.from} /></div>
           <div className="filter-field"><label htmlFor="order-filter-to">{copy.to}</label><input id="order-filter-to" name="to" type="date" defaultValue={values.to} /></div>
           <p className="order-help">{copy.timezone}</p>

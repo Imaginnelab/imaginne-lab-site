@@ -20,7 +20,7 @@ export function OrderList({ result, copy, locale, admin = false, filters }: { re
     {result.error === 'unavailable' ? <CheckPaymentStatus label={copy.retry} /> : null}</section>;
   if (!result.orders.length && result.next) return <section className="order-empty"><p>{copy.moreResults}</p>
     <NavigationLink className="btn btn-ghost" href={orderListHref(locale, admin, filters, result.next)}>{copy.older}</NavigationLink></section>;
-  const filtered = admin && filters && (filters.status !== 'all' || filters.from || filters.to);
+  const filtered = admin && filters && (filters.status.length || filters.from || filters.to);
   if (!result.orders.length) return <section className="order-empty"><h2>{filtered ? copy.admin.filters.empty : copy.empty}</h2><p>{filtered ? copy.admin.filters.emptyHelp : copy.emptyHelp}</p>
     {!admin ? <NavigationLink className="btn btn-primary" href={localePath(locale, '/products')}>{copy.browse}</NavigationLink> : null}</section>;
   const pager = <Pager copy={copy.pager} page={result.page}
@@ -53,7 +53,7 @@ function OrderTable({ orders, copy, locale }: { orders: OrderSummary[]; copy: Or
     <tbody>{orders.map((order) => {
       const open = !['delivered', 'canceled'].includes(order.status);
       return <tr key={order.id}>
-        <th scope="row" data-label={t.order}><span className="data-table-code">#{order.number}</span></th>
+        <th scope="row" data-label={t.order}><NavigationLink className="data-table-code orders-table-number" href={localePath(locale, '/admin/orders/' + order.id)}>#{order.number}</NavigationLink></th>
         <td data-label={t.date}><time dateTime={order.createdAt}>{orderDate(order.createdAt, locale)}</time></td>
         <td data-label={t.items}><span className="orders-table-items"><OrderImage src={order.image} />
           <span><span className="orders-table-preview">{order.preview || copy.items}</span>{order.quantity ? <small>{copy.quantity}: {order.quantity}</small> : null}</span></span></td>
