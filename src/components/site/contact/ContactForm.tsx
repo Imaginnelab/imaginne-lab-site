@@ -6,6 +6,7 @@ import type { Dictionary } from '@/i18n/dictionaries';
 import type { CountryCode } from 'libphonenumber-js';
 import { sendContactMessage } from '@/lib/contact/actions';
 import { CountryPicker } from './CountryPicker';
+import { AttachmentPicker, type Attachment } from './AttachmentPicker';
 import { CONTACT_LIMITS, contactSchema, type ContactField } from '@/lib/contact/schema';
 import { DEFAULT_PHONE_COUNTRY, SUGGESTED_PHONE_COUNTRIES, formatPhoneInput, phoneDigits, phoneForMessage,
   phoneFromInternational, phonePlaceholder, type PhoneCountry } from '@/lib/contact/phone';
@@ -23,6 +24,7 @@ export function ContactForm({ locale, copy, countries }: { locale: Locale; copy:
   const [invalid, setInvalid] = useState<ContactField[]>([]);
   const [status, setStatus] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [pending, start] = useTransition();
+  const [attachments, setAttachments] = useState<Attachment[]>([]);
   const form = useRef<HTMLFormElement>(null);
   const honeypot = useRef<HTMLInputElement>(null);
 
@@ -42,10 +44,20 @@ export function ContactForm({ locale, copy, countries }: { locale: Locale; copy:
       setInvalid(list); setStatus({ kind: 'error', text: copy.errors.invalid }); focusFirst(list);
       return;
     }
+    // Photos still being prepared would be left out without notice: wait for them.
+    if (attachments.some((item) => item.status !== 'ready')) { setStatus({ kind: 'error', text: copy.attachments.preparing }); return; }
     setInvalid([]); setStatus(null);
+    let files: FormData | undefined;
+    if (attachments.length) {
+      files = new FormData();
+      for (const item of attachments) if (item.blob) files.append('files', item.blob, item.blob.type === 'image/webp' ? 'photo.webp' : 'photo.jpg');
+    }
     start(async () => {
-      const result = await sendContactMessage(input).catch(() => ({ ok: false as const, error: 'unavailable' as const }));
-      if (result.ok) { setValues(empty); setCountry(DEFAULT_PHONE_COUNTRY); setStatus({ kind: 'success', text: copy.success }); return; }
+      const result = await sendContactMessage(input, files).catch(() => ({ ok: false as const, error: 'unavailable' as const }));
+      if (result.ok) {
+        setValues(empty); setCountry(DEFAULT_PHONE_COUNTRY); setAttachments([]); setStatus({ kind: 'success', text: copy.success });
+        return;
+      }
       if (result.error === 'invalid') { setInvalid(result.fields); focusFirst(result.fields); }
       setStatus({ kind: 'error', text: copy.errors[result.error] });
     });
@@ -110,7 +122,9 @@ export function ContactForm({ locale, copy, countries }: { locale: Locale; copy:
       </div>
       <div className="contact-field">
         <label htmlFor="contact-message">{copy.message} <span className="contact-required" aria-hidden="true">*</span></label>
-        <textarea {...field('message')} rows={5} required placeholder={copy.messagePlaceholder} />
+        <AttachmentPicker items={attachments} onChange={setAttachments} disabled={pending} copy={copy.attachments}>
+          <textarea {...field('message')} rows={5} required placeholder={copy.messagePlaceholder} />
+        </AttachmentPicker>
         {error('message')}
       </div>
       {/* Not for people: hidden from sight, from assistive technology and from the tab order. */}

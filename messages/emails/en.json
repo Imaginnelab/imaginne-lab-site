@@ -2,7 +2,7 @@
   "footer": { "tagline": "Personalised 3D-printed gifts", "help": "Questions? Just reply to this email.", "site": "imaginnelab.com" },
   "order": "Order #{number}",
   "viewOrder": "View my order",
-  "labels": { "subtotal": "Subtotal", "shipping": "Shipping", "tax": "Taxes", "total": "Total paid", "summary": "Summary", "address": "Shipping to", "tracking": "Tracking number", "estimate": "Estimated delivery", "refunded": "Amount refunded" },
+  "labels": { "subtotal": "Subtotal", "discount": "Coupon discount", "shipping": "Shipping", "tax": "Taxes", "total": "Total paid", "summary": "Summary", "address": "Shipping to", "tracking": "Tracking number", "estimate": "Estimated delivery", "refunded": "Amount refunded" },
   "steps": { "confirmed": "Confirmed", "in_production": "In production", "packing": "Packing", "shipped": "Shipped", "delivered": "Delivered" },
   "paid": {
     "subject": "We received your order #{number}",

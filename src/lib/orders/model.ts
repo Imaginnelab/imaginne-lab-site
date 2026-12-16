@@ -22,6 +22,8 @@ export type OrderItem = { name: string; quantity: number; amountCents: number; i
 export type OrderDetail = OrderSummary & {
   paymentConfirmed: boolean; customerName: string; paymentMethod: string | null;
   items: OrderItem[]; subtotalCents: number; shippingCents: number; taxCents: number; refundedCents: number;
+  // A coupon's discount (0 without one) and its code, as recorded on the session.
+  discountCents: number; couponCode: string | null;
   recipient: { name: string; line1: string; line2: string; city: string; province: string; postalCode: string; country: string } | null;
   trackingNumber: string; trackingUrl: string | null; revision: number; timeline: Partial<Record<FulfillmentStatus, string>>;
   shippingService?: string | null;

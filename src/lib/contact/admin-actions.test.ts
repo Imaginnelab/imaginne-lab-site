@@ -39,7 +39,7 @@ test('an administrator updates only the handled flag of one message, and deletes
   expect(await deleteContactMessage(ID)).toEqual({ ok: true });
   expect(state.calls).toEqual([['delete', 'contact_messages'], ['eq', 'id', ID]]);
   expect(state.revalidated).toBe(2);
-  expect(state.audit).toEqual([['message_handled', ID, { handled: true }], ['message_delete', ID]]);
+  expect(state.audit).toEqual([['message_handled', ID, { handled: true }], ['message_delete', ID, { photos: 0 }]]);
 });
 
 test('missing rows and RLS refusals become short codes', async () => {

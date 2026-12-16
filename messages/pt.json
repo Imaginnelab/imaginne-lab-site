@@ -212,6 +212,22 @@
         "send": "Enviar mensagem",
         "sending": "Enviando…",
         "success": "Obrigado! Sua mensagem chegou ao nosso estúdio. Responderemos por e-mail em breve.",
+        "attachments": {
+          "add": "Anexar fotos",
+          "hint": "Opcional · até {max} fotos da sua ideia ou referência",
+          "count": "{n} de {max} fotos",
+          "remove": "Remover foto {n} ({name})",
+          "open": "Abrir foto {n} ({name})",
+          "preparing": "Preparando as fotos… aguarde um instante e envie de novo.",
+          "drop": "Solte as fotos aqui",
+          "previous": "Foto anterior",
+          "next": "Próxima foto",
+          "close": "Fechar foto",
+          "errors": {
+            "type": "Não foi possível ler “{name}” como foto. Use JPG, PNG, WebP ou HEIC.",
+            "count": "Você pode anexar até {max} fotos."
+          }
+        },
         "fieldErrors": {
           "name": "Informe seu nome.",
           "phone": "Informe um telefone válido para o país escolhido, ou deixe em branco.",
@@ -221,7 +237,8 @@
         "errors": {
           "invalid": "Confira os campos destacados.",
           "rateLimited": "Você enviou várias mensagens em pouco tempo. Aguarde um pouco ou escreva direto para o nosso e-mail.",
-          "unavailable": "Não conseguimos enviar sua mensagem agora. Tente de novo ou escreva direto para o nosso e-mail."
+          "unavailable": "Não conseguimos enviar sua mensagem agora. Tente de novo ou escreva direto para o nosso e-mail.",
+          "attachments": "Uma das fotos não pôde ser enviada. Remova-a e tente de novo, ou envie a mensagem sem fotos."
         }
       }
     }
@@ -417,6 +434,28 @@
       "canceled": "O pagamento foi cancelado. Seu carrinho continua aqui; você pode tentar de novo.",
       "backToCheckout": "Voltar para a finalização da compra",
       "checkStatus": "Consultar status do pagamento",
+      "coupon": {
+        "toggle": "Tem um cupom?",
+        "label": "Código do cupom",
+        "placeholder": "Ex.: BEMVINDO10",
+        "apply": "Aplicar",
+        "applying": "Verificando…",
+        "remove": "Remover o cupom {code}",
+        "discount": "Desconto",
+        "applied": "Cupom {code} aplicado: {amount} de desconto.",
+        "removed": "Cupom removido.",
+        "one": "Um cupom por pedido.",
+        "updating": "Atualizando o desconto…",
+        "errors": {
+          "invalid": "Este cupom não é válido ou já expirou.",
+          "used": "Você já usou este cupom.",
+          "throttled": "Muitas tentativas. Aguarde alguns minutos e tente de novo.",
+          "signIn": "Entre na sua conta para usar um cupom.",
+          "unavailable": "Não conseguimos verificar o cupom agora. Tente de novo em instantes.",
+          "priceChanged": "Um preço mudou. Confira o resumo e aplique o cupom de novo.",
+          "cart": "Corrija os itens do carrinho antes de aplicar um cupom."
+        }
+      },
       "errors": {
         "invalid": "Confira os produtos e as quantidades do carrinho.",
         "signIn": "Entre novamente na sua conta para continuar com o pagamento.",
@@ -429,7 +468,11 @@
         "taxConfiguration": "Não foi possível calcular os impostos agora. Tente novamente mais tarde.",
         "shippingRequired": "Informe o endereço e escolha um serviço de entrega.",
         "shippingChanged": "O frete mudou. Calcule novamente e confirme o serviço antes de pagar.",
-        "shippingUnavailable": "Não foi possível validar o frete. Calcule novamente antes de pagar."
+        "shippingUnavailable": "Não foi possível validar o frete. Calcule novamente antes de pagar.",
+        "couponInvalid": "O cupom não é mais válido. Remova-o para continuar.",
+        "couponUsed": "Este cupom já foi usado pela sua conta, ou está em um pagamento ainda em andamento.",
+        "couponChanged": "O desconto do cupom mudou. Confira o resumo e continue de novo.",
+        "couponThrottled": "Muitas tentativas de cupom. Aguarde alguns minutos e tente de novo."
       },
       "result": {
         "paid": "Pagamento confirmado",

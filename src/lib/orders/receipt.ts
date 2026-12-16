@@ -60,12 +60,14 @@ export async function createReceiptPdf(order: OrderDetail, locale: Locale, copy:
     y = text(copy.quantity + ': ' + item.quantity, left, y, 9, 355) + 18;
     line(y); y += 16;
   }
-  const totals: [string, number][] = [[copy.subtotal, order.subtotalCents], [copy.shipping, order.shippingCents]];
+  const totals: [string, number][] = [[copy.subtotal, order.subtotalCents],
+    ...(order.discountCents > 0 ? [[order.couponCode ? copy.discount + ' (' + order.couponCode + ')' : copy.discount, -order.discountCents] as [string, number]] : []),
+    [copy.shipping, order.shippingCents]];
   // Preserve historical amounts if an earlier test purchase collected tax.
   if (order.taxCents > 0) totals.push([copy.tax, order.taxCents]);
   y = room(y, totals.length * 28 + 130);
   for (const [label, amount] of totals) {
-    text(label, left, y, 10, 300); text(formatPrice(amount, locale), 364, y, 10, 200, 'right'); y += 28;
+    text(label, left, y, 10, 300); text(amount < 0 ? '-' + formatPrice(-amount, locale) : formatPrice(amount, locale), 364, y, 10, 200, 'right'); y += 28;
   }
   line(y + 2); y += 22;
   text(copy.total, left, y, 12, 255); text(formatPrice(order.amountCents, locale), 320, y, 16, 244, 'right');

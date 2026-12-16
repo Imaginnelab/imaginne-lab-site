@@ -38,7 +38,9 @@ export function renderOrderEmail(email: OrderEmailKind, order: OrderDetail, loca
     const first = order.customerName.trim().split(/\s+/)[0] ?? '';
     paragraphs.push(esc(fill(copy.paid.text, { name: first ? ' ' + first.slice(0, 60) : '' })));
     const lines = order.items.map((item) => ({ label: esc(item.name) + (item.quantity > 1 ? ' &times; ' + item.quantity : ''), value: money(item.amountCents) }));
-    const totals = [{ label: esc(copy.labels.subtotal), value: money(order.subtotalCents) }, { label: esc(copy.labels.shipping), value: money(order.shippingCents) },
+    const totals = [{ label: esc(copy.labels.subtotal), value: money(order.subtotalCents) },
+      ...(order.discountCents > 0 ? [{ label: esc(copy.labels.discount + (order.couponCode ? ' (' + order.couponCode + ')' : '')), value: '&minus;' + money(order.discountCents) }] : []),
+      { label: esc(copy.labels.shipping), value: money(order.shippingCents) },
       ...(order.taxCents > 0 ? [{ label: esc(copy.labels.tax), value: money(order.taxCents) }] : []),
       { label: esc(copy.labels.total), value: money(order.amountCents), strong: true }];
     body = emailSteps(stepLabels, 0) + emailPanel([...lines, ...totals], esc(copy.labels.summary));

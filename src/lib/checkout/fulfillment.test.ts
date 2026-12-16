@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
   refund: { ok: true, value: 'partial' } as { ok: boolean; value?: string },
   simple: { ok: true, value: null } as { ok: boolean; value?: null },
   email: 'sent' as string, emails: [] as unknown[][],
+  coupon: { ok: true, value: 'none' } as { ok: boolean; value?: string },
 }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/security/events', () => ({ noteSecurityEvent: async (...args: unknown[]) => { state.events.push(args); } }));
@@ -21,6 +22,11 @@ vi.mock('@/lib/email/order-emails', () => ({
   sendOrderPaidEmail: async (_stripe: unknown, session: { id: string }) => { state.emails.push(['paid', session.id]); return state.email; },
   sendOrderRefundEmail: async (_stripe: unknown, session: { id: string }, amount: number, total: number) => { state.emails.push(['refund', session.id, amount, total]); return state.email; },
 }));
+vi.mock('./coupons', async (original) => ({
+  ...(await original<typeof import('./coupons')>()),
+  confirmCoupon: async (...args: unknown[]) => { state.calls.push(['coupon', ...args]); return state.coupon; },
+}));
+vi.mock('@/lib/supabase/server', () => ({ createClient: async () => { throw Error('No database in this test'); } }));
 import { handleStoreEvent, reconcile } from './fulfillment';
 
 const USER = '20000000-0000-4000-8000-000000000001';
@@ -53,14 +59,58 @@ beforeEach(() => {
   lines = [line(LAMP, 2, 9980), line(VASE, 1, 0)];
   session.amount_total = 9980 + 1500;
   listed = [session];
-  Object.assign(state, { email: 'sent', emails: [], calls: [], events: [], fulfill: { ok: true, value: 'fulfilled' }, refund: { ok: true, value: 'partial' }, simple: { ok: true, value: null } });
+  Object.assign(state, { email: 'sent', emails: [], calls: [], events: [], fulfill: { ok: true, value: 'fulfilled' }, refund: { ok: true, value: 'partial' }, simple: { ok: true, value: null }, coupon: { ok: true, value: 'none' } });
 });
 
 test('a paid session is read again from Stripe, reconciled and fulfilled once', async () => {
   const answer = await handleStoreEvent(stripe, event('checkout.session.completed', { id: 'cs_test_paid', payment_status: 'unpaid' }));
   expect(answer).toEqual({ status: 200, body: { received: true, status: 'paid', fulfillment: 'fulfilled' } });
   expect(stripe.checkout.sessions.retrieve).toHaveBeenCalledWith('cs_test_paid');
-  expect(state.calls).toEqual([['fulfill', 'cs_test_paid', USER, 11480, 'cad', [{ product_id: LAMP, quantity: 2 }, { product_id: VASE, quantity: 1 }]]]);
+  expect(state.calls).toEqual([['coupon', 'cs_test_paid', 0, null],
+    ['fulfill', 'cs_test_paid', USER, 11480, 'cad', [{ product_id: LAMP, quantity: 2 }, { product_id: VASE, quantity: 1 }]]]);
+});
+
+const COUPON = 'il-30000000-0000-4000-8000-000000000001';
+const discounted = (extra: Record<string, unknown> = {}) => {
+  // 10.00 off the lamps: the line carries its share, the session the total discount.
+  lines = [line(LAMP, 2, 8980), line(VASE, 1, 0)];
+  Object.assign(session, { amount_total: 8980 + 1500, total_details: { amount_discount: 1000, amount_shipping: 1500, amount_tax: 0 },
+    discounts: [{ coupon: COUPON, promotion_code: null }] }, extra);
+};
+
+test('a coupon order is fulfilled only after the database confirms the exact discount it held', async () => {
+  discounted();
+  state.coupon = { ok: true, value: 'confirmed' };
+  expect((await handleStoreEvent(stripe, event('checkout.session.completed'))).body).toMatchObject({ status: 'paid', fulfillment: 'fulfilled' });
+  expect(state.calls[0]).toEqual(['coupon', 'cs_test_paid', 1000, COUPON]);
+  expect(state.calls[1][0]).toBe('fulfill');
+  // A repeated delivery: the use was already counted, the order is not fulfilled twice.
+  state.calls = []; state.coupon = { ok: true, value: 'duplicate' }; state.fulfill = { ok: true, value: 'duplicate' };
+  expect((await handleStoreEvent(stripe, event('checkout.session.completed'))).body).toMatchObject({ fulfillment: 'duplicate' });
+});
+
+test('discounts the store did not hold are refused and never fulfilled', async () => {
+  const cases: [string, Record<string, unknown>][] = [
+    ['promotion code typed on Stripe', { discounts: [{ coupon: COUPON, promotion_code: 'promo_1' }] }],
+    ['coupon not made by this store', { discounts: [{ coupon: 'FREE100', promotion_code: null }] }],
+    ['two discounts', { discounts: [{ coupon: COUPON }, { coupon: COUPON }] }],
+    ['discount without a coupon', { discounts: [] }],
+  ];
+  for (const [label, extra] of cases) {
+    session = paid(); discounted(extra);
+    state.calls = []; state.events = [];
+    expect((await handleStoreEvent(stripe, event('checkout.session.completed'))).body, label).toMatchObject({ status: 'mismatch' });
+    expect(state.calls, label).toEqual([]);
+    expect(state.events[0]?.[0], label).toBe('payment_mismatch');
+  }
+  // The database's own check: another amount or coupon than the one held for this session.
+  session = paid(); discounted(); state.calls = []; state.events = [];
+  state.coupon = { ok: true, value: 'mismatch' };
+  expect((await handleStoreEvent(stripe, event('checkout.session.completed'))).body).toMatchObject({ status: 'mismatch' });
+  expect(state.calls.map((call) => call[0])).toEqual(['coupon']);
+  // A database failure asks Stripe to send the event again.
+  state.coupon = { ok: false };
+  expect((await handleStoreEvent(stripe, event('checkout.session.completed'))).status).toBe(500);
 });
 
 test('repeated deliveries and oversold stock are acknowledged, never fulfilled twice', async () => {

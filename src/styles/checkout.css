@@ -125,3 +125,44 @@
 .city-combobox-list mark { background: none; color: inherit; font-weight: 700; text-decoration: underline; text-decoration-color: var(--amber); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 @keyframes city-list-in { from { opacity: 0; translate: 0 -4px; } }
 @media (prefers-reduced-motion: reduce) { .city-combobox-list { animation: none; } .city-combobox-toggle svg { transition: none; } }
+
+/* Coupon: a quiet link that opens one field; once applied, a ticket-like chip with its × and
+   the discount line in the summary. Only one coupon per order. */
+.checkout-summary .checkout-discount { color: #2e6b2a; font-weight: 500; }
+[data-theme="dark"] .checkout-summary .checkout-discount { color: #a8d8a0; }
+.checkout-discount dt span { margin-left: .35rem; padding: .05rem .45rem; border-radius: var(--radius-pill); background: rgba(46, 107, 42, .1); font-family: var(--font-mono); font-size: .75rem; letter-spacing: .04em; }
+.coupon-field { margin: -.4rem 0 1rem; }
+.coupon-field .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.coupon-toggle { padding: 0; border: 0; background: none; color: var(--ink-soft); font: inherit; font-size: .88rem; text-decoration: underline; text-decoration-style: dashed; text-underline-offset: 4px; cursor: pointer; }
+.coupon-toggle:hover:not(:disabled) { color: var(--ink); }
+.coupon-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
+.coupon-form { display: grid; gap: .4rem; animation: coupon-in .3s var(--ease-out) both; }
+.coupon-form label { font-size: .85rem; font-weight: 500; }
+.coupon-row { display: flex; gap: .5rem; }
+.coupon-row input {
+  flex: 1; min-width: 0; padding: .6rem .75rem; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  background: var(--bg); color: var(--ink); font-family: var(--font-mono); font-size: 16px; letter-spacing: .06em; text-transform: uppercase;
+}
+.coupon-row input::placeholder { font-family: var(--font-display); letter-spacing: 0; text-transform: none; color: var(--ink-faint); }
+.coupon-row input:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(255, 203, 41, .45); }
+.coupon-row input[aria-invalid="true"] { border-color: #b3261e; }
+.checkout-summary .coupon-row .btn { width: auto; flex: none; margin-top: 0; }
+.coupon-error { margin: 0; color: #b3261e; font-size: .85rem; }
+[data-theme="dark"] .coupon-error { color: #ffb4ab; }
+.coupon-applied {
+  position: relative; display: flex; align-items: center; gap: .6rem; padding: .6rem .6rem .6rem .8rem;
+  border: 1.5px dashed #2e6b2a; border-radius: var(--radius-sm); background: rgba(46, 107, 42, .07); color: #2e6b2a;
+  animation: coupon-in .35s var(--ease-out) both;
+}
+[data-theme="dark"] .coupon-applied { border-color: #a8d8a0; background: rgba(168, 216, 160, .08); color: #a8d8a0; }
+.coupon-applied > svg { width: 22px; height: 22px; flex: none; }
+.coupon-applied-code { font-family: var(--font-mono); font-weight: 600; letter-spacing: .06em; overflow-wrap: anywhere; }
+.coupon-applied-amount { margin-left: auto; font-weight: 600; white-space: nowrap; }
+.coupon-applied.is-stale .coupon-applied-amount { color: var(--ink-faint); font-weight: 400; }
+.coupon-remove { display: grid; place-items: center; flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; transition: background .2s; }
+.coupon-remove svg { width: 14px; height: 14px; }
+.coupon-remove:hover:not(:disabled) { background: rgba(46, 107, 42, .15); }
+.coupon-remove:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+.coupon-note { margin: .35rem 0 0; color: var(--ink-faint); font-size: .78rem; }
+@keyframes coupon-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .coupon-form, .coupon-applied { animation: none; } }

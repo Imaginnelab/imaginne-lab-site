@@ -309,7 +309,7 @@
     "markPending": "Marquer comme nouveau",
     "delete": "Supprimer",
     "deleteTitle": "Supprimer le message ?",
-    "deleteText": "Le message de « {name} » sera supprimé. Cette action est irréversible.",
+    "deleteText": "Le message de « {name} » et ses photos seront supprimés. Cette action est irréversible.",
     "cancel": "Annuler",
     "saving": "Enregistrement…",
     "deleting": "Suppression…",
@@ -318,7 +318,12 @@
     "older": "Messages plus anciens",
     "newest": "Messages les plus récents",
     "count": "{n} nouveaux",
-    "countOne": "1 nouveau"
+    "countOne": "1 nouveau",
+    "photos": "{n} photo(s) jointe(s)",
+    "openPhoto": "Ouvrir la photo {n} envoyée par {name}",
+    "previousPhoto": "Photo précédente",
+    "nextPhoto": "Photo suivante",
+    "closePhoto": "Fermer la photo"
   },
   "mfa": {
     "title": "Confirmez votre identité",

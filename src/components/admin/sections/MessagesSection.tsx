@@ -7,6 +7,7 @@ import { Pager } from '@/components/navigation/Pager';
 import { fill } from '@/lib/admin/client/text';
 import { adminTabHref } from '@/lib/admin/tabs';
 import { EmailText } from '@/components/site/EmailText';
+import { MessageAttachments } from '@/components/admin/messages/MessageAttachments';
 
 // A message longer than this opens in full below a short start.
 const SHORT = 180;
@@ -40,7 +41,9 @@ export async function MessagesSection({ locale, query }: { locale: Locale; query
             {message.phone ? <a href={'tel:' + message.phone.replace(/[^0-9+]/g, '')}>{message.phone}</a> : null}</th>
           <td data-label={copy.colMessage} className="inbox-text">{message.message.length > SHORT
             ? <details><summary><span className="inbox-text-start">{message.message.slice(0, SHORT).trimEnd()}…</span> <span className="inbox-more">{copy.readMore}</span></summary><p>{message.message}</p></details>
-            : message.message}</td>
+            : message.message}
+            <MessageAttachments items={message.attachments} name={message.name}
+              copy={{ photos: copy.photos, openPhoto: copy.openPhoto, previous: copy.previousPhoto, next: copy.nextPhoto, close: copy.closePhoto }} /></td>
           <td data-label={copy.language}>{language(message.locale)}</td>
           <td data-label={copy.colStatus}><span className={'status-pill inbox-badge ' + (message.handled ? 'is-on is-handled' : 'is-wait')}>{message.handled ? copy.handled : copy.pending}</span></td>
           <td className="data-table-action"><MessageActions id={message.id} name={message.name} handled={message.handled} copy={copy} menuLabel={t.interface.rowActions} /></td>

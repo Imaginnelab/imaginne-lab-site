@@ -309,7 +309,7 @@
     "markPending": "Marcar como nova",
     "delete": "Excluir",
     "deleteTitle": "Excluir mensagem?",
-    "deleteText": "A mensagem de \"{name}\" será removida. Não é possível desfazer.",
+    "deleteText": "A mensagem de \"{name}\" e as fotos dela serão removidas. Não é possível desfazer.",
     "cancel": "Cancelar",
     "saving": "Salvando…",
     "deleting": "Excluindo…",
@@ -318,7 +318,12 @@
     "older": "Mensagens anteriores",
     "newest": "Mensagens mais recentes",
     "count": "{n} novas",
-    "countOne": "1 nova"
+    "countOne": "1 nova",
+    "photos": "{n} foto(s) anexada(s)",
+    "openPhoto": "Abrir a foto {n} enviada por {name}",
+    "previousPhoto": "Foto anterior",
+    "nextPhoto": "Próxima foto",
+    "closePhoto": "Fechar foto"
   },
   "mfa": {
     "title": "Confirme que é você",

@@ -212,6 +212,22 @@
         "send": "Send message",
         "sending": "Sending…",
         "success": "Thank you! Your message reached our studio. We will reply by email soon.",
+        "attachments": {
+          "add": "Attach photos",
+          "hint": "Optional · up to {max} photos of your idea or reference",
+          "count": "{n} of {max} photos",
+          "remove": "Remove photo {n} ({name})",
+          "open": "Open photo {n} ({name})",
+          "preparing": "Preparing photos… wait a moment and send again.",
+          "drop": "Drop the photos here",
+          "previous": "Previous photo",
+          "next": "Next photo",
+          "close": "Close photo",
+          "errors": {
+            "type": "“{name}” could not be read as a photo. Use JPG, PNG, WebP or HEIC.",
+            "count": "You can attach up to {max} photos."
+          }
+        },
         "fieldErrors": {
           "name": "Enter your name.",
           "phone": "Enter a valid phone number for the chosen country, or leave it blank.",
@@ -221,7 +237,8 @@
         "errors": {
           "invalid": "Check the highlighted fields.",
           "rateLimited": "You have sent several messages in a short time. Please wait a little or email us directly.",
-          "unavailable": "We could not send your message right now. Please try again or email us directly."
+          "unavailable": "We could not send your message right now. Please try again or email us directly.",
+          "attachments": "One of the photos could not be sent. Remove it and try again, or send the message without photos."
         }
       }
     }
@@ -417,6 +434,28 @@
       "canceled": "Payment was canceled. Your cart is still here; you can try again.",
       "backToCheckout": "Back to checkout",
       "checkStatus": "Check payment status",
+      "coupon": {
+        "toggle": "Have a coupon?",
+        "label": "Coupon code",
+        "placeholder": "E.g. WELCOME10",
+        "apply": "Apply",
+        "applying": "Checking…",
+        "remove": "Remove coupon {code}",
+        "discount": "Discount",
+        "applied": "Coupon {code} applied: {amount} off.",
+        "removed": "Coupon removed.",
+        "one": "One coupon per order.",
+        "updating": "Updating the discount…",
+        "errors": {
+          "invalid": "This coupon is not valid or has expired.",
+          "used": "You have already used this coupon.",
+          "throttled": "Too many attempts. Wait a few minutes and try again.",
+          "signIn": "Sign in to use a coupon.",
+          "unavailable": "We could not check the coupon right now. Try again in a moment.",
+          "priceChanged": "A price changed. Review the summary and apply the coupon again.",
+          "cart": "Fix the items in your cart before applying a coupon."
+        }
+      },
       "errors": {
         "invalid": "Check the items and quantities in your cart.",
         "signIn": "Sign in again to continue with payment.",
@@ -429,7 +468,11 @@
         "taxConfiguration": "Taxes could not be calculated right now. Please try again later.",
         "shippingRequired": "Enter the delivery address and choose a shipping service.",
         "shippingChanged": "The shipping rate changed. Calculate it again and confirm the service before paying.",
-        "shippingUnavailable": "We could not validate shipping. Calculate it again before paying."
+        "shippingUnavailable": "We could not validate shipping. Calculate it again before paying.",
+        "couponInvalid": "The coupon is no longer valid. Remove it to continue.",
+        "couponUsed": "This coupon was already used by your account, or is in a payment still being processed.",
+        "couponChanged": "The coupon discount changed. Review the summary and continue again.",
+        "couponThrottled": "Too many coupon attempts. Wait a few minutes and try again."
       },
       "result": {
         "paid": "Payment confirmed",

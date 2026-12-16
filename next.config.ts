@@ -18,6 +18,9 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
   serverExternalPackages: ['pdfkit', 'fontkit'],
   outputFileTracingIncludes: { '/api/orders/*/receipt': ['./public/assets/fonts/outfit-variable.woff2'] },
+  // Contact messages carry up to four photos (1 MB each after the browser shrinks them; the
+  // action checks each one). Vercel's own request limit is 4.5 MB.
+  experimental: { serverActions: { bodySizeLimit: '4.5mb' } },
   poweredByHeader: false,
   devIndicators: false,
   async headers() {

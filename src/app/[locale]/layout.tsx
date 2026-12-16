@@ -4,6 +4,7 @@ import { htmlLang, isLocale, locales } from '@/i18n/config';
 import { getDictionary } from '@/i18n/dictionaries';
 import '@/styles/styles.css';
 import '@/styles/navigation.css';
+import '@/styles/zoom.css';
 import { NavigationProvider } from '@/components/navigation/NavigationLink';
 import { PREPAINT_SCRIPT_SRC } from '@/lib/site/prepaint';
 

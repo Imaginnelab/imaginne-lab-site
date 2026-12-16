@@ -155,10 +155,13 @@ export async function orderDetail(stripe: OrderReader, session: Stripe.Checkout.
         const product = line.price?.product;
         const expanded = typeof product === 'object' && product && !product.deleted ? product : null;
         const productId = productIdSchema.safeParse(expanded?.metadata?.product_id);
-        return { name: line.description ?? '', quantity: line.quantity ?? 1, amountCents: line.amount_total,
+        // Before the coupon: the discount is shown once, as its own line in the summary.
+        return { name: line.description ?? '', quantity: line.quantity ?? 1, amountCents: line.amount_subtotal ?? line.amount_total,
           image: safeImage(expanded?.images?.[0]) ?? safeImage(expanded?.metadata?.product_image), productId: productId.success ? productId.data : null };
       }),
       subtotalCents: session.amount_subtotal ?? 0, shippingCents: session.total_details?.amount_shipping ?? 0, taxCents: session.total_details?.amount_tax ?? 0, refundedCents: refundedCents(session),
+      discountCents: Math.max(0, session.total_details?.amount_discount ?? 0),
+      couponCode: /^[A-Z0-9][A-Z0-9_-]{2,31}$/.test(session.metadata?.coupon_code ?? '') ? session.metadata!.coupon_code : null,
       shippingService: session.metadata?.shipping_carrier === 'canada-post' ? (session.metadata.shipping_name ?? '').slice(0, 200) || null : null,
       recipient: quotedAddress?.success ? { ...quotedAddress.data, country: 'CA' } : shipping && address ? { name: shipping.name, line1: address.line1 ?? '', line2: address.line2 ?? '', city: address.city ?? '',
         province: address.state ?? '', postalCode: address.postal_code ?? '', country: address.country ?? '' } : null,
