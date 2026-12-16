@@ -14,8 +14,8 @@ import { formatPrice } from '@/lib/products/format';
 import { CartIcon } from './CartIcon';
 import { QuantityControl } from './QuantityControl';
 
-export default function CartDrawer({ locale, copy, lines, close }: {
-  locale: Locale; copy: Dictionary['store']['cart']; lines: CartLine[]; close: () => void;
+export default function CartDrawer({ locale, copy, lines, close, onShown }: {
+  locale: Locale; copy: Dictionary['store']['cart']; lines: CartLine[]; close: () => void; onShown?: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const pathname = usePathname();
@@ -25,6 +25,9 @@ export default function CartDrawer({ locale, copy, lines, close }: {
     const url = new URL(event.currentTarget.href);
     if (url.pathname === location.pathname && url.search === location.search) close();
   }
+  // Tells the cart button the drawer is on screen (its spinner stops), once.
+  const shownRef = useRef(onShown);
+  useEffect(() => { shownRef.current?.(); }, []);
   const [attempt, setAttempt] = useState(0);
   const ids = lines.map((line) => line.id).join(',');
   const key = locale + ':' + ids + ':' + attempt;

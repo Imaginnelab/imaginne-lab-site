@@ -21,7 +21,10 @@ export function ProductPurchase({ id, price, copy, quantityCopy, unavailable, st
   id: string; price: string | null; copy: Copy;
   quantityCopy: Pick<Dictionary['store']['cart'], 'quantity' | 'decrease' | 'increase'>;
 }) {
-  const { add } = useCart();
+  const { add, opening } = useCart();
+  // This button spins from the click until the cart drawer is on screen (not when the header opens it).
+  const [adding, setAdding] = useState(false);
+  if (adding && !opening) setAdding(false);
   const { colors, selected, attempt } = useProductSelection();
   const needsColor = colors.length > 0 && !selected;
   const [quantity, setQuantity] = useState(1);
@@ -40,10 +43,12 @@ export function ProductPurchase({ id, price, copy, quantityCopy, unavailable, st
     <p className="product-quantity-label">{copy.quantity}</p>
     <QuantityControl value={quantity} onChange={setQuantity} copy={quantityCopy} allowInvalid invalid={quantityError} describedBy={quantityError ? errorId : undefined} />
     {quantityError ? <p className="product-field-error" id={errorId} role="alert">{copy.quantityInvalid}</p> : null}
-    <button type="button" className="btn btn-primary" disabled={unavailable} onClick={() => {
-      if (!validSelection()) return;
-      setError(add(id, quantity, selected?.id) ? '' : copy.cartFull);
-    }}><CartIcon />{copy.addToCart}</button>
+    <button type="button" className="btn btn-primary" disabled={unavailable} aria-busy={(adding && opening) || undefined} onClick={() => {
+      if (!validSelection() || (adding && opening)) return;
+      const added = add(id, quantity, selected?.id);
+      setError(added ? '' : copy.cartFull);
+      setAdding(added);
+    }}>{adding && opening ? null : <CartIcon />}{copy.addToCart}</button>
     {unavailable || price === null ? <button type="button" className="btn btn-dark" disabled>{copy.buyNow}</button> :
       <NavigationLink className="btn btn-dark" href={localePath(locale, '/checkout')} onClick={(event) => {
         if (!validSelection()) { event.preventDefault(); return; }

@@ -79,7 +79,7 @@ export function CouponField({ locale, copy, lines, subtotalCents, value, onChang
         setNotice(''); check(wanted, subtotalCents);
       }}>
         <label htmlFor={inputId}>{copy.label}</label>
-        <div className="coupon-row">
+        <div className="coupon-entry">
           <input ref={input} id={inputId} name="coupon" value={code} maxLength={32} autoComplete="off" autoCapitalize="characters" spellCheck={false}
             placeholder={copy.placeholder} disabled={disabled || pending} aria-invalid={error ? true : undefined} aria-describedby={error ? errorId : undefined}
             onChange={(event) => { setCode(event.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '')); setError(null); }} />
