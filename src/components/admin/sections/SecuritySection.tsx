@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { LocalTime } from '@/components/admin/LocalTime';
 import { intlLocale, localePath, type Locale } from '@/i18n/config';
 import { getAdminDictionary } from '@/i18n/admin-dictionaries';
 import { describeDetails, readSecurityLog, SECURITY_LOG_PAGE } from '@/lib/security/admin-log';
@@ -24,10 +25,9 @@ export async function SecuritySection({ locale, query }: { locale: Locale; query
       ? href({ alerts: Math.min(pages.alerts, last(log.eventTotal)), activity: Math.min(pages.activity, last(log.auditTotal)) }) : '';
   if (target) redirect(target);
   const copy = t.security;
-  const date = new Intl.DateTimeFormat(intlLocale[locale], { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Toronto' });
   const kind = (value: string) => (copy.kinds as Record<string, string>)[value] ?? value;
   const action = (value: string) => (copy.actions as Record<string, string>)[value] ?? value;
-  const when = (at: string) => <time dateTime={at}>{date.format(new Date(at))}</time>;
+  const when = (at: string) => <LocalTime at={at} locale={intlLocale[locale]} />;
   const pager = (table: 'alerts' | 'activity', total: number) => {
     const count = Math.max(1, Math.ceil(total / SECURITY_LOG_PAGE)), page = pages[table];
     return <Pager copy={t.pager} page={page} pages={count} total={total} size={SECURITY_LOG_PAGE}

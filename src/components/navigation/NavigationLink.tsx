@@ -69,7 +69,8 @@ function PendingReporter() {
     report(1);
     return () => report(-1);
   }, [pending, report]);
-  return null;
+  // Links drawn as buttons also spin themselves until the page opens (styles.css shows it only there).
+  return pending ? <span className="link-pending" aria-hidden="true" /> : null;
 }
 
 // Use for internal page navigation throughout the app. Native anchors remain for in-page links.

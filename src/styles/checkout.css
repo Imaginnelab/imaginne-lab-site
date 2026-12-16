@@ -138,19 +138,19 @@
 .coupon-toggle:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
 .coupon-form { display: grid; gap: .4rem; animation: coupon-in .3s var(--ease-out) both; }
 .coupon-form label { font-size: .85rem; font-weight: 500; }
-.coupon-row {
+.coupon-entry {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .25rem; min-width: 0;
   padding: .25rem; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg);
   transition: border-color .2s, box-shadow .2s;
 }
-.coupon-row:focus-within { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(255, 203, 41, .45); }
-.coupon-row:has(input[aria-invalid="true"]) { border-color: #b3261e; }
-.coupon-row input {
+.coupon-entry:focus-within { border-color: var(--ink); box-shadow: 0 0 0 3px rgba(255, 203, 41, .45); }
+.coupon-entry:has(input[aria-invalid="true"]) { border-color: #b3261e; }
+.coupon-entry input {
   width: 100%; min-width: 0; padding: .45rem .55rem; border: 0; background: transparent; color: var(--ink);
   font-family: var(--font-mono); font-size: 16px; letter-spacing: .06em; text-transform: uppercase;
 }
-.coupon-row input:focus-visible { outline: none; }
-.coupon-row input::placeholder { font-family: var(--font-display); letter-spacing: 0; text-transform: none; color: var(--ink-faint); }
+.coupon-entry input:focus-visible { outline: none; }
+.coupon-entry input::placeholder { font-family: var(--font-display); letter-spacing: 0; text-transform: none; color: var(--ink-faint); }
 .coupon-apply {
   display: inline-flex; align-items: center; justify-content: center; min-width: 5.5rem; height: 2.4rem; padding: 0 1rem;
   border: 0; border-radius: calc(var(--radius-sm) - 4px); background: var(--forest); color: #FBF9F2;

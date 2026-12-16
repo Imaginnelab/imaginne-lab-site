@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { LocalTime } from '@/components/admin/LocalTime';
 import { intlLocale, localePath, type Locale } from '@/i18n/config';
 import { getAdminDictionary } from '@/i18n/admin-dictionaries';
 import { INBOX_PAGE, inboxPageSchema, listContactMessages } from '@/lib/contact/admin';
@@ -22,7 +23,6 @@ export async function MessagesSection({ locale, query }: { locale: Locale; query
   const target = !result.ok && result.error === 'range' ? href(1) : result.ok && page > result.pages ? href(result.pages) : '';
   if (target) redirect(target);
   const copy = t.messages;
-  const date = new Intl.DateTimeFormat(intlLocale[locale], { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Toronto' });
   const language = (value: string) => t.products.languages[value as keyof typeof t.products.languages] ?? value;
   return <div className="orders-page admin-orders-page inbox-page admin-section">
     <h2 className="admin-section-title">{copy.title}</h2>
@@ -35,7 +35,7 @@ export async function MessagesSection({ locale, query }: { locale: Locale; query
           <th scope="col">{copy.language}</th><th scope="col">{copy.colStatus}</th><th scope="col"><span className="visually-hidden">{copy.colActions}</span></th>
         </tr></thead>
         <tbody>{result.messages.map((message) => <tr key={message.id} className={'inbox-row' + (message.handled ? ' is-handled' : '')}>
-          <td data-label={copy.colReceived} className="inbox-date"><time dateTime={message.createdAt}>{date.format(new Date(message.createdAt))}</time></td>
+          <td data-label={copy.colReceived} className="inbox-date"><LocalTime at={message.createdAt} locale={intlLocale[locale]} /></td>
           <th scope="row" className="data-table-title inbox-from"><span className="inbox-name">{message.name}</span>
             <a href={'mailto:' + encodeURIComponent(message.email).replace(/%40/g, '@')}><EmailText value={message.email} /></a>
             {message.phone ? <a href={'tel:' + message.phone.replace(/[^0-9+]/g, '')}>{message.phone}</a> : null}</th>

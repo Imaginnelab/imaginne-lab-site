@@ -22,11 +22,23 @@
 
 .status-pill { display: inline-flex; align-items: center; gap: .4rem; padding: .25rem .65rem; border-radius: var(--radius-pill); background: var(--bg-sunken); color: var(--ink-soft); font-size: .78rem; font-weight: 500; white-space: nowrap; }
 .status-pill::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .7; }
-.status-pill.is-on, .status-pill.order-status-delivered { background: color-mix(in srgb, var(--forest) 14%, var(--bg-elevated)); color: var(--forest); }
-.status-pill.is-wait, .status-pill.order-status-confirmed, .status-pill.order-status-payment_pending { background: color-mix(in srgb, var(--amber) 22%, var(--bg-elevated)); color: var(--ink); }
-.status-pill.order-status-in_production, .status-pill.order-status-packing, .status-pill.order-status-shipped { background: color-mix(in srgb, var(--amber) 40%, var(--bg-elevated)); color: var(--amber-ink); }
-.status-pill.order-status-canceled, .status-pill.is-off { color: var(--ink-faint); }
-[data-theme="dark"] .status-pill.is-on, [data-theme="dark"] .status-pill.order-status-delivered { color: var(--ink); }
+.status-pill.is-on { background: color-mix(in srgb, var(--forest) 14%, var(--bg-elevated)); color: var(--forest); }
+.status-pill.is-wait { background: color-mix(in srgb, var(--amber) 22%, var(--bg-elevated)); color: var(--ink); }
+.status-pill.is-off { color: var(--ink-faint); }
+[data-theme="dark"] .status-pill.is-on { color: var(--ink); }
+/* An order's stage reads at a glance: one strong colour per step, in the order they come —
+   awaiting payment (amber), paid (blue), in production (violet), packing (teal), shipped (orange),
+   delivered (green); canceled is red. Tinted ground, solid dot, text in the deep shade. */
+.status-pill[class*="order-status-"] { --pill: #6B7280; background: color-mix(in srgb, var(--pill) 15%, var(--bg-elevated)); color: color-mix(in srgb, var(--pill) 78%, #000); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pill) 35%, transparent); font-weight: 600; }
+.status-pill[class*="order-status-"]::before { background: var(--pill); opacity: 1; }
+.status-pill.order-status-payment_pending { --pill: #CA8A04; }
+.status-pill.order-status-confirmed { --pill: #2563EB; }
+.status-pill.order-status-in_production { --pill: #7C3AED; }
+.status-pill.order-status-packing { --pill: #0D9488; }
+.status-pill.order-status-shipped { --pill: #EA580C; }
+.status-pill.order-status-delivered { --pill: #16A34A; }
+.status-pill.order-status-canceled { --pill: #DC2626; }
+[data-theme="dark"] .status-pill[class*="order-status-"] { background: color-mix(in srgb, var(--pill) 24%, var(--bg-elevated)); color: color-mix(in srgb, var(--pill) 45%, #fff); }
 
 /* Too narrow for the columns: every row becomes a card, each value under its column's name.
    Between this width and a table that fits, the box scrolls sideways rather than the page. */
