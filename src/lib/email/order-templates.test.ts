@@ -14,7 +14,7 @@ const order: OrderDetail = {
   paymentConfirmed: true, customerName: 'Ana Souza', paymentMethod: 'card',
   items: [{ name: 'Luminária Lua <Edição> & cia', quantity: 1, amountCents: 5500, image: null, productId: null },
     { name: 'Vaso Geométrico', quantity: 2, amountCents: 2450, image: null, productId: null }],
-  subtotalCents: 7950, shippingCents: 1000, taxCents: 0, refundedCents: 0,
+  subtotalCents: 7950, shippingCents: 1000, taxCents: 0, refundedCents: 0, discountCents: 0, couponCode: null,
   recipient: { name: 'Ana Souza', line1: '123 Main St', line2: 'Apt 4', city: 'Vancouver', province: 'BC', postalCode: 'V6B 1A1', country: 'CA' },
   trackingNumber: '1234567890123456', trackingUrl: 'https://www.canadapost-postescanada.ca/track-reperage/en#/search?searchFor=1234567890123456',
   revision: 3, timeline: {},

@@ -2,7 +2,7 @@
   "footer": { "tagline": "Cadeaux personnalisés imprimés en 3D", "help": "Une question? Répondez simplement à ce courriel.", "site": "imaginnelab.com" },
   "order": "Commande no {number}",
   "viewOrder": "Voir ma commande",
-  "labels": { "subtotal": "Sous-total", "shipping": "Livraison", "tax": "Taxes", "total": "Total payé", "summary": "Récapitulatif", "address": "Livraison à", "tracking": "Numéro de suivi", "estimate": "Livraison prévue", "refunded": "Montant remboursé" },
+  "labels": { "subtotal": "Sous-total", "discount": "Rabais du coupon", "shipping": "Livraison", "tax": "Taxes", "total": "Total payé", "summary": "Récapitulatif", "address": "Livraison à", "tracking": "Numéro de suivi", "estimate": "Livraison prévue", "refunded": "Montant remboursé" },
   "steps": { "confirmed": "Confirmée", "in_production": "En production", "packing": "Emballage", "shipped": "Expédiée", "delivered": "Livrée" },
   "paid": {
     "subject": "Nous avons reçu votre commande no {number}",

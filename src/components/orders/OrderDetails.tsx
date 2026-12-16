@@ -35,8 +35,8 @@ export function OrderDetails({ order, locale, copy, receiptDownload = true }: { 
         {order.recipient.line2 ? <>{order.recipient.line2}<br /></> : null}{order.recipient.city}, {order.recipient.province} {order.recipient.postalCode}<br />{order.recipient.country}</address> : <p>{copy.addressUnavailable}</p>}</div>
     </section>
     <aside className="order-section order-summary"><h2>{copy.summary}</h2><dl>
-      {([[copy.subtotal, order.subtotalCents], [copy.shipping, order.shippingCents], ...(order.taxCents > 0 ? [[copy.tax, order.taxCents] as const] : []), [copy.total, order.amountCents]] as const)
-        .map(([label, amount]) => <div key={label} className={label === copy.total ? 'order-total' : undefined}><dt>{label}</dt><dd>{formatPrice(amount, locale)}</dd></div>)}
+      {([[copy.subtotal, order.subtotalCents], ...(order.discountCents > 0 ? [[order.couponCode ? copy.discount + ' (' + order.couponCode + ')' : copy.discount, -order.discountCents] as const] : []), [copy.shipping, order.shippingCents], ...(order.taxCents > 0 ? [[copy.tax, order.taxCents] as const] : []), [copy.total, order.amountCents]] as const)
+        .map(([label, amount]) => <div key={label} className={label === copy.total ? 'order-total' : undefined}><dt>{label}</dt><dd>{amount < 0 ? '−' + formatPrice(-amount, locale) : formatPrice(amount, locale)}</dd></div>)}
       {order.refundedCents > 0 ? <div className="order-refund"><dt>{copy.refunded}</dt><dd>−{formatPrice(order.refundedCents, locale)}</dd></div> : null}
     </dl>{order.shippingService ? <p>{order.shippingService}</p> : null}
       {receiptDownload && order.paymentConfirmed ? <ReceiptDownload href={'/api/orders/' + order.id + '/receipt/?locale=' + locale}

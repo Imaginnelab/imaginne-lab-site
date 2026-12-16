@@ -9,7 +9,7 @@ import fr from '../../../messages/orders/fr.json';
 
 const order: OrderDetail = {
   id: 'cs_test_receipt', number: 'RECEIPT001', createdAt: '2026-11-23T15:00:00.000Z', status: 'confirmed', paymentConfirmed: true,
-  customerName: 'João Álvarez', paymentMethod: 'card', amountCents: 4989, subtotalCents: 4989, shippingCents: 0, taxCents: 0, refundedCents: 0,
+  customerName: 'João Álvarez', paymentMethod: 'card', amountCents: 4989, subtotalCents: 4989, shippingCents: 0, taxCents: 0, refundedCents: 0, discountCents: 0, couponCode: null,
   items: [{ name: 'Personalized LED Photo Frame · Mocha Brown', quantity: 1, amountCents: 4989, image: null, productId: null }],
   preview: '', quantity: 1, image: null, estimatedDelivery: null, recipient: null, trackingNumber: '', trackingUrl: null, revision: 0, timeline: {},
 };

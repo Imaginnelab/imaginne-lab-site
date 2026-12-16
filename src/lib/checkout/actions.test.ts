@@ -8,12 +8,24 @@ const state = vi.hoisted(() => ({
   customers: vi.fn(),
   allowed: true, slots: vi.fn(),
   hold: { ok: true, value: true } as { ok: boolean; value?: boolean }, holds: vi.fn(), expires: vi.fn(),
+  coupons: vi.fn(), retrieves: vi.fn(), reserve: vi.fn(), quoteCoupon: vi.fn(), attachStripe: vi.fn(), attachSession: vi.fn(),
+  releaseRequest: vi.fn(), releaseSession: vi.fn(), releaseReservation: vi.fn(),
 }));
 const EXPIRY = new Date('2026-12-13T12:35:00Z');
 vi.mock('./inventory', async (original) => ({
   ...(await original<typeof import('./inventory')>()),
   checkoutExpiry: () => EXPIRY,
   reserveStock: async (...args: unknown[]) => { state.holds(...args); return state.hold; },
+  releaseReservation: (...args: unknown[]) => state.releaseReservation(...args),
+}));
+vi.mock('./coupons', async (original) => ({
+  ...(await original<typeof import('./coupons')>()),
+  reserveCoupon: (...args: unknown[]) => state.reserve(...args),
+  quoteCoupon: (...args: unknown[]) => state.quoteCoupon(...args),
+  attachCouponStripe: (...args: unknown[]) => state.attachStripe(...args),
+  attachCouponSession: (...args: unknown[]) => state.attachSession(...args),
+  releaseCouponRequest: (...args: unknown[]) => state.releaseRequest(...args),
+  releaseCouponSession: (...args: unknown[]) => state.releaseSession(...args),
 }));
 vi.mock('@/lib/rate-limit', () => ({ takeActionSlot: async (action: string) => { state.slots(action); return state.allowed; } }));
 vi.mock('@/lib/dal', () => ({ getCurrentUser: async () => state.user }));
@@ -26,9 +38,10 @@ vi.mock('./stripe', () => ({
   CHECKOUT_SOURCE: 'imaginne-lab-test', INTEGRATION_IDENTIFIER: 'imaginne_checkout_ktxqnrva',
   checkoutSettings: () => state.configured ? { origin: 'http://localhost:3000', shippingCents: 0, taxEnabled: state.taxEnabled } : null,
   validCheckoutUrl: (url: string) => url === 'https://checkout.stripe.com/test',
-  stripeClient: () => ({ customers: { create: state.customers }, checkout: { sessions: { create: state.creates, expire: state.expires } }, tax: { settings: { retrieve: state.settings }, registrations: { list: state.registrations } } }),
+  stripeClient: () => ({ customers: { create: state.customers }, coupons: { create: state.coupons },
+    checkout: { sessions: { create: state.creates, expire: state.expires, retrieve: state.retrieves } }, tax: { settings: { retrieve: state.settings }, registrations: { list: state.registrations } } }),
 }));
-import { createCheckout } from './actions';
+import { createCheckout, previewCoupon } from './actions';
 const input = { locale: 'pt', lines: [{ id: '10000000-0000-4000-8000-000000000001', quantity: 2 }], subtotalCents: 9980, requestId: '40000000-0000-4000-8000-000000000001' };
 
 beforeEach(() => {
@@ -40,7 +53,15 @@ beforeEach(() => {
   state.settings.mockResolvedValue({ status: 'active' });
   state.registrations.mockResolvedValue({ data: [{ country: 'CA', status: 'active' }] });
   state.expires.mockResolvedValue({ status: 'expired' });
+  state.reserve.mockResolvedValue({ status: 'ok', redemption_id: REDEMPTION, code: 'WELCOME10', discount_cents: 998 });
+  state.coupons.mockImplementation(async (params: { id: string; amount_off: number }) => ({ id: params.id, livemode: false, amount_off: params.amount_off, currency: 'cad' }));
+  state.attachStripe.mockResolvedValue(true);
+  state.attachSession.mockResolvedValue(true);
+  state.releaseRequest.mockResolvedValue({ ok: true, value: null });
+  state.releaseSession.mockResolvedValue({ ok: true, value: null });
+  state.releaseReservation.mockResolvedValue({ ok: true, value: null });
 });
+const REDEMPTION = '60000000-0000-4000-8000-000000000001';
 
 const shipping = { address: { name: 'Test Recipient', line1: '123 Test Street', line2: '', city: 'Vancouver', province: 'BC', postalCode: 'V6B 1A1' }, serviceCode: 'DOM.EP', amountCents: 1295 };
 
@@ -219,4 +240,113 @@ test('a failure to close the session still refuses the checkout', async () => {
   state.hold = { ok: true, value: false };
   state.expires.mockRejectedValueOnce(new Error('network'));
   expect(await createCheckout(input)).toEqual({ ok: false, error: 'stock' });
+});
+
+// Coupons -------------------------------------------------------------------------------------
+const withCoupon = { ...input, coupon: { code: 'welcome10', discountCents: 998 } };
+
+test('a coupon is held by the database for the server subtotal and charged through one single-use Stripe coupon', async () => {
+  expect(await createCheckout(withCoupon)).toEqual({ ok: true, url: 'https://checkout.stripe.com/test', sessionId: 'cs_test_checkout' });
+  // The code is normalised; the subtotal is the server's, never the browser's discount.
+  expect(state.reserve).toHaveBeenCalledWith('WELCOME10', input.requestId, 9980, EXPIRY);
+  const [coupon, options] = state.coupons.mock.calls[0];
+  expect(coupon).toMatchObject({ id: 'il-' + REDEMPTION, amount_off: 998, currency: 'cad', duration: 'once', max_redemptions: 1, name: 'WELCOME10' });
+  expect(coupon).not.toHaveProperty('percent_off');
+  expect(options).toEqual({ idempotencyKey: 'checkout-coupon-' + REDEMPTION });
+  const params = state.creates.mock.calls[0][0];
+  expect(params.discounts).toEqual([{ coupon: 'il-' + REDEMPTION }]);
+  expect(params).not.toHaveProperty('allow_promotion_codes');
+  expect(params.metadata).toMatchObject({ coupon_code: 'WELCOME10', coupon_discount_cents: '998' });
+  expect(state.attachSession).toHaveBeenCalledWith(REDEMPTION, 'cs_test_checkout');
+  expect(state.releaseRequest).not.toHaveBeenCalled();
+});
+
+test('without a coupon nothing is held and no discount reaches Stripe', async () => {
+  await createCheckout(input);
+  expect(state.reserve).not.toHaveBeenCalled(); expect(state.coupons).not.toHaveBeenCalled();
+  expect(state.creates.mock.calls[0][0]).not.toHaveProperty('discounts');
+});
+
+test('refused, used, throttled or changed coupons never open a payment', async () => {
+  for (const [status, error] of [['invalid', 'couponInvalid'], ['used', 'couponUsed'], ['throttled', 'couponThrottled']] as const) {
+    state.reserve.mockResolvedValueOnce({ status });
+    expect(await createCheckout(withCoupon)).toEqual({ ok: false, error });
+  }
+  state.reserve.mockResolvedValueOnce(null);
+  expect(await createCheckout(withCoupon)).toEqual({ ok: false, error: 'unavailable' });
+  // The page showed another discount than the database computes now: the hold is given back.
+  state.reserve.mockResolvedValueOnce({ status: 'ok', redemption_id: REDEMPTION, code: 'WELCOME10', discount_cents: 500 });
+  expect(await createCheckout(withCoupon)).toEqual({ ok: false, error: 'couponChanged' });
+  expect(state.releaseRequest).toHaveBeenCalledWith(REDEMPTION);
+  expect(state.creates).not.toHaveBeenCalled(); expect(state.coupons).not.toHaveBeenCalled();
+});
+
+test('forged coupon input is refused before any lookup: one code, a valid shape, a positive discount', async () => {
+  for (const coupon of [{ code: "' OR 1=1 --", discountCents: 998 }, { code: 'AB', discountCents: 998 }, { code: 'WELCOME10', discountCents: 0 },
+    { code: 'WELCOME10', discountCents: -500 }, { code: 'WELCOME10', discountCents: 998, extra: 'STACK' }, [{ code: 'A10', discountCents: 1 }, { code: 'B10', discountCents: 1 }],
+    { code: 'X'.repeat(33), discountCents: 1 }, { code: 'WELCOME10\u0000', discountCents: 998 }]) {
+    expect(await createCheckout({ ...input, coupon }), JSON.stringify(coupon)).toEqual({ ok: false, error: 'invalid' });
+  }
+  expect(await createCheckout({ ...withCoupon, coupons: [withCoupon.coupon] })).toEqual({ ok: false, error: 'invalid' });
+  expect(state.reserve).not.toHaveBeenCalled();
+});
+
+test('an open checkout of the same account with the same coupon is closed before the coupon moves to the new one', async () => {
+  state.reserve.mockResolvedValueOnce({ status: 'busy', session_id: 'cs_test_previous' });
+  state.retrieves.mockResolvedValueOnce({ id: 'cs_test_previous', status: 'open', client_reference_id: 'user' });
+  expect((await createCheckout(withCoupon)).ok).toBe(true);
+  expect(state.expires).toHaveBeenCalledWith('cs_test_previous');
+  expect(state.releaseReservation).toHaveBeenCalledWith('cs_test_previous');
+  expect(state.reserve).toHaveBeenCalledTimes(2);
+  // One that is already paid (or being paid) keeps the coupon: no second use.
+  vi.clearAllMocks();
+  state.reserve.mockResolvedValueOnce({ status: 'busy', session_id: 'cs_test_previous' });
+  state.retrieves.mockResolvedValueOnce({ id: 'cs_test_previous', status: 'complete', client_reference_id: 'user' });
+  expect(await createCheckout(withCoupon)).toEqual({ ok: false, error: 'couponUsed' });
+  expect(state.expires).not.toHaveBeenCalled(); expect(state.creates).not.toHaveBeenCalled();
+  // A session of somebody else is never touched.
+  state.reserve.mockResolvedValueOnce({ status: 'busy', session_id: 'cs_test_previous' });
+  state.retrieves.mockResolvedValueOnce({ id: 'cs_test_previous', status: 'open', client_reference_id: 'another-user' });
+  expect(await createCheckout(withCoupon)).toEqual({ ok: false, error: 'unavailable' });
+  expect(state.expires).not.toHaveBeenCalled();
+});
+
+test('a failure after the hold gives the coupon back; a lost hold closes the new session', async () => {
+  state.creates.mockRejectedValueOnce(new Error('network'));
+  expect(await createCheckout(withCoupon)).toEqual({ ok: false, error: 'unavailable' });
+  expect(state.releaseRequest).toHaveBeenCalledWith(REDEMPTION);
+  state.coupons.mockRejectedValueOnce(Object.assign(new Error('private'), { statusCode: 403, code: 'more_permissions_required' }));
+  state.releaseRequest.mockClear();
+  expect(await createCheckout(withCoupon)).toEqual({ ok: false, error: 'unavailable' });
+  expect(state.releaseRequest).toHaveBeenCalledWith(REDEMPTION);
+  state.attachSession.mockResolvedValueOnce(false);
+  expect(await createCheckout(withCoupon)).toEqual({ ok: false, error: 'couponChanged' });
+  expect(state.expires).toHaveBeenCalledWith('cs_test_checkout');
+  state.hold = { ok: true, value: false };
+  expect(await createCheckout(withCoupon)).toEqual({ ok: false, error: 'stock' });
+  expect(state.releaseSession).toHaveBeenCalledWith('cs_test_checkout');
+});
+
+test('a retried attempt reuses the Stripe coupon already made for its hold', async () => {
+  state.reserve.mockResolvedValueOnce({ status: 'ok', redemption_id: REDEMPTION, code: 'WELCOME10', discount_cents: 998, stripe_coupon_id: 'il-' + REDEMPTION });
+  expect((await createCheckout(withCoupon)).ok).toBe(true);
+  expect(state.coupons).not.toHaveBeenCalled();
+  expect(state.creates.mock.calls[0][0].discounts).toEqual([{ coupon: 'il-' + REDEMPTION }]);
+});
+
+test('the coupon preview needs a signed-in buyer and the current subtotal, and never touches Stripe', async () => {
+  const preview = { locale: 'pt', lines: input.lines, subtotalCents: 9980, code: 'welcome10' };
+  state.quoteCoupon.mockResolvedValue({ status: 'ok', code: 'WELCOME10', discount_cents: 998 });
+  expect(await previewCoupon(preview)).toEqual({ ok: true, code: 'WELCOME10', discountCents: 998 });
+  expect(state.quoteCoupon).toHaveBeenCalledWith('WELCOME10', 9980);
+  for (const status of ['invalid', 'used', 'throttled'] as const) {
+    state.quoteCoupon.mockResolvedValueOnce({ status });
+    expect(await previewCoupon(preview)).toEqual({ ok: false, error: status });
+  }
+  expect(await previewCoupon({ ...preview, subtotalCents: 1 })).toEqual({ ok: false, error: 'priceChanged' });
+  expect(await previewCoupon({ ...preview, code: 'a b' })).toEqual({ ok: false, error: 'invalid' });
+  state.user = null;
+  expect(await previewCoupon(preview)).toEqual({ ok: false, error: 'signIn' });
+  expect(state.quoteCoupon).toHaveBeenCalledTimes(4);
+  expect(state.creates).not.toHaveBeenCalled(); expect(state.coupons).not.toHaveBeenCalled();
 });

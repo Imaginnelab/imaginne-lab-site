@@ -309,7 +309,7 @@
     "markPending": "Mark as new",
     "delete": "Delete",
     "deleteTitle": "Delete message?",
-    "deleteText": "The message from \"{name}\" will be removed. This cannot be undone.",
+    "deleteText": "The message from \"{name}\" and its photos will be removed. This cannot be undone.",
     "cancel": "Cancel",
     "saving": "Saving…",
     "deleting": "Deleting…",
@@ -318,7 +318,12 @@
     "older": "Older messages",
     "newest": "Most recent messages",
     "count": "{n} new",
-    "countOne": "1 new"
+    "countOne": "1 new",
+    "photos": "{n} attached photo(s)",
+    "openPhoto": "Open photo {n} sent by {name}",
+    "previousPhoto": "Previous photo",
+    "nextPhoto": "Next photo",
+    "closePhoto": "Close photo"
   },
   "mfa": {
     "title": "Confirm it is you",

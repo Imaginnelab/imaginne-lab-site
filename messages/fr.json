@@ -212,6 +212,22 @@
         "send": "Envoyer le message",
         "sending": "Envoi…",
         "success": "Merci ! Votre message est bien arrivé au studio. Nous vous répondrons bientôt par courriel.",
+        "attachments": {
+          "add": "Joindre des photos",
+          "hint": "Facultatif · jusqu’à {max} photos de votre idée ou d’une référence",
+          "count": "{n} photo(s) sur {max}",
+          "remove": "Retirer la photo {n} ({name})",
+          "open": "Ouvrir la photo {n} ({name})",
+          "preparing": "Préparation des photos… patientez un instant et renvoyez.",
+          "drop": "Déposez les photos ici",
+          "previous": "Photo précédente",
+          "next": "Photo suivante",
+          "close": "Fermer la photo",
+          "errors": {
+            "type": "« {name} » n’a pas pu être lue comme une photo. Utilisez JPG, PNG, WebP ou HEIC.",
+            "count": "Vous pouvez joindre jusqu’à {max} photos."
+          }
+        },
         "fieldErrors": {
           "name": "Indiquez votre nom.",
           "phone": "Saisissez un numéro valide pour le pays choisi, ou laissez le champ vide.",
@@ -221,7 +237,8 @@
         "errors": {
           "invalid": "Vérifiez les champs signalés.",
           "rateLimited": "Vous avez envoyé plusieurs messages en peu de temps. Patientez un peu ou écrivez-nous directement par courriel.",
-          "unavailable": "Impossible d’envoyer votre message pour le moment. Réessayez ou écrivez-nous directement par courriel."
+          "unavailable": "Impossible d’envoyer votre message pour le moment. Réessayez ou écrivez-nous directement par courriel.",
+          "attachments": "Une des photos n’a pas pu être envoyée. Retirez-la et réessayez, ou envoyez le message sans photos."
         }
       }
     }
@@ -417,6 +434,28 @@
       "canceled": "Le paiement a été annulé. Votre panier est toujours là ; vous pouvez réessayer.",
       "backToCheckout": "Retour au paiement",
       "checkStatus": "Vérifier l’état du paiement",
+      "coupon": {
+        "toggle": "Vous avez un coupon ?",
+        "label": "Code du coupon",
+        "placeholder": "Ex. : BIENVENUE10",
+        "apply": "Appliquer",
+        "applying": "Vérification…",
+        "remove": "Retirer le coupon {code}",
+        "discount": "Rabais",
+        "applied": "Coupon {code} appliqué : {amount} de rabais.",
+        "removed": "Coupon retiré.",
+        "one": "Un coupon par commande.",
+        "updating": "Mise à jour du rabais…",
+        "errors": {
+          "invalid": "Ce coupon n’est pas valide ou a expiré.",
+          "used": "Vous avez déjà utilisé ce coupon.",
+          "throttled": "Trop de tentatives. Patientez quelques minutes et réessayez.",
+          "signIn": "Connectez-vous pour utiliser un coupon.",
+          "unavailable": "Impossible de vérifier le coupon pour le moment. Réessayez dans un instant.",
+          "priceChanged": "Un prix a changé. Vérifiez le récapitulatif et appliquez de nouveau le coupon.",
+          "cart": "Corrigez les articles du panier avant d’appliquer un coupon."
+        }
+      },
       "errors": {
         "invalid": "Vérifiez les articles et les quantités de votre panier.",
         "signIn": "Connectez-vous de nouveau pour continuer le paiement.",
@@ -429,7 +468,11 @@
         "taxConfiguration": "Les taxes n’ont pas pu être calculées pour le moment. Réessayez plus tard.",
         "shippingRequired": "Saisissez l’adresse de livraison et choisissez un service d’expédition.",
         "shippingChanged": "Le tarif d’expédition a changé. Recalculez-le et confirmez le service avant de payer.",
-        "shippingUnavailable": "Impossible de valider l’expédition. Recalculez-la avant de payer."
+        "shippingUnavailable": "Impossible de valider l’expédition. Recalculez-la avant de payer.",
+        "couponInvalid": "Le coupon n’est plus valide. Retirez-le pour continuer.",
+        "couponUsed": "Ce coupon a déjà été utilisé par votre compte, ou fait partie d’un paiement en cours.",
+        "couponChanged": "Le rabais du coupon a changé. Vérifiez le récapitulatif et continuez de nouveau.",
+        "couponThrottled": "Trop de tentatives de coupon. Patientez quelques minutes et réessayez."
       },
       "result": {
         "paid": "Paiement confirmé",

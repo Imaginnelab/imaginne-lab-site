@@ -4,6 +4,7 @@ import { CHECKOUT_SOURCE } from './constants';
 import { paymentStatus } from './status';
 import { extendReservation, fulfillCheckout, recordRefund, releaseReservation, type StockItem } from './inventory';
 import { noteSecurityEvent } from '@/lib/security/events';
+import { confirmCoupon, isStoreCouponId, sessionDiscount } from './coupons';
 import { sendOrderPaidEmail, sendOrderRefundEmail } from '@/lib/email/order-emails';
 
 // What the store does with a verified Stripe event (the route checks the signature first).
@@ -11,7 +12,15 @@ import { sendOrderPaidEmail, sendOrderRefundEmail } from '@/lib/email/order-emai
 // changes, as Stripe recommends. Every outcome is idempotent, so repeated, concurrent or
 // out-of-order deliveries are harmless. An answer of 500 asks Stripe to send the event again.
 export type FulfillmentAnswer = { status: number; body: Record<string, unknown> };
-type Client = Pick<Stripe, 'checkout'>;
+type Client = Pick<Stripe, 'checkout'> & Partial<Pick<Stripe, 'coupons'>>;
+
+// The single-use Stripe coupon of a finished session is no longer needed (the session keeps its
+// discount). Best effort: a leftover one has max_redemptions 1 and an end date anyway.
+async function dropCoupon(stripe: Client, session: Stripe.Checkout.Session) {
+  const entry = session.discounts?.[0];
+  const id = typeof entry?.coupon === 'string' ? entry.coupon : entry?.coupon?.id;
+  if (stripe.coupons && isStoreCouponId(id)) await stripe.coupons.del(id).catch(() => undefined);
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const SESSION = /^cs_test_[A-Za-z0-9]{1,200}$/;
@@ -48,6 +57,7 @@ async function sessionEvent(stripe: Client, type: string, id: string): Promise<F
   if (!isStoreSession(session)) return ok({ ignored: true });
   if (type === 'checkout.session.expired' || type === 'checkout.session.async_payment_failed' || session.status === 'expired') {
     const released = await releaseReservation(session.id);
+    if (released.ok) await dropCoupon(stripe, session);
     return released.ok ? ok({ status: type === 'checkout.session.async_payment_failed' ? 'failed' : 'expired' }) : retry('release');
   }
   const status = paymentStatus(session);
@@ -65,6 +75,16 @@ async function sessionEvent(stripe: Client, type: string, id: string): Promise<F
     await noteSecurityEvent('payment_mismatch', { session_id: session.id, amount_total: session.amount_total ?? null, currency: session.currency ?? null });
     return ok({ status: 'mismatch' });
   }
+  // The discount must be exactly the one this store held for this session, from its own
+  // single-use coupon; anything else (a promotion code, a second discount, another amount) is
+  // refused like any other mismatch. The hold becomes a counted use here, exactly once.
+  const discount = sessionDiscount(session);
+  const coupon = discount ? await confirmCoupon(session.id, discount.cents, discount.coupon) : null;
+  if (coupon && !coupon.ok) return retry('coupon');
+  if (!discount || coupon?.ok && coupon.value === 'mismatch') {
+    await noteSecurityEvent('payment_mismatch', { session_id: session.id, amount_total: session.amount_total ?? null, reason: 'discount' });
+    return ok({ status: 'mismatch' });
+  }
   const result = await fulfillCheckout(session.id, session.client_reference_id, session.amount_total ?? 0, 'cad', items);
   if (!result.ok) return retry('fulfill');
   // The buyer's confirmation, with the receipt. A temporary failure asks Stripe for the event
@@ -75,6 +95,7 @@ async function sessionEvent(stripe: Client, type: string, id: string): Promise<F
     // send it once the quota is back. Each refusal is logged for the admin dashboard.
     if (email === 'retry' || email === 'limited') return retry('email');
   }
+  await dropCoupon(stripe, session);
   return ok({ status: 'paid', fulfillment: result.value });
 }
 

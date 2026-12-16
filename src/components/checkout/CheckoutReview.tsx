@@ -17,6 +17,7 @@ import type { CheckoutError } from '@/lib/checkout/schema';
 import { localePath, type Locale } from '@/i18n/config';
 import type { Dictionary } from '@/i18n/dictionaries';
 import { ShippingOptions } from './ShippingOptions';
+import { CouponField, type AppliedCoupon } from './CouponField';
 import type { ShippingChoice } from '@/lib/shipping/schema';
 import type { SavedAddress } from '@/lib/addresses/schema';
 
@@ -35,6 +36,7 @@ export function CheckoutReview({ locale, copy, cartCopy, signedIn, configured, s
   const [pending, startTransition] = useTransition();
   const [shippingSelection, setShippingSelection] = useState<{ key: string; choice: ShippingChoice } | null>(null);
   const [shippingAttempt, setShippingAttempt] = useState(0);
+  const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
   const inFlight = useRef(false);
   const request = useRef<{ snapshot: string; id: string } | null>(null);
   const ids = [...new Set(lines.map((line) => line.id))].join(',');
@@ -59,23 +61,31 @@ export function CheckoutReview({ locale, copy, cartCopy, signedIn, configured, s
   const cartKey = JSON.stringify({ locale, lines, products, shippingAttempt });
   const shipping = shippingSelection?.key === cartKey ? shippingSelection.choice : null;
   const deliveryCents = carrierEnabled ? shipping?.amountCents ?? null : shippingCents;
+  const subtotalCents = result?.ok && cart.ok ? cart.subtotalCents : null;
+  // A coupon counts only for the subtotal it was checked against; it is asked again on a change.
+  const couponReady = !coupon || coupon.subtotalCents === subtotalCents;
+  const discountCents = coupon && couponReady ? coupon.discountCents : 0;
 
   function submit() {
-    if (!cart.ok || !signedIn || !configured || (carrierEnabled && !shipping) || inFlight.current) return;
+    if (!cart.ok || !signedIn || !configured || (carrierEnabled && !shipping) || !couponReady || inFlight.current) return;
     inFlight.current = true;
     setError(null);
-    const snapshot = JSON.stringify({ locale, lines, subtotalCents: cart.subtotalCents, shipping });
+    const couponInput = coupon ? { code: coupon.code, discountCents: coupon.discountCents } : undefined;
+    const snapshot = JSON.stringify({ locale, lines, subtotalCents: cart.subtotalCents, shipping, coupon: couponInput });
     if (request.current?.snapshot !== snapshot) request.current = { snapshot, id: crypto.randomUUID() };
     const requestId = request.current.id;
     startTransition(async () => {
       try {
-        const response = await createCheckout({ locale, lines, subtotalCents: cart.subtotalCents, requestId, ...(carrierEnabled && shipping ? { shipping } : {}) });
+        const response = await createCheckout({ locale, lines, subtotalCents: cart.subtotalCents, requestId,
+          ...(carrierEnabled && shipping ? { shipping } : {}), ...(couponInput ? { coupon: couponInput } : {}) });
         if (response.ok) { rememberCartCheckout(response.sessionId); window.location.assign(response.url); return; }
         setError(response.error);
         if (['shippingChanged', 'shippingUnavailable', 'shippingRequired'].includes(response.error)) {
           setShippingSelection(null); setShippingAttempt((value) => value + 1);
         }
         if (response.error === 'signIn') router.refresh();
+        // The coupon has to be applied again (its discount or validity changed meanwhile).
+        if (['couponInvalid', 'couponUsed', 'couponChanged'].includes(response.error)) setCoupon(null);
         if (['priceChanged', 'stock', 'colorUnavailable', 'productUnavailable'].includes(response.error)) setAttempt((value) => value + 1);
       } catch { setError('unavailable'); }
       finally { inFlight.current = false; }
@@ -116,15 +126,18 @@ export function CheckoutReview({ locale, copy, cartCopy, signedIn, configured, s
     <aside className="checkout-summary" aria-labelledby="checkout-summary-title">
       <h2 id="checkout-summary-title">{copy.summary}</h2>
       <dl><div><dt>{cartCopy.subtotal}</dt><dd>{result?.ok && cart.ok ? formatPrice(cart.subtotalCents, locale) : '—'}</dd></div>
+        {coupon && couponReady ? <div className="checkout-discount"><dt>{copy.coupon.discount} <span>{coupon.code}</span></dt><dd>−{formatPrice(coupon.discountCents, locale)}</dd></div> : null}
         <div><dt>{carrierEnabled ? copy.carrier.label : copy.shipping}</dt><dd>{deliveryCents === null ? '—' : formatPrice(deliveryCents, locale)}</dd></div>
-        <div className="checkout-total"><dt>{copy.total}</dt><dd>{result?.ok && cart.ok && deliveryCents !== null ? formatPrice(cart.subtotalCents + deliveryCents, locale) : '—'}</dd></div></dl>
+        <div className="checkout-total"><dt>{copy.total}</dt><dd>{result?.ok && cart.ok && deliveryCents !== null ? formatPrice(cart.subtotalCents - discountCents + deliveryCents, locale) : '—'}</dd></div></dl>
+      {signedIn && configured ? <CouponField locale={locale} copy={copy.coupon} lines={lines} subtotalCents={subtotalCents} value={coupon}
+        onChange={(next) => { setError(null); setCoupon(next); }} disabled={pending} /> : null}
       <p>{carrierEnabled ? copy.carrier.reviewNote : copy.deliveryNote}</p>
       {canceled ? <p role="status">{copy.canceled}</p> : null}
       {!configured ? <p role="status">{copy.errors.configuration}</p> : null}
       {!signedIn ? <p>{copy.signInNote}</p> : null}
       {result?.ok && !cart.ok ? <p role="alert">{copy.errors[cart.error]}</p> : null}
       {error ? <p role="alert">{copy.errors[error]}</p> : null}
-      <button className="btn btn-primary" type="button" disabled={pending || !signedIn || !configured || !result?.ok || !cart.ok || deliveryCents === null} onClick={submit}>
+      <button className="btn btn-primary" type="button" disabled={pending || !signedIn || !configured || !result?.ok || !cart.ok || deliveryCents === null || !couponReady} onClick={submit}>
         {pending ? copy.redirecting : copy.pay}
       </button>
       <p className="checkout-secure">{copy.secure}</p>

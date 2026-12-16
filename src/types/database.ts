@@ -37,6 +37,7 @@ export type Database = {
       }
       contact_messages: {
         Row: {
+          attachment_paths: string[]
           created_at: string
           email: string
           handled: boolean
@@ -48,6 +49,7 @@ export type Database = {
           sender_hash: string
         }
         Insert: {
+          attachment_paths?: string[]
           created_at?: string
           email: string
           handled?: boolean
@@ -59,6 +61,7 @@ export type Database = {
           sender_hash: string
         }
         Update: {
+          attachment_paths?: string[]
           created_at?: string
           email?: string
           handled?: boolean
@@ -381,9 +384,17 @@ export type Database = {
         Returns: string
       }
       submit_contact_message: {
-        Args: { p_email: string; p_locale: string; p_message: string; p_name: string; p_phone: string; p_sender_hash: string; p_token?: string }
+        Args: { p_email: string; p_locale: string; p_message: string; p_name: string; p_phone: string; p_sender_hash: string; p_token?: string; p_ticket?: string; p_attachments?: string[] }
         Returns: string
       }
+      create_contact_upload_ticket: { Args: { p_sender_hash: string; p_token?: string }; Returns: string }
+      quote_coupon: { Args: { p_code: string; p_subtotal: number; p_token?: string }; Returns: Json }
+      reserve_coupon: { Args: { p_code: string; p_request: string; p_subtotal: number; p_expires_at: string; p_token?: string }; Returns: Json }
+      attach_coupon_stripe: { Args: { p_redemption: string; p_stripe_coupon: string; p_token?: string }; Returns: boolean }
+      attach_coupon_session: { Args: { p_redemption: string; p_session: string; p_token?: string }; Returns: boolean }
+      release_coupon_request: { Args: { p_redemption: string; p_token?: string }; Returns: undefined }
+      release_coupon_session: { Args: { p_session: string; p_token?: string }; Returns: undefined }
+      confirm_coupon: { Args: { p_session: string; p_discount: number; p_stripe_coupon: string | null; p_token?: string }; Returns: string }
       take_action_slot: { Args: { p_action: string }; Returns: boolean }
       note_security_event: { Args: { p_kind: string; p_details?: Json; p_token?: string }; Returns: undefined }
       log_admin_action: { Args: { p_action: string; p_target?: string; p_details?: Json }; Returns: undefined }

@@ -28,4 +28,4 @@ export type ContactField = 'name' | 'email' | 'phone' | 'message';
 export type ContactResult =
   | { ok: true }
   | { ok: false; error: 'invalid'; fields: ContactField[] }
-  | { ok: false; error: 'rateLimited' | 'unavailable' };
+  | { ok: false; error: 'rateLimited' | 'unavailable' | 'attachments' };

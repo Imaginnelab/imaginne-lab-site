@@ -4,12 +4,59 @@ import { createHash } from 'node:crypto';
 import { getCurrentUser } from '@/lib/dal';
 import { getCartProducts } from '@/lib/products/queries';
 import { localePath } from '@/i18n/config';
-import { checkoutSchema, sessionIdSchema, type CheckoutResult } from './schema';
+import type Stripe from 'stripe';
+import { checkoutSchema, couponPreviewSchema, sessionIdSchema, type CheckoutError, type CheckoutResult, type CouponPreviewResult } from './schema';
 import { prepareCheckoutCart } from './cart';
 import { checkoutSettings, stripeClient, validCheckoutUrl, CHECKOUT_SOURCE, INTEGRATION_IDENTIFIER } from './stripe';
 import { quoteCartShipping } from '@/lib/shipping/service';
 import { takeActionSlot } from '@/lib/rate-limit';
-import { checkoutExpiry, reserveStock, stockItems } from './inventory';
+import { checkoutExpiry, releaseReservation, reserveStock, stockItems } from './inventory';
+import { attachCouponSession, attachCouponStripe, createStripeCoupon, quoteCoupon, releaseCouponRequest, releaseCouponSession,
+  reserveCoupon, type CouponHold } from './coupons';
+
+type HeldCoupon = { id: string; stripeId: string; code: string; cents: number };
+
+// Shows the discount of a code on the checkout page. Holds nothing: the checkout itself holds
+// the use. Attempts are limited per account by the database (against guessing codes), and the
+// answer never says whether an unknown code exists, is inactive, expired or used up.
+export async function previewCoupon(input: unknown): Promise<CouponPreviewResult> {
+  const parsed = couponPreviewSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, error: 'invalid' };
+  try {
+    const user = await getCurrentUser();
+    if (!user) return { ok: false, error: 'signIn' };
+    const { locale, lines, subtotalCents, code } = parsed.data;
+    const products = await getCartProducts({ locale, ids: [...new Set(lines.map((line) => line.id))] });
+    if (!products.ok) return { ok: false, error: 'unavailable' };
+    const cart = prepareCheckoutCart(lines, products.products, locale);
+    if (!cart.ok) return { ok: false, error: 'cart' };
+    if (cart.subtotalCents !== subtotalCents) return { ok: false, error: 'priceChanged' };
+    const quote = await quoteCoupon(code, cart.subtotalCents);
+    if (!quote) return { ok: false, error: 'unavailable' };
+    return quote.status === 'ok' ? { ok: true, code: quote.code, discountCents: quote.discount_cents } : { ok: false, error: quote.status };
+  } catch { return { ok: false, error: 'unavailable' }; }
+}
+
+// Holds one use of the coupon for this attempt. When the account already has a checkout open
+// with the same coupon, that older Stripe session is closed first (it could otherwise still be
+// paid, using the coupon twice); one already paid or being paid keeps the coupon.
+async function holdCoupon(stripe: Pick<Stripe, 'checkout'>, userId: string, code: string, requestId: string, subtotalCents: number, expiresAt: Date)
+  : Promise<{ ok: true; hold: Extract<CouponHold, { status: 'ok' }> } | { ok: false; error: CheckoutError }> {
+  let hold = await reserveCoupon(code, requestId, subtotalCents, expiresAt);
+  if (hold?.status === 'busy') {
+    const previous = await stripe.checkout.sessions.retrieve(hold.session_id);
+    if (previous.client_reference_id !== userId) return { ok: false, error: 'unavailable' };
+    if (previous.status === 'complete') return { ok: false, error: 'couponUsed' };
+    if (previous.status === 'open') await stripe.checkout.sessions.expire(previous.id);
+    // Closed now: its stock and its coupon come back at once instead of waiting for the webhook.
+    const released = await releaseReservation(previous.id);
+    if (!released.ok) return { ok: false, error: 'unavailable' };
+    hold = await reserveCoupon(code, requestId, subtotalCents, expiresAt);
+  }
+  if (!hold || hold.status === 'busy') return { ok: false, error: 'unavailable' };
+  if (hold.status === 'ok') return { ok: true, hold };
+  return { ok: false, error: ({ invalid: 'couponInvalid', used: 'couponUsed', throttled: 'couponThrottled' } as const)[hold.status] };
+}
 
 export async function createCheckout(input: unknown): Promise<CheckoutResult> {
   const parsed = checkoutSchema.safeParse(input);
@@ -21,7 +68,7 @@ export async function createCheckout(input: unknown): Promise<CheckoutResult> {
     if (!settings) return { ok: false, error: 'configuration' };
     // Each attempt may create Stripe objects: a per-account limit keeps one account from flooding them.
     if (!(await takeActionSlot('checkout'))) return { ok: false, error: 'unavailable' };
-    const { locale, lines, subtotalCents, requestId, shipping } = parsed.data;
+    const { locale, lines, subtotalCents, requestId, shipping, coupon: wanted } = parsed.data;
     const products = await getCartProducts({ locale, ids: [...new Set(lines.map((line) => line.id))] });
     if (!products.ok) return { ok: false, error: 'unavailable' };
     const cart = prepareCheckoutCart(lines, products.products, locale);
@@ -69,6 +116,28 @@ export async function createCheckout(input: unknown): Promise<CheckoutResult> {
       }
     }
     const expiresAt = checkoutExpiry();
+    // The coupon: held in the database (one use, this account, this attempt), then a single-use
+    // Stripe coupon for exactly the discount the database computed on the server's subtotal.
+    let coupon: HeldCoupon | null = null;
+    if (wanted) {
+      const held = await holdCoupon(stripe, user.id, wanted.code, requestId, cart.subtotalCents, expiresAt);
+      if (!held.ok) return held;
+      const redemption = held.hold.redemption_id;
+      if (held.hold.discount_cents !== wanted.discountCents) {
+        await releaseCouponRequest(redemption);
+        return { ok: false, error: 'couponChanged' };
+      }
+      try {
+        const stripeId = held.hold.stripe_coupon_id ?? await createStripeCoupon(stripe, held.hold, expiresAt);
+        if (!(await attachCouponStripe(redemption, stripeId))) return { ok: false, error: 'couponChanged' };
+        coupon = { id: redemption, stripeId, code: held.hold.code, cents: held.hold.discount_cents };
+      } catch {
+        await releaseCouponRequest(redemption);
+        return { ok: false, error: 'unavailable' };
+      }
+    }
+    // Any failure from here gives the coupon's hold back.
+    try {
     const params = {
       mode: 'payment' as const,
       // The stock held for this checkout is released when the session expires (SEC-024).
@@ -78,7 +147,9 @@ export async function createCheckout(input: unknown): Promise<CheckoutResult> {
       ...(billingCustomerId ? { customer: billingCustomerId, customer_update: { address: 'auto' as const, name: 'auto' as const } }
         : user.email ? { customer_email: user.email } : {}),
       integration_identifier: INTEGRATION_IDENTIFIER,
+      ...(coupon ? { discounts: [{ coupon: coupon.stripeId }] } : {}),
       metadata: { source: CHECKOUT_SOURCE, order_preview: cart.lines[0].name.slice(0, 250),
+        ...(coupon ? { coupon_code: coupon.code, coupon_discount_cents: String(coupon.cents) } : {}),
         order_quantity: String(cart.lines.reduce((sum, line) => sum + line.quantity, 0)),
         ...(cart.lines[0].photo.length <= 500 ? { order_image: cart.lines[0].photo } : {}),
         ...(shipping ? { shipping_carrier: 'canada-post', shipping_service: shipping.serviceCode, shipping_name: shippingName,
@@ -115,14 +186,28 @@ export async function createCheckout(input: unknown): Promise<CheckoutResult> {
     // A retry of the same attempt and server-validated snapshot reuses its Stripe Session.
     const digest = createHash('sha256').update(JSON.stringify({ user: user.id, requestId, params })).digest('hex');
     const session = await stripe.checkout.sessions.create(params, { idempotencyKey: 'checkout-test-' + digest });
-    if (session.livemode || !sessionIdSchema.safeParse(session.id).success || !validCheckoutUrl(session.url)) return { ok: false, error: 'unavailable' };
+    if (session.livemode || !sessionIdSchema.safeParse(session.id).success || !validCheckoutUrl(session.url)) {
+      if (coupon) await releaseCouponRequest(coupon.id);
+      return { ok: false, error: 'unavailable' };
+    }
+    // The coupon's hold follows the session from here: the webhook ends it with the session. A
+    // hold given away meanwhile (a newer checkout of the same account) closes this session.
+    if (coupon && !(await attachCouponSession(coupon.id, session.id))) {
+      await stripe.checkout.sessions.expire(session.id).catch(() => undefined);
+      return { ok: false, error: 'couponChanged' };
+    }
     // Holds the quantities until the session expires; two buyers cannot both get the last unit.
     // Without a hold the session is closed at once, so it can never be paid.
     const hold = await reserveStock(session.id, stockItems(cart.lines), expiresAt);
     if (!hold.ok || !hold.value) {
       await stripe.checkout.sessions.expire(session.id).catch(() => undefined);
+      if (coupon) await releaseCouponSession(session.id);
       return { ok: false, error: hold.ok ? 'stock' : 'unavailable' };
     }
     return { ok: true, url: session.url, sessionId: session.id };
+    } catch {
+      if (coupon) await releaseCouponRequest(coupon.id);
+      return { ok: false, error: 'unavailable' };
+    }
   } catch { return { ok: false, error: 'unavailable' }; }
 }
