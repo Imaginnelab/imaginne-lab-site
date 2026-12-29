@@ -1,7 +1,7 @@
 'use server';
 
 import { getAdmin } from '@/lib/dal';
-import { type AdminCoupon, type AdminPage, type AdminProduct, listCoupons, listProducts, maintenanceState, mostViewedProductId } from './queries';
+import { type AdminCoupon, type AdminFilament, type AdminPage, type AdminProduct, listCoupons, listFilaments, listProducts, maintenanceState, mostViewedProductId } from './queries';
 import { type AdminFailure, listSchema } from './schemas';
 
 // Reads the admin lists ask for after the first page (next pages, search, reload). They are
@@ -24,6 +24,14 @@ export async function loadAdminCoupons(input: unknown): Promise<{ ok: true; page
   const parsed = listSchema.safeParse(input);
   if (!parsed.success) return refuse('invalid');
   const page = await listCoupons(parsed.data);
+  return page ? { ok: true, page } : refuse('failed');
+}
+
+export async function loadAdminFilaments(input: unknown): Promise<{ ok: true; page: AdminPage<AdminFilament> } | Refused> {
+  if (!(await getAdmin())) return refuse('unauthorized');
+  const parsed = listSchema.safeParse(input);
+  if (!parsed.success) return refuse('invalid');
+  const page = await listFilaments(parsed.data);
   return page ? { ok: true, page } : refuse('failed');
 }
 

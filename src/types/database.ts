@@ -160,6 +160,42 @@ export type Database = {
         }
         Relationships: []
       }
+      filaments: {
+        Row: {
+          created_at: string
+          hex: string
+          id: string
+          is_active: boolean
+          name_en: string
+          name_fr: string
+          name_pt: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          hex: string
+          id?: string
+          is_active?: boolean
+          name_en: string
+          name_fr?: string
+          name_pt: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          hex?: string
+          id?: string
+          is_active?: boolean
+          name_en?: string
+          name_fr?: string
+          name_pt?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           care_en: string

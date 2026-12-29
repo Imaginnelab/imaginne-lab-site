@@ -80,15 +80,14 @@ export default async function ProductDetailPage({ params }: Props) {
         </nav>
       </div>
       {/* A store listing: photos, what the piece is, and the buy box, side by side. */}
-      <ProductSelection key={product.id + ':' + locale} colors={product.colors} customColors={product.customColors}>
+      <ProductSelection key={product.id + ':' + locale} colors={product.colors} filaments={product.customColors ? product.filaments : []}>
         <div className="product-detail-grid">
           <ProductGallery key={product.id} product={product} locale={locale} copy={t.store.card} detail={{ imageError: copy.imageError, previous: copy.previous, next: copy.next, closeZoom: copy.closeZoom }} />
           <div className="product-overview">
             <h1 className="product-detail-title">{product.name}</h1>
             <Link className="product-store-link" href={localePath(locale, '/products')}>{copy.visitStore}</Link>
             <p className="product-overview-price">{product.price ?? copy.onRequest}</p>
-            <ProductColorList label={copy.colour} missing={copy.chooseColor} custom={{ option: copy.customColors, label: copy.customColorsLabel,
-              hint: copy.customColorsHint, placeholder: copy.customColorsPlaceholder, missing: copy.customColorsMissing }} />
+            <ProductColorList label={copy.colour} missing={copy.chooseColor} custom={copy.custom} />
             {product.customerPhoto ? <p className="product-photo-note">
               <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2.5" /><circle cx="12" cy="12.5" r="3.2" /><path d="M8.5 6 10 4h4l1.5 2" /></svg>
               {copy.photoNote}</p> : null}

@@ -11,6 +11,7 @@ import { isLocale, type Locale } from '@/i18n/config';
 import { frenchColumns, specificationColumns, specificationFields, type SpecificationField } from './specifications';
 import { productSpecificationsSchema } from './specifications-schema';
 import { missingFrenchColumns, missingOptionColumns, missingProductSpecifications } from './schema-compatibility';
+import { filamentColumns, filamentOptions, type FilamentOption } from './filaments';
 import { baseColorColumns, optionColorColumns, optionColumnNames, optionColumns, photoTones, productOptions } from './options';
 import { localizedProductColors, productColorOptions } from './colors';
 import type { ProductDTO, CartProductDTO, ProductPage, PageResult, ProductResult, ProductsResult } from './types';
@@ -82,6 +83,18 @@ function dto(row: PublicRow, locale: Locale, featured = false): ProductDTO | nul
   };
 }
 
+// The active filaments, for products that accept custom colours. Before the filaments migration
+// (or on any failure) there are none, and custom colours are simply not offered.
+async function activeFilaments(supabase: Awaited<ReturnType<typeof createClient>>, locale: Locale): Promise<FilamentOption[]> {
+  try {
+    const { data, error } = await supabase.from('filaments').select(filamentColumns).eq('is_active', true)
+      .order('sort_order', { ascending: true }).order('id', { ascending: true }).limit(200).abortSignal(AbortSignal.timeout(12_000));
+    return error ? [] : filamentOptions(data, locale);
+  } catch { return []; }
+}
+const withFilaments = (options: ReturnType<typeof productOptions>, filaments: FilamentOption[]) =>
+  ({ ...options, customColors: options.customColors && filaments.length > 0, filaments: options.customColors ? filaments : [] });
+
 // Request-local memoization shares the read between metadata and the page, without caching sessions.
 export const getProduct = cache(async (locale: Locale, id: string): Promise<ProductResult> => {
   if (!isLocale(locale) || !productIdSchema.safeParse(id).success) return { ok: false };
@@ -103,10 +116,12 @@ export const getProduct = cache(async (locale: Locale, id: string): Promise<Prod
     const product = row ? dto(row, locale) : null;
     if (!row || !product) return { ok: true, product: null };
     const positive = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
+    const options = productOptions(row);
+    const filaments = options.customColors ? await activeFilaments(supabase, locale) : [];
     return { ok: true, product: {
       ...product,
       colors: localizedProductColors(row.colors, locale),
-      ...productOptions(row),
+      ...withFilaments(options, filaments),
       photoTones: photoTones((row as { photo_colors?: unknown }).photo_colors, photoPaths(row)),
       specifications: Object.fromEntries(specificationFields.map((field) => [field, localized(row, field, locale)])) as Record<SpecificationField, string>,
       widthCm: positive(row.width_cm), heightCm: positive(row.height_cm), depthCm: positive(row.depth_cm),
@@ -128,9 +143,10 @@ export async function getCartProducts(input: unknown): Promise<ProductsResult> {
       .select(optionalColumns(`${fields},${frenchFields},${cartColumns}`, french, options)).eq('is_active', true)
       .in('id', Array.from(new Set(parsed.data.ids))).abortSignal(AbortSignal.timeout(12_000)));
     if (error || !data) return { ok: false };
+    const filaments = data.some((row) => productOptions(row).customColors) ? await activeFilaments(supabase, parsed.data.locale) : [];
     return { ok: true, products: data.flatMap((row): CartProductDTO[] => {
       const product = dto(row, parsed.data.locale);
-      return product ? [{ ...product, colors: productColorOptions(row.colors), ...productOptions(row), stockQuantity: row.stock_quantity,
+      return product ? [{ ...product, colors: productColorOptions(row.colors), ...withFilaments(productOptions(row), filaments), stockQuantity: row.stock_quantity,
         widthCm: row.width_cm, heightCm: row.height_cm, depthCm: row.depth_cm, weightGrams: row.weight_g }] : [];
     }) };
   } catch { return { ok: false }; }

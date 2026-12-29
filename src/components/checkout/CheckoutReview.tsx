@@ -19,7 +19,9 @@ import type { Dictionary } from '@/i18n/dictionaries';
 import { ShippingOptions } from './ShippingOptions';
 import { CouponField, type AppliedCoupon } from './CouponField';
 import { OrderPhotoField } from './OrderPhotoField';
-import { customSwatchStyle, swatchStyle } from '@/lib/products/swatch';
+import { swatchStyle } from '@/lib/products/swatch';
+import { chosenFilaments } from '@/lib/products/filaments';
+import { CustomColours } from '@/components/cart/CustomColours';
 import type { ShippingChoice } from '@/lib/shipping/schema';
 import type { SavedAddress } from '@/lib/addresses/schema';
 
@@ -106,8 +108,8 @@ export function CheckoutReview({ locale, copy, cartCopy, signedIn, configured, s
         <button className="btn btn-ghost" type="button" onClick={() => setAttempt((value) => value + 1)}>{cartCopy.retry}</button></div> :
         <ul>{lines.map((line) => {
           const product = byId.get(line.id);
-          const custom = product?.customColors && line.custom ? line.custom : null;
-          const color = product && !custom ? cartColor(product.colors, line.colorId, locale) : null;
+          const custom = product?.customColors && line.filaments?.length ? chosenFilaments(line.filaments, product.filaments) : null;
+          const color = product && !line.filaments?.length ? cartColor(product.colors, line.colorId, locale) : null;
           return <li key={cartLineKey(line)} className="checkout-item">
             {product ? <>
               <NavigationLink className="checkout-photo" href={localePath(locale, '/products/' + line.id)} tabIndex={-1} aria-hidden="true">
@@ -116,8 +118,8 @@ export function CheckoutReview({ locale, copy, cartCopy, signedIn, configured, s
               </NavigationLink>
               <div className="checkout-item-info"><NavigationLink href={localePath(locale, '/products/' + line.id)}>{product.name}</NavigationLink>
                 {color ? <p className="checkout-item-color"><span className="cart-color-swatch" style={swatchStyle(color)} aria-hidden="true" />{cartCopy.color}: {color.name}</p>
-                  : custom ? <p className="checkout-item-color"><span className="cart-color-swatch" style={customSwatchStyle} aria-hidden="true" />{cartCopy.customColors}: {custom}</p>
-                  : (product.colors.length || line.colorId || line.custom) ? <p>{cartCopy.chooseColor}</p> : null}
+                  : custom ? <CustomColours className="checkout-item-color" filaments={custom} note={line.note} copy={cartCopy} />
+                  : (product.colors.length || line.colorId || line.filaments?.length) ? <p>{cartCopy.chooseColor}</p> : null}
                 <p>{product.priceCents === null ? cartCopy.onRequest : formatPrice(product.priceCents * line.quantity, locale)}</p>
                 <QuantityControl value={line.quantity} copy={cartCopy} name={product.name} onChange={(quantity) => { setError(null); updateCartQuantity(line, quantity); }} disabled={pending} />
                 {product.customerPhoto ? <OrderPhotoField line={line} photos={line.photos ?? []} name={product.name} copy={copy.photos} disabled={pending || !signedIn}

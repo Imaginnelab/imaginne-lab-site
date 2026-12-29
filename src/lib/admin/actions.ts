@@ -7,6 +7,7 @@ import { imagePaths } from '@/lib/products/format';
 import { productSpecificationsSchema } from '@/lib/products/specifications-schema';
 import { missingProductSpecifications } from '@/lib/products/schema-compatibility';
 import { createClient } from '@/lib/supabase/server';
+import { filamentSchema, type FilamentInput } from '@/lib/products/filaments';
 import type { Json } from '@/types/database';
 import {
   type AdminFailure, type AdminResult, type CouponInput, type ProductInput,
@@ -40,6 +41,10 @@ function failure(error: DatabaseError, status?: number): AdminResult {
   if (missingProductSpecifications(error)) return fail('schema');
   if (code === 'PGRST202' && error?.message?.includes('save_product_with_colors')) return fail('schema');
   if (code === OPTIONS_MISSING) return fail('schema');
+  // Before 20261230_filaments_models_50mb there is no filaments table.
+  if (code === '42P01' || (code === 'PGRST205' && error?.message?.includes('filaments'))) return fail('schema');
+  // The table holds at most 200 filaments.
+  if (code === '54000') return fail('invalid');
   return fail('failed');
 }
 
@@ -264,6 +269,68 @@ export async function deleteCoupon(id: unknown): Promise<AdminResult> {
   if (!data?.length) return fail('not_found');
   await logAdminAction('coupon_delete', parsedId.data);
   refreshAdmin();
+  return { ok: true };
+}
+
+// ---- Filaments --------------------------------------------------------------------------
+// The colours buyers pick for custom colours. They show on product pages, so the site is refreshed.
+
+const filamentColumnsOf = (filament: FilamentInput) => ({
+  name_pt: filament.name_pt, name_en: filament.name_en, name_fr: filament.name_fr,
+  hex: filament.hex, is_active: filament.is_active, sort_order: filament.sort_order,
+});
+
+export async function createFilament(input: unknown): Promise<AdminResult> {
+  if (!(await getAdmin())) return denied;
+  const parsed = filamentSchema.safeParse(input);
+  if (!parsed.success) return invalid;
+  const supabase = await createClient();
+  const { data, error, status } = await supabase.from('filaments').insert(filamentColumnsOf(parsed.data)).select('id');
+  if (error) return failure(error, status);
+  if (!data?.length) return denied;
+  await logAdminAction('filament_create', String(data[0]?.id ?? ''), { name: parsed.data.name_pt, hex: parsed.data.hex });
+  refreshSite();
+  return { ok: true };
+}
+
+export async function updateFilament(id: unknown, input: unknown): Promise<AdminResult> {
+  if (!(await getAdmin())) return denied;
+  const parsedId = idSchema.safeParse(id);
+  const parsed = filamentSchema.safeParse(input);
+  if (!parsedId.success || !parsed.success) return invalid;
+  const supabase = await createClient();
+  const { data, error, status } = await supabase.from('filaments').update(filamentColumnsOf(parsed.data)).eq('id', parsedId.data).select('id');
+  if (error) return failure(error, status);
+  if (!data?.length) return fail('not_found');
+  await logAdminAction('filament_update', parsedId.data, { name: parsed.data.name_pt, hex: parsed.data.hex });
+  refreshSite();
+  return { ok: true };
+}
+
+export async function setFilamentActive(id: unknown, active: unknown): Promise<AdminResult> {
+  if (!(await getAdmin())) return denied;
+  const parsedId = idSchema.safeParse(id);
+  const parsedActive = activeSchema.safeParse(active);
+  if (!parsedId.success || !parsedActive.success) return invalid;
+  const supabase = await createClient();
+  const { data, error, status } = await supabase.from('filaments').update({ is_active: parsedActive.data }).eq('id', parsedId.data).select('id');
+  if (error) return failure(error, status);
+  if (!data?.length) return fail('not_found');
+  await logAdminAction('filament_active', parsedId.data, { active: parsedActive.data });
+  refreshSite();
+  return { ok: true };
+}
+
+export async function deleteFilament(id: unknown): Promise<AdminResult> {
+  if (!(await getAdmin())) return denied;
+  const parsedId = idSchema.safeParse(id);
+  if (!parsedId.success) return invalid;
+  const supabase = await createClient();
+  const { data, error, status } = await supabase.from('filaments').delete().eq('id', parsedId.data).select('id');
+  if (error) return failure(error, status);
+  if (!data?.length) return fail('not_found');
+  await logAdminAction('filament_delete', parsedId.data);
+  refreshSite();
   return { ok: true };
 }
 

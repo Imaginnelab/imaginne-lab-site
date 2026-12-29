@@ -25,11 +25,12 @@ export function ProductPurchase({ id, price, copy, quantityCopy, unavailable, st
   // This button spins from the click until the cart drawer is on screen (not when the header opens it).
   const [adding, setAdding] = useState(false);
   if (adding && !opening) setAdding(false);
-  const { colors, selected, attempt, custom, customText } = useProductSelection();
-  // A colour of the list, or (where allowed) colours the buyer described. Without a list,
-  // describing colours stays optional.
-  const text = custom ? customText.trim() : '';
-  const needsColor = custom ? !text : colors.length > 0 && !selected;
+  const { colors, selected, attempt, custom, customFilaments, customNote } = useProductSelection();
+  // A colour of the list, or (where allowed) one to four of the studio's filaments, with an
+  // optional note.
+  const note = customNote.trim();
+  const choice = custom && customFilaments.length ? { filaments: customFilaments, note: note || null } : null;
+  const needsColor = custom ? !choice : colors.length > 0 && !selected;
   const [quantity, setQuantity] = useState(1);
   const [error, setError] = useState('');
   const [attempted, setAttempted] = useState(false);
@@ -48,14 +49,14 @@ export function ProductPurchase({ id, price, copy, quantityCopy, unavailable, st
     {quantityError ? <p className="product-field-error" id={errorId} role="alert">{copy.quantityInvalid}</p> : null}
     <button type="button" className="btn btn-primary" disabled={unavailable} aria-busy={(adding && opening) || undefined} onClick={() => {
       if (!validSelection() || (adding && opening)) return;
-      const added = add(id, quantity, selected?.id ?? null, text || null);
+      const added = add(id, quantity, selected?.id ?? null, choice);
       setError(added ? '' : copy.cartFull);
       setAdding(added);
     }}>{adding && opening ? null : <CartIcon />}{copy.addToCart}</button>
     {unavailable || price === null ? <button type="button" className="btn btn-dark" disabled>{copy.buyNow}</button> :
       <NavigationLink className="btn btn-dark" href={localePath(locale, '/checkout')} onClick={(event) => {
         if (!validSelection()) { event.preventDefault(); return; }
-        if (!addToCart(id, quantity, selected?.id ?? null, text || null)) { setError(copy.cartFull); event.preventDefault(); }
+        if (!addToCart(id, quantity, selected?.id ?? null, choice)) { setError(copy.cartFull); event.preventDefault(); }
       }}>{copy.buyNow}</NavigationLink>}
     <p role="status" className="product-purchase-error">{error}</p>
     <ul className="product-assurances">

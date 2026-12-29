@@ -86,8 +86,8 @@ test('the model is a .glb path with a size inside the bucket limit', () => {
     assert.equal(okProduct({ model_path: path }), false, path);
   }
   assert.ok(okProduct({ model_path: `${'x'.repeat(196)}.glb` }));
-  for (const bytes of [0, -1, 15_728_641, 1.5, '100']) assert.equal(okProduct({ model_bytes: bytes }), false, String(bytes));
-  assert.ok(okProduct({ model_bytes: 15_728_640 }));
+  for (const bytes of [0, -1, 52_428_801, 1.5, '100']) assert.equal(okProduct({ model_bytes: bytes }), false, String(bytes));
+  assert.ok(okProduct({ model_bytes: 52_428_800 }));
   // A size without a model is refused.
   assert.equal(okProduct({ model_path: null }), false);
 });

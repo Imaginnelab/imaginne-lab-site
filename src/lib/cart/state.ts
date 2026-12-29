@@ -1,9 +1,10 @@
-import { cartLineKey, cartSchema, customColorsSchema, MAX_CART_ITEMS, MAX_CART_QUANTITY, MAX_ORDER_PHOTOS, orderPhotoPathSchema, productIdSchema } from '@/lib/products/input';
+import { cartLineKey, cartSchema, customFilamentsSchema, customNoteSchema, MAX_CART_ITEMS, MAX_CART_QUANTITY, MAX_ORDER_PHOTOS, orderPhotoPathSchema, productIdSchema } from '@/lib/products/input';
 
-// custom: colours the buyer described themselves (instead of colorId). photos: the photos they
-// sent for a product made from their own photo.
-export type CartLine = { id: string; quantity: number; colorId?: string | null; custom?: string; photos?: string[] };
-export type CartLineRef = Pick<CartLine, 'id' | 'colorId' | 'custom'>;
+// filaments/note: custom colours, chosen among the studio's filaments (instead of colorId), with an
+// optional note. photos: the photos the buyer sent for a product made from their own photo.
+export type CartLine = { id: string; quantity: number; colorId?: string | null; filaments?: string[]; note?: string; photos?: string[] };
+export type CartLineRef = Pick<CartLine, 'id' | 'colorId' | 'filaments' | 'note'>;
+export type CustomChoice = { filaments: string[]; note?: string | null };
 export type CartPurchase = { id: string; lines: CartLine[] };
 export const CART_KEY = 'imaginne-cart-v1';
 export { cartLineKey };
@@ -17,16 +18,21 @@ export function parseCart(raw: string | null): CartLine[] {
   } catch { return []; }
 }
 
-export function addLine(lines: CartLine[], id: string, quantity: number, colorId: string | null = null, custom: string | null = null): CartLine[] {
+export function addLine(lines: CartLine[], id: string, quantity: number, colorId: string | null = null, custom: CustomChoice | null = null): CartLine[] {
   if (!productIdSchema.safeParse(id).success || !Number.isInteger(quantity) || quantity < 1 || quantity > MAX_CART_QUANTITY) return lines;
   if (colorId !== null && !productIdSchema.safeParse(colorId).success) return lines;
-  const described = custom === null ? null : customColorsSchema.safeParse(custom);
-  if (described && (!described.success || colorId !== null)) return lines;
-  const text = described?.success ? described.data : null;
-  const key = cartLineKey({ id, colorId, custom: text });
+  let filaments: string[] | null = null, note: string | null = null;
+  if (custom) {
+    const chosen = customFilamentsSchema.safeParse(custom.filaments);
+    const written = custom.note ? customNoteSchema.safeParse(custom.note) : null;
+    if (colorId !== null || !chosen.success || (written && !written.success)) return lines;
+    filaments = chosen.data; note = written?.success ? written.data : null;
+  }
+  const key = cartLineKey({ id, colorId, filaments, note });
   const existing = lines.find((line) => cartLineKey(line) === key);
   if (existing) return lines.map((line) => cartLineKey(line) === key ? { ...line, quantity: Math.min(MAX_CART_QUANTITY, line.quantity + quantity) } : line);
-  return lines.length < MAX_CART_ITEMS ? [...lines, { id, quantity, ...(colorId ? { colorId } : {}), ...(text ? { custom: text } : {}) }] : lines;
+  return lines.length < MAX_CART_ITEMS
+    ? [...lines, { id, quantity, ...(colorId ? { colorId } : {}), ...(filaments ? { filaments } : {}), ...(note ? { note } : {}) }] : lines;
 }
 
 export function setLineQuantity(lines: CartLine[], ref: CartLineRef, quantity: number): CartLine[] {

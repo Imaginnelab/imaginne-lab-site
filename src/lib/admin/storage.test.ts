@@ -68,7 +68,7 @@ test('missing, mistyped, empty or oversized files are refused', async () => {
   assert.deepEqual(await refused(() => answer(200, 'image/png', 5 * 1024 * 1024)), { modelBytes: null });
   const model = (type: string, bytes: number) => (url: string) => (url.includes('/product-models/') ? answer(200, type, bytes) : answer(200, 'image/png', 10));
   assert.equal(await refused(model('application/octet-stream', 100), 'm.glb'), false);
-  assert.equal(await refused(model('model/gltf-binary', 15 * 1024 * 1024 + 1), 'm.glb'), false);
+  assert.equal(await refused(model('model/gltf-binary', 50 * 1024 * 1024 + 1), 'm.glb'), false);
   // A model path that is not a .glb never becomes a request at all.
   assert.equal(await refused(model('model/gltf-binary', 100), 'm.png'), false);
   assert.equal(asked.some((request) => request.url.includes('m.png')), false);

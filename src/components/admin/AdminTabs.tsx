@@ -8,23 +8,23 @@ import { loadAdminSection } from '@/lib/admin/section-actions';
 import { adminTabKeys, isAdminSection, type AdminSectionName, type AdminTabName } from '@/lib/admin/tabs';
 import { PanelContext, type PanelName } from './panel-context';
 
-type Copy = Pick<AdminDictionary['interface'], 'tabs' | 'tabProducts' | 'tabCoupons' | 'tabCount' | 'tabLoading' | 'tabFailed' | 'tabRetry'>;
+type Copy = Pick<AdminDictionary['interface'], 'tabs' | 'tabProducts' | 'tabCoupons' | 'tabFilaments' | 'tabCount' | 'tabLoading' | 'tabFailed' | 'tabRetry'>;
 export type SectionTab = { name: AdminSectionName; label: string; note: string; count: ReactNode };
 // A list kept from an earlier drawing stays on screen while a newer one is on its way.
 type Loaded = Partial<Record<AdminSectionName, { status: 'loading' | 'failed' | 'ready' | 'stale'; node?: ReactNode }>>;
 
-// Every part of the admin is a tab of this one page. Products and Coupons are lists of the
+// Every part of the admin is a tab of this one page. Products, Coupons and Filaments are lists of the
 // browser; the others are drawn on the server the first time they are opened, then kept, so
 // coming back to a tab is instant. The page never changes: only the query string follows the tab.
-export function AdminTabs({ copy, locale, initial, initialCounts, products, coupons, sections, section, drawing }: {
-  copy: Copy; locale: Locale; initial: AdminTabName; initialCounts: { products: number | null; coupons: number | null };
-  products: ReactNode; coupons: ReactNode; sections: SectionTab[];
+export function AdminTabs({ copy, locale, initial, initialCounts, products, coupons, filaments, sections, section, drawing }: {
+  copy: Copy; locale: Locale; initial: AdminTabName; initialCounts: { products: number | null; coupons: number | null; filaments: number | null };
+  products: ReactNode; coupons: ReactNode; filaments: ReactNode; sections: SectionTab[];
   // The tab the server already drew, from the query string of this request.
   section: { name: AdminSectionName; node: ReactNode } | null;
   // Changes with every drawing of the page on the server, even one that drew no list.
   drawing: string;
 }) {
-  const names: AdminTabName[] = ['products', 'coupons', ...sections.map((tab) => tab.name)];
+  const names: AdminTabName[] = ['products', 'coupons', 'filaments', ...sections.map((tab) => tab.name)];
   const [selected, setSelected] = useState<AdminTabName>(initial);
   const [counts, setCounts] = useState(initialCounts);
   const [loaded, setLoaded] = useState<Loaded>(() => (section ? { [section.name]: { status: 'ready', node: section.node } } : {}));
@@ -49,11 +49,11 @@ export function AdminTabs({ copy, locale, initial, initialCounts, products, coup
   const loading = useRef(new Set<AdminSectionName>());
   const transition = useRef<{ skipTransition(): void; ready: Promise<void>; finished: Promise<void> } | null>(null);
   const publish = useCallback((name: PanelName, count: number) => setCounts((before) => ({ ...before, [name]: count })), []);
-  const productCount = initialCounts.products, couponCount = initialCounts.coupons;
+  const productCount = initialCounts.products, couponCount = initialCounts.coupons, filamentCount = initialCounts.filaments;
   useEffect(() => {
-    const frame = requestAnimationFrame(() => setCounts({ products: productCount, coupons: couponCount }));
+    const frame = requestAnimationFrame(() => setCounts({ products: productCount, coupons: couponCount, filaments: filamentCount }));
     return () => cancelAnimationFrame(frame);
-  }, [productCount, couponCount]);
+  }, [productCount, couponCount, filamentCount]);
 
   // The list of a server tab, asked for once; a failure can be tried again.
   const load = useCallback((name: AdminSectionName) => {
@@ -127,7 +127,7 @@ export function AdminTabs({ copy, locale, initial, initialCounts, products, coup
     if (element && button && element.scrollWidth > element.clientWidth) button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [selected, counts]);
 
-  const label = (name: AdminTabName) => name === 'products' ? copy.tabProducts : name === 'coupons' ? copy.tabCoupons : sections.find((tab) => tab.name === name)!.label;
+  const label = (name: AdminTabName) => name === 'products' ? copy.tabProducts : name === 'coupons' ? copy.tabCoupons : name === 'filaments' ? copy.tabFilaments : sections.find((tab) => tab.name === name)!.label;
   const panel = (name: AdminSectionName) => {
     const state = loaded[name];
     if (state?.node && state.status !== 'failed') return state.node;
@@ -149,7 +149,7 @@ export function AdminTabs({ copy, locale, initial, initialCounts, products, coup
         }}>
         {names.map((name) => {
           const text = label(name), tab = sections.find((item) => item.name === name);
-          const count = name === 'products' || name === 'coupons' ? counts[name] : null;
+          const count = name === 'products' || name === 'coupons' || name === 'filaments' ? counts[name] : null;
           const number = count === null ? '' : new Intl.NumberFormat(locale).format(count);
           const note = tab ? tab.note || undefined : count === null ? undefined : fill(copy.tabCount, { label: text, n: number });
           return <button key={name} ref={(element) => { buttons.current[name] = element; }} className="admin-tab" id={'tab-' + name} type="button" role="tab"
@@ -163,6 +163,7 @@ export function AdminTabs({ copy, locale, initial, initialCounts, products, coup
     </div>
     <section className="products admin-panel" id="products" role="tabpanel" aria-labelledby="tab-products" hidden={selected !== 'products'} ref={(element) => { panels.current.products = element; }}>{products}</section>
     <section className="products coupons admin-panel" id="coupons" role="tabpanel" aria-labelledby="tab-coupons" hidden={selected !== 'coupons'} ref={(element) => { panels.current.coupons = element; }}>{coupons}</section>
+    <section className="products filaments admin-panel" id="filaments" role="tabpanel" aria-labelledby="tab-filaments" hidden={selected !== 'filaments'} ref={(element) => { panels.current.filaments = element; }}>{filaments}</section>
     {sections.map(({ name }) => <section key={name} className="admin-panel" id={name} role="tabpanel" aria-labelledby={'tab-' + name}
       aria-busy={loaded[name]?.status === 'loading' || undefined} hidden={selected !== name} ref={(element) => { panels.current[name] = element; }}>
       {selected === name || loaded[name] ? panel(name) : null}

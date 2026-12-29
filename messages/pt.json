@@ -414,11 +414,18 @@
       "more": "Você também pode gostar",
       "visitStore": "Ver todas as peças da Imaginne Lab",
       "closeZoom": "Fechar foto",
-      "customColors": "Cores personalizadas",
-      "customColorsLabel": "Quais cores você quer?",
-      "customColorsHint": "Diga as cores e onde vão, ou uma cor só para a peça inteira. Até 120 caracteres.",
-      "customColorsPlaceholder": "Ex.: base azul e tampa rosa",
-      "customColorsMissing": "Descreva as cores que você quer.",
+      "custom": {
+        "option": "Cores personalizadas",
+        "label": "Escolha as cores de filamento",
+        "hint": "Escolha até {max} dos nossos filamentos; a ordem em que você escolhe é a ordem em que lemos.",
+        "chosen": "{count} de {max} escolhidas",
+        "missing": "Escolha pelo menos uma cor de filamento.",
+        "addNote": "Adicionar observação",
+        "noteLabel": "Observação (opcional)",
+        "noteHint": "Onde vai cada cor, por exemplo. Até {max} caracteres.",
+        "notePlaceholder": "Ex.: base azul e tampa rosa",
+        "removeNote": "Remover observação"
+      },
       "photoNote": "Feito a partir da sua foto: você envia na finalização da compra, antes de pagar."
     },
     "checkout": {
@@ -591,6 +598,7 @@
       "chooseColor": "Selecione uma cor na página do produto.",
       "colorUnavailable": "Esta cor não está mais disponível. Escolha novamente na página do produto.",
       "customColors": "Cores personalizadas",
+      "customNote": "Observação",
       "photoNote": "Sua foto é enviada na finalização da compra."
     },
     "carousel": {

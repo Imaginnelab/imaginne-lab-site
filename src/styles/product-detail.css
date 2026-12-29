@@ -139,12 +139,28 @@
 }
 
 /* Colours described by the buyer (products that accept custom colours). */
-.product-custom-colours { display: grid; gap: .4rem; margin-top: .9rem; }
-.product-custom-colours label { font-size: .9rem; font-weight: 500; }
-.product-custom-colours input { width: 100%; min-width: 0; padding: .7rem .8rem; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-elevated); color: var(--ink); font: inherit; }
-.product-custom-colours input:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(255, 203, 41, .45); }
-.product-custom-colours input[aria-invalid="true"] { border-color: #b3261e; }
+.product-custom-colours { display: grid; gap: .45rem; margin-top: .9rem; }
+.product-custom-label { margin: 0; font-size: .9rem; font-weight: 500; }
 .product-custom-colours .field-hint { margin: 0; font-size: .8rem; color: var(--ink-soft); }
+/* The studio's filaments: chips that toggle (aria-pressed), never a colour typed by hand. */
+.product-filaments { display: flex; flex-wrap: wrap; gap: .45rem; margin: .2rem 0 0; padding: 0; list-style: none; }
+.product-filament { display: inline-flex; align-items: center; gap: .45rem; min-height: 40px; padding: .35rem .75rem .35rem .4rem; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--bg-elevated); color: var(--ink); font: inherit; font-size: .85rem; cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease; }
+.product-filament:hover:not(:disabled) { border-color: var(--ink); }
+.product-filament:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(255, 203, 41, .45); border-color: var(--ink); }
+.product-filament[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); font-weight: 500; }
+.product-filament:disabled { opacity: .45; cursor: not-allowed; }
+.product-filament-swatch { width: 24px; height: 24px; flex: none; border: 1px solid var(--border-strong); border-radius: 50%; }
+.product-filaments-count { margin: 0; font-size: .8rem; color: var(--ink-soft); }
+/* The optional note opens from a link-like button, like the coupon at checkout. */
+.product-note-toggle, .product-note-remove { justify-self: start; padding: .2rem 0; border: 0; background: none; color: var(--ink-soft); font: inherit; font-size: .88rem; text-decoration: underline; text-decoration-style: dashed; text-underline-offset: 4px; cursor: pointer; }
+.product-note-remove { font-size: .82rem; text-decoration-style: solid; }
+.product-note-toggle:hover, .product-note-remove:hover { color: var(--ink); }
+.product-note-toggle:focus-visible, .product-note-remove:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 4px; }
+.product-note { display: grid; gap: .35rem; }
+.product-note-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+.product-note-head label { font-size: .9rem; font-weight: 500; }
+.product-note textarea { width: 100%; min-width: 0; padding: .7rem .8rem; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-elevated); color: var(--ink); font: inherit; resize: vertical; }
+.product-note textarea:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(255, 203, 41, .45); }
 /* Pieces made from the buyer's photo say so before the buy box. */
 .product-photo-note { display: flex; gap: .6rem; align-items: flex-start; margin: 1rem 0 0; padding: .75rem .9rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-sunken); font-size: .9rem; color: var(--ink); }
 .product-photo-note svg { flex: none; width: 20px; height: 20px; margin-top: .05rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }

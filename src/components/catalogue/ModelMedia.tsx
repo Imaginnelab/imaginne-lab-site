@@ -5,6 +5,7 @@ import type { RefObject } from 'react';
 import type { Dictionary } from '@/i18n/dictionaries';
 import { intlLocale, type Locale } from '@/i18n/config';
 import type { ModelController, ModelState } from './model-runtime';
+import { autoLoadsModel, MODEL_MAX_BYTES } from '@/lib/products/model-limits';
 
 type Copy = Dictionary['store']['card'];
 // How long the model takes to fade in over the photo (matches .products-model in products.css).
@@ -47,16 +48,17 @@ export function ModelMedia({ photo, selected, url, bytes, name, locale, copy, in
         },
       });
       controller.current.select(currentSelected.current);
-      if (eager && !savingData()) controller.current.open();
+      // Only a model light enough downloads by itself; a heavier one waits for the visitor's tap.
+      if (eager && autoLoadsModel(bytes) && !savingData()) controller.current.open();
     }).catch(() => { if (!disposed) onUnsupported(); });
     return () => { disposed = true; clearTimeout(fade); controller.current?.dispose(); controller.current = null; };
   }, [photo, url, bytes, name, copy.modelAlt, interest, onReady, onUnsupported, eager]);
   const pending = state.phase === 'queued' || state.phase === 'loading' || state.phase === 'preparing';
-  const size = bytes && bytes <= 15 * 1024 * 1024 ? copy.modelSize.replace('{size}',
+  const size = bytes && bytes <= MODEL_MAX_BYTES ? copy.modelSize.replace('{size}',
     new Intl.NumberFormat(intlLocale[locale], { maximumFractionDigits: 1 }).format(bytes / 1_000_000)) : '';
   const message = state.phase === 'queued' ? copy.queuedModel : state.phase === 'preparing' ? copy.preparingModel :
     state.phase === 'loading' ? copy.loadingModel + (state.progress === null ? '' : ' ' + Math.floor(state.progress / 10) * 10 + '%') :
-    state.phase === 'error' ? copy.errorModel : state.phase === 'ready' ? copy.readyModel : state.manual ? '' : eager ? copy.loadingModel : copy.waitingModel;
+    state.phase === 'error' ? copy.errorModel : state.phase === 'ready' ? copy.readyModel : state.manual ? '' : eager && autoLoadsModel(bytes) ? copy.loadingModel : copy.waitingModel;
   // Unknown size, or the viewer getting the model ready: the bar sweeps instead of standing still.
   const sweeping = state.phase !== 'loading' || state.progress === null;
   return (

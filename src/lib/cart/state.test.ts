@@ -56,16 +56,23 @@ test('paid quantities are subtracted only from the matching product and colour',
   expect(cart[0].quantity).toBe(5);
 });
 
-test('custom colours form their own line, never together with a listed colour', () => {
+test('custom colours are one to four filaments and a note, never together with a listed colour', () => {
   const pink = '30000000-0000-4000-8000-000000000001';
-  const one = addLine([], id, 1, null, '  Verde e azul ');
-  expect(one).toEqual([{ id, quantity: 1, custom: 'Verde e azul' }]);
-  expect(addLine(one, id, 2, null, 'verde e azul')).toEqual([{ id, quantity: 3, custom: 'Verde e azul' }]);
-  expect(addLine(one, id, 1, null, 'Roxo')).toHaveLength(2);
-  expect(addLine(one, id, 1, pink, 'Roxo')).toBe(one);
-  expect(addLine(one, id, 1, null, 'x'.repeat(121))).toBe(one);
-  expect(setLineQuantity(one, { id, custom: 'Verde e azul' }, 0)).toEqual([]);
-  expect(parseCart(JSON.stringify([{ id, quantity: 1, colorId: pink, custom: 'Roxo' }]))).toEqual([]);
+  const filament = (n: number) => `60000000-0000-4000-8000-00000000000${n}`;
+  const one = addLine([], id, 1, null, { filaments: [filament(1), filament(2)], note: '  base azul ' });
+  expect(one).toEqual([{ id, quantity: 1, filaments: [filament(1), filament(2)], note: 'base azul' }]);
+  expect(addLine(one, id, 2, null, { filaments: [filament(1), filament(2)], note: 'BASE AZUL' })).toEqual([{ ...one[0], quantity: 3 }]);
+  // Another order, another note or no note is another line.
+  expect(addLine(one, id, 1, null, { filaments: [filament(2), filament(1)], note: 'base azul' })).toHaveLength(2);
+  expect(addLine(one, id, 1, null, { filaments: [filament(1), filament(2)] })).toHaveLength(2);
+  expect(addLine(one, id, 1, pink, { filaments: [filament(3)] })).toBe(one);
+  for (const filaments of [[], [filament(1), filament(1)], [1, 2, 3, 4, 5].map(filament), ['Verde']]) expect(addLine(one, id, 1, null, { filaments })).toBe(one);
+  expect(addLine(one, id, 1, null, { filaments: [filament(3)], note: 'x'.repeat(201) })).toBe(one);
+  expect(addLine(one, id, 1, null, { filaments: [filament(3)], note: 'a\u0007b' })).toBe(one);
+  expect(setLineQuantity(one, { id, filaments: [filament(1), filament(2)], note: 'base azul' }, 0)).toEqual([]);
+  expect(parseCart(JSON.stringify([{ id, quantity: 1, colorId: pink, filaments: [filament(1)] }]))).toEqual([]);
+  expect(parseCart(JSON.stringify([{ id, quantity: 1, note: 'sem filamento' }]))).toEqual([]);
+  expect(parseCart(JSON.stringify([{ id, quantity: 1, custom: 'Roxo' }]))).toEqual([]);
 });
 
 test('photos of a line are stored paths only, at most four, and survive a reload', () => {

@@ -9,6 +9,7 @@ import { missingFrenchColumns, missingOptionColumns, missingProductSpecification
 import { optionColumns } from '@/lib/products/options';
 import type { Json } from '@/types/database';
 import { orderedLocalizedProductColors } from '@/lib/products/colors';
+import { filamentColumns } from '@/lib/products/filaments';
 
 // Reads for the admin pages. Each one checks the caller next to the data (the layout's check
 // is a convenience, not the protection) and names its columns, so nothing extra comes along.
@@ -63,8 +64,24 @@ export async function listCoupons(input: ListInput = {}) {
   return { rows: data ?? [], total: count ?? 0 };
 }
 
+// The studio's filaments, in the order buyers see them (active or not).
+export async function listFilaments(input: ListInput = {}) {
+  const parsed = listSchema.safeParse(input);
+  if (!parsed.success || !(await getAdmin())) return null;
+  const { offset, limit, search } = parsed.data;
+  const supabase = await createClient();
+  const filter = orFilter(search, ['name_pt', 'name_en', 'name_fr']);
+  const query = supabase.from('filaments').select(filamentColumns, { count: 'exact' });
+  const { data, count, error } = await (filter ? query.or(filter) : query)
+    .order('sort_order', { ascending: true }).order('name_pt', { ascending: true }).order('id', { ascending: true })
+    .range(offset, offset + limit - 1);
+  if (error) return null;
+  return { rows: data ?? [], total: count ?? 0 };
+}
+
 export type AdminProduct = NonNullable<Awaited<ReturnType<typeof listProducts>>>['rows'][number];
 export type AdminCoupon = NonNullable<Awaited<ReturnType<typeof listCoupons>>>['rows'][number];
+export type AdminFilament = NonNullable<Awaited<ReturnType<typeof listFilaments>>>['rows'][number];
 
 // The active product with the most views (it gets the star), or null when nothing was viewed.
 export async function mostViewedProductId(): Promise<string | null> {

@@ -1,6 +1,7 @@
 'use client';
 
 import { loadModelViewer } from '@/lib/model-viewer/load';
+import { MODEL_MAX_BYTES } from '@/lib/products/model-limits';
 
 export type ModelState = {
   phase: 'idle' | 'queued' | 'loading' | 'preparing' | 'ready' | 'error' | 'unsupported';
@@ -23,7 +24,7 @@ type Job = {
   reset: () => void; evict: () => void; load: (signal: AbortSignal) => Promise<void>;
   visibility: () => void;
 };
-const MAX_BYTES = 15 * 1024 * 1024;
+const MAX_BYTES = MODEL_MAX_BYTES;
 const DWELL = 1300;
 const jobs = new Set<Job>();
 const queue: Job[] = [];
