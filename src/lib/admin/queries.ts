@@ -5,14 +5,18 @@ import { createClient } from '@/lib/supabase/server';
 import { type ListInput, listSchema } from './schemas';
 import { frenchColumns, specificationColumns } from '@/lib/products/specifications';
 import { productSpecificationsSchema } from '@/lib/products/specifications-schema';
-import { missingFrenchColumns, missingProductSpecifications } from '@/lib/products/schema-compatibility';
+import { missingFrenchColumns, missingOptionColumns, missingProductSpecifications } from '@/lib/products/schema-compatibility';
+import { optionColumns } from '@/lib/products/options';
+import type { Json } from '@/types/database';
 import { orderedLocalizedProductColors } from '@/lib/products/colors';
 
 // Reads for the admin pages. Each one checks the caller next to the data (the layout's check
 // is a convenience, not the protection) and names its columns, so nothing extra comes along.
 
 const LEGACY_PRODUCT_COLUMNS = 'id, name_pt, name_en, description_pt, description_en, price_cad_cents, image_path, extra_image_paths, model_path, model_bytes, is_active, sort_order, view_count' as const;
-const PRODUCT_COLUMNS = `${LEGACY_PRODUCT_COLUMNS},${frenchColumns},${specificationColumns},colors:cor(name,hex,locale,sort_order)` as const;
+const PRODUCT_COLUMNS = `${LEGACY_PRODUCT_COLUMNS},${frenchColumns},${specificationColumns},${optionColumns},colors:cor(name,hex,extra_hexes,locale,sort_order)` as const;
+// Before 20261229_product_options: same list without the buying options and colour tones (they read as off).
+const WITHOUT_OPTIONS = `${LEGACY_PRODUCT_COLUMNS},${frenchColumns},${specificationColumns},colors:cor(name,hex,locale,sort_order)` as const;
 // Before 20261212_product_french: same list without the French columns (they read as empty).
 const WITHOUT_FRENCH = `${LEGACY_PRODUCT_COLUMNS},${specificationColumns},colors:cor(name,hex,locale,sort_order)` as const;
 const COUPON_COLUMNS = 'id, code, discount_type, percent_off, amount_off_cad_cents, starts_at, expires_at, max_uses, used_count, is_active';
@@ -37,11 +41,12 @@ export async function listProducts(input: ListInput = {}) {
       .range(offset, offset + limit - 1);
   };
   let full = await read(PRODUCT_COLUMNS);
+  if (missingOptionColumns(full.error)) full = await read(WITHOUT_OPTIONS as typeof PRODUCT_COLUMNS);
   if (missingFrenchColumns(full.error)) full = await read(WITHOUT_FRENCH as typeof PRODUCT_COLUMNS);
   const { data, count, error } = missingProductSpecifications(full.error) ? await read(LEGACY_PRODUCT_COLUMNS) : full;
   if (error) return null;
   const defaults = productSpecificationsSchema.parse({});
-  return { rows: (data ?? []).map((row) => ({ name_fr: '', description_fr: '', ...defaults, ...row, colors: orderedLocalizedProductColors('colors' in row ? row.colors : []) })), total: count ?? 0 };
+  return { rows: (data ?? []).map((row) => ({ name_fr: '', description_fr: '', customer_photo: false, custom_colors: false, photo_colors: {} as Json, ...defaults, ...row, colors: orderedLocalizedProductColors('colors' in row ? row.colors : []) })), total: count ?? 0 };
 }
 
 export async function listCoupons(input: ListInput = {}) {

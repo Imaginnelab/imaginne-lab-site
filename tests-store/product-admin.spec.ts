@@ -100,13 +100,45 @@ test('editing validates stock before writing and sends the new fields through th
   const writes = await (await request.get('http://127.0.0.1:4312/__writes')).json();
   const colors = [{ name: 'Rosa', hex: '#FFC0CB', locale: 'pt' }, { name: 'branco', hex: '#FFFFFF', locale: 'pt' }, { name: 'Verde oliva', hex: '#556B2F', locale: 'pt' },
     { name: 'Pink', hex: '#FFC0CB', locale: 'en' }, { name: 'White', hex: '#FFFFFF', locale: 'en' },
-    { name: 'Rose', hex: '#FFC0CB', locale: 'fr' }, { name: 'Blanc', hex: '#FFFFFF', locale: 'fr' }];
+    { name: 'Rose', hex: '#FFC0CB', locale: 'fr' }, { name: 'Blanc', hex: '#FFFFFF', locale: 'fr' }].map((color) => ({ ...color, extra_hexes: [] }));
   expect(writes).toContainEqual(expect.objectContaining({ name_pt: 'Vaso de teste atualizado', category_pt: 'Organização', material_pt: 'PLA reciclado', stock_quantity: 12, width_cm: 15.5,
     colors, product_id: '10000000-0000-4000-8000-000000000002' }));
   const localizedKeys = Object.keys(writes[writes.length - 1]).filter((key) => /_(pt|en|fr|es)$/.test(key));
   expect(localizedKeys.every((key) => /^(name|description|category|material|finish|care)_(pt|en|fr)$/.test(key))).toBe(true);
   // The retired Spanish columns are never written by the admin.
   expect(localizedKeys.some((key) => key.endsWith('_es'))).toBe(false);
+});
+
+test('a colour can combine tones, photos link to colours and the buying options are saved', async ({ page, context, request }) => {
+  await signInLocally(context);
+  await page.goto('/pt/admin/');
+  await page.getByRole('button', { name: 'Opções de Vaso personalizado', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Editar Vaso personalizado', exact: true }).click();
+  const dialog = page.locator('#product-dialog');
+  const entry = dialog.locator('fieldset[data-lang="pt"] .product-color-entry');
+  await entry.locator('#product-colors_pt').fill('Azul e branco');
+  await entry.getByLabel('Tom 1', { exact: true }).fill('#0000ff');
+  await entry.getByRole('button', { name: 'Adicionar tom', exact: true }).click();
+  await entry.getByLabel('Tom 2', { exact: true }).fill('#ffffff');
+  await entry.getByRole('button', { name: 'Adicionar', exact: true }).click();
+  const added = dialog.locator('fieldset[data-lang="pt"] .product-color-grid li', { hasText: 'Azul e branco' });
+  await expect(added.locator('.product-color-swatch')).toHaveAttribute('style', /conic-gradient\(.*rgb\(0, 0, 255\).*rgb\(255, 255, 255\)/);
+  // Each photo offers the product's colours once (the same tones in every language).
+  // (This product has no 3D model: the isolated storage cannot serve the ranges a model check reads.)
+  const cover = dialog.locator('#product-photos .photo-item').first();
+  await expect(cover.getByRole('group', { name: 'Cores mostradas na foto 1' }).getByRole('button')).toHaveText(['Rosa', 'branco', 'Azul e branco']);
+  const link = cover.getByRole('button', { name: 'Azul e branco', exact: true });
+  await link.click();
+  await expect(link).toHaveAttribute('aria-pressed', 'true');
+  await dialog.getByLabel('Feito a partir da foto do cliente').check();
+  await dialog.getByLabel('Aceita cores personalizadas').check();
+  await dialog.screenshot({ path: 'test-results/store-admin-product-options.png', animations: 'disabled' });
+  await dialog.locator('#product-save').click();
+  await expect(dialog).toHaveCount(0);
+  const writes = await (await request.get('http://127.0.0.1:4312/__writes')).json();
+  expect(writes).toContainEqual(expect.objectContaining({ product_id: '10000000-0000-4000-8000-000000000002', customer_photo: true, custom_colors: true,
+    photo_colors: { 'vase.jpg': ['#0000FF+#FFFFFF'] },
+    colors: expect.arrayContaining([{ name: 'Azul e branco', hex: '#0000FF', extra_hexes: ['#FFFFFF'], locale: 'pt' }]) }));
 });
 
 test('photo navigation shows loading while the new page is loading and back controls are top arrows', async ({ page }) => {
@@ -213,6 +245,8 @@ test('theme and prepaint scripts do not report React script errors across layout
 test('product gallery supports dragging, arrows and keyboard without taking over 3D controls', async ({ page }) => {
   await page.goto('/pt/products/10000000-0000-4000-8000-000000000001/');
   const photo = page.locator('.product-detail-photo');
+  // The 3D comes first; the swipe is tried on the photos.
+  await page.getByRole('button', { name: 'Foto 1: Vaso escultural', exact: true }).click();
   const box = (await photo.boundingBox())!;
   await page.mouse.move(box.x + box.width * .8, box.y + box.height * .5);
   await page.mouse.down();
@@ -229,6 +263,7 @@ test('product gallery supports dragging, arrows and keyboard without taking over
 test('clicking the product photo opens it centred and a click outside closes it', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/pt/products/10000000-0000-4000-8000-000000000001/');
+  await page.getByRole('button', { name: 'Foto 1: Vaso escultural', exact: true }).click();
   await page.locator('.product-detail-photo > img').first().evaluate((element: HTMLImageElement) => element.decode());
   await page.locator('.product-detail-photo').click();
   const zoom = page.getByRole('dialog', { name: 'Foto 1: Vaso escultural' });

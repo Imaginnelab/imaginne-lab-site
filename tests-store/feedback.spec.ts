@@ -184,6 +184,7 @@ test('a bot filling the hidden field gets a success message but nothing is store
 test('the enlarged photo moves to the next and previous photos without closing', async ({ page }) => {
   await page.goto('/products/' + id + '/');
   const main = page.locator('.product-detail-photo');
+  await page.getByRole('button', { name: 'Photo 1: Sculptural vase', exact: true }).click();
   await expect(main.locator('img').first()).toBeVisible();
   await page.waitForFunction(() => [...document.querySelectorAll('.product-detail-photo img')].some((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0));
   await main.click();
@@ -208,6 +209,7 @@ test('the enlarged photo moves to the next and previous photos without closing',
   // Swipe on a phone.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/products/' + id + '/');
+  await page.getByRole('button', { name: 'Photo 1: Sculptural vase', exact: true }).click();
   await page.waitForFunction(() => [...document.querySelectorAll('.product-detail-photo img')].some((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0));
   await page.locator('.product-detail-photo').click();
   const image = zoom.locator('img');
@@ -344,6 +346,7 @@ test('the content security policy blocks nothing the pages need, for visitors an
     await page.waitForLoadState('networkidle');
   }
   await page.goto('/products/' + id + '/');
+  await page.getByRole('button', { name: 'Photo 1: Sculptural vase', exact: true }).click();
   await page.locator('.product-detail-photo img').first().click();
   await expect(page.locator('.product-zoom')).toBeVisible();
   await signInLocally(context);

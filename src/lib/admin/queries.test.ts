@@ -31,6 +31,6 @@ test('listing neither retries permission errors nor queries without an administr
 test('admin listing reads ordered child colours and never selects removed locale columns', async () => {
   state.rows[0].colors = [{ name: 'Branco', hex: '#FFFFFF', locale: 'pt', sort_order: 1 }, { name: 'Verde', hex: '#556B2F', locale: 'pt', sort_order: 0 }];
   expect(await listProducts()).toMatchObject({ rows: [{ colors: [{ name: 'Verde', hex: '#556B2F', locale: 'pt' }, { name: 'Branco', hex: '#FFFFFF', locale: 'pt' }] }] });
-  expect(state.asked[0]).toContain('colors:cor(name,hex,locale,sort_order)');
+  expect(state.asked[0]).toContain('colors:cor(name,hex,extra_hexes,locale,sort_order)');
   expect(state.asked[0]).not.toMatch(/(?:colors|sizes|personalization)_(?:pt|en|es)/);
 });

@@ -9,6 +9,8 @@
   "estimatedDelivery": "Previsão de entrega: {date}", "estimatePending": "O estúdio informará uma previsão de entrega quando ela estiver disponível.",
   "tracking": "Código de rastreio", "track": "Rastrear na Canada Post", "trackingPending": "O rastreio aparecerá aqui assim que for informado pelo estúdio.",
   "manualUpdates": "As etapas de produção e entrega são atualizadas pelo estúdio. O rastreio da transportadora abre na Canada Post.",
+  "customerPhotos": "Fotos enviadas",
+  "openPhoto": "Abrir a foto {n} em outra aba",
   "status": { "payment_pending": "Aguardando pagamento", "confirmed": "Pagamento confirmado", "in_production": "Em produção", "packing": "Preparando envio", "shipped": "Enviado", "delivered": "Entregue", "canceled": "Cancelado" },
   "receipt": {
     "download": "Baixar recibo (PDF)",

@@ -21,7 +21,7 @@ const okCoupon = (change: object = {}) => couponSchema.safeParse({ ...coupon, ..
 test('a complete product passes and comes out trimmed', () => {
   const parsed = productSchema.parse({ ...product, name_pt: '  Vaso  ' });
   assert.equal(parsed.name_pt, 'Vaso');
-  assert.deepEqual(Object.keys(parsed).sort(), Object.keys(product).sort());
+  assert.deepEqual(Object.keys(parsed).sort(), [...Object.keys(product), 'customer_photo', 'custom_colors', 'photo_colors'].sort());
   assert.ok(okProduct({ price_cad_cents: null }));
   assert.ok(okProduct({ price_cad_cents: 0 }));
   assert.ok(okProduct({ price_cad_cents: 100_000_000 }));
@@ -141,4 +141,20 @@ test('ids and list parameters', () => {
   assert.deepEqual(listSchema.parse({}), { offset: 0, limit: 20, search: '' });
   assert.deepEqual(listSchema.parse({ offset: 24, limit: 36, search: 'vaso' }), { offset: 24, limit: 36, search: 'vaso' });
   for (const bad of [{ offset: -1 }, { limit: 0 }, { limit: 121 }, { limit: 12.5 }, { search: 'x'.repeat(201) }, { order: 'id' }]) assert.equal(listSchema.safeParse(bad).success, false, JSON.stringify(bad));
+});
+
+test('photos link to tones of the product colours, and only its own photos', () => {
+  const colors = [{ name: 'Preto', hex: '#000000', locale: 'pt' }, { name: 'Azul/branco', hex: '#0000FF', extra_hexes: ['#FFFFFF'], locale: 'pt' },
+    { name: 'Black', hex: '#000000', locale: 'en' }, { name: 'Blue/white', hex: '#0000FF', extra_hexes: ['#FFFFFF'], locale: 'en' },
+    { name: 'Noir', hex: '#000000', locale: 'fr' }, { name: 'Bleu/blanc', hex: '#0000FF', extra_hexes: ['#FFFFFF'], locale: 'fr' }];
+  const parsed = productSchema.safeParse({ ...product, colors, customer_photo: true, custom_colors: true, photo_colors: { [product.image_path]: ['#0000FF+#FFFFFF'], 'extra-1.webp': ['#000000'] } });
+  assert.ok(parsed.success);
+  assert.equal(parsed.data.customer_photo, true);
+  assert.equal(productSchema.parse(product).customer_photo, false);
+  assert.deepEqual(productSchema.parse(product).photo_colors, {});
+  assert.equal(okProduct({ colors, photo_colors: { 'other.webp': ['#000000'] } }), false);
+  assert.equal(okProduct({ colors, photo_colors: { 'extra-1.webp': ['#00FF00'] } }), false);
+  assert.equal(okProduct({ colors, photo_colors: { 'extra-1.webp': [] } }), false);
+  assert.equal(okProduct({ colors, photo_colors: { 'extra-1.webp': ['#0000ff+#ffffff'] } }), false);
+  assert.equal(okProduct({ customer_photo: 'yes' }), false);
 });

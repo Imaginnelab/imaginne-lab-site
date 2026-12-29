@@ -1,6 +1,6 @@
 import { z } from '@/lib/zod';
 import { productSpecificationsSchema } from '@/lib/products/specifications-schema';
-import { productColorsSchema } from '@/lib/products/colors';
+import { productColorsSchema, TONE_KEY } from '@/lib/products/colors';
 
 // What the admin may write, with exactly the limits the database enforces (supabase/migrations).
 // These schemas are the gate of every admin Server Action: the objects are strict, so a field
@@ -41,9 +41,20 @@ export const productSchema = z
     model_bytes: z.number().int().min(1).max(MAX_MODEL_BYTES).nullable(),
     is_active: z.boolean(),
     sort_order: z.number().int().min(-100_000).max(100_000),
+    // Buying options (20261229_product_options): made from the buyer's photo; accepts custom colours.
+    customer_photo: z.boolean().default(false),
+    custom_colors: z.boolean().default(false),
+    // Which photos show which colours: photo path -> tone sets ("#0000FF+#FFFFFF").
+    photo_colors: z.record(objectPath, z.array(z.string().regex(TONE_KEY)).min(1).max(20)).default({}),
   })
   // The same file cannot be the cover and an extra photo, or appear twice.
   .refine((product) => new Set([product.image_path, ...product.extra_image_paths]).size === product.extra_image_paths.length + 1, { path: ['extra_image_paths'] })
+  // Links only to the product's own photos, each to tones of its own colours.
+  .refine((product) => Object.keys(product.photo_colors).every((path) => path === product.image_path || product.extra_image_paths.includes(path)), { path: ['photo_colors'] })
+  .refine((product) => {
+    const tones = new Set(product.colors.map((color) => color.hex ? [color.hex, ...color.extra_hexes].join('+') : ''));
+    return Object.values(product.photo_colors).every((list) => list.every((tone) => tones.has(tone)));
+  }, { path: ['photo_colors'] })
   // A size only makes sense for a model that exists.
   .refine((product) => product.model_path !== null || product.model_bytes === null, { path: ['model_bytes'] });
 

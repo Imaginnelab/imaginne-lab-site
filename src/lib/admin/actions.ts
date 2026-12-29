@@ -39,6 +39,7 @@ function failure(error: DatabaseError, status?: number): AdminResult {
   if (code === '42501' || code === 'PGRST301' || status === 401 || status === 403) return fail('unauthorized');
   if (missingProductSpecifications(error)) return fail('schema');
   if (code === 'PGRST202' && error?.message?.includes('save_product_with_colors')) return fail('schema');
+  if (code === OPTIONS_MISSING) return fail('schema');
   return fail('failed');
 }
 
@@ -65,7 +66,15 @@ const productColumns = (product: ProductInput, modelBytes: number | null) => ({
   model_bytes: modelBytes,
   is_active: product.is_active,
   sort_order: product.sort_order,
+  customer_photo: product.customer_photo,
+  custom_colors: product.custom_colors,
+  photo_colors: product.photo_colors,
 });
+// Set by saveProduct when the database lacks 20261229_product_options and the product uses one
+// of its options: the save is refused (schema) rather than losing the option without a word.
+const OPTIONS_MISSING = 'OPTIONS_MISSING';
+const usesOptions = (product: ProductInput) => product.customer_photo || product.custom_colors ||
+  Object.keys(product.photo_colors).length > 0 || product.colors.some((color) => color.extra_hexes.length > 0);
 // The same product for a database without 20261212_product_french: no French keys or colours,
 // and the legacy Spanish columns (still required there) carry the English text.
 function legacyProductColumns(columns: ReturnType<typeof productColumns>, colors: ProductInput['colors']) {
@@ -85,7 +94,14 @@ async function saveProduct(supabase: Awaited<ReturnType<typeof createClient>>, i
   const columns = productColumns(product, modelBytes);
   const first = await supabase.rpc('save_product_with_colors', { p_id: id, p_product: columns, p_colors: product.colors });
   if (!olderSchema(first.error)) return first;
-  const legacy = legacyProductColumns(columns, product.colors);
+  if (usesOptions(product)) return { ...first, error: { ...first.error!, code: OPTIONS_MISSING } };
+  // Before 20261229_product_options: the same product without the option keys and colour tones.
+  const { customer_photo: _photo, custom_colors: _custom, photo_colors: _links, ...withoutOptions } = columns;
+  void _photo; void _custom; void _links;
+  const colors = product.colors.map(({ extra_hexes: _tones, ...color }) => { void _tones; return color; });
+  const second = await supabase.rpc('save_product_with_colors', { p_id: id, p_product: withoutOptions, p_colors: colors });
+  if (!olderSchema(second.error)) return second;
+  const legacy = legacyProductColumns(withoutOptions as ReturnType<typeof productColumns>, colors as ProductInput['colors']);
   return supabase.rpc('save_product_with_colors', { p_id: id, p_product: legacy.product as Json, p_colors: legacy.colors });
 }
 

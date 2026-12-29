@@ -27,7 +27,7 @@ test('colour rows select one language in display order, with English then Portug
 
 test('colour inputs require a supported locale and allow twenty distinct names per language', () => {
   expect(productColorsSchema.parse([{ name: ' Verde ', hex: '#556b2f', locale: 'pt' }, { name: 'Verde', hex: null, locale: 'fr' }])).toEqual([
-    { name: 'Verde', hex: '#556B2F', locale: 'pt' }, { name: 'Verde', hex: null, locale: 'fr' },
+    { name: 'Verde', hex: '#556B2F', extra_hexes: [], locale: 'pt' }, { name: 'Verde', hex: null, extra_hexes: [], locale: 'fr' },
   ]);
   for (const input of ['Verde, Branco', [{ name: '', hex: null, locale: 'pt' }], [{ name: 'X', hex: '#FFF', locale: 'pt' }],
     [{ name: 'X', hex: null, product_id: 'another-product', locale: 'pt' }], [{ name: 'X', hex: null, locale: 'es' }], [{ name: 'X', hex: null }],

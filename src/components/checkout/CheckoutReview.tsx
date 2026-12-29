@@ -18,6 +18,8 @@ import { localePath, type Locale } from '@/i18n/config';
 import type { Dictionary } from '@/i18n/dictionaries';
 import { ShippingOptions } from './ShippingOptions';
 import { CouponField, type AppliedCoupon } from './CouponField';
+import { OrderPhotoField } from './OrderPhotoField';
+import { customSwatchStyle, swatchStyle } from '@/lib/products/swatch';
 import type { ShippingChoice } from '@/lib/shipping/schema';
 import type { SavedAddress } from '@/lib/addresses/schema';
 
@@ -37,6 +39,8 @@ export function CheckoutReview({ locale, copy, cartCopy, signedIn, configured, s
   const [shippingSelection, setShippingSelection] = useState<{ key: string; choice: ShippingChoice } | null>(null);
   const [shippingAttempt, setShippingAttempt] = useState(0);
   const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
+  // Photos being prepared or sent: payment waits for them.
+  const [uploads, setUploads] = useState(0);
   const inFlight = useRef(false);
   const request = useRef<{ snapshot: string; id: string } | null>(null);
   const ids = [...new Set(lines.map((line) => line.id))].join(',');
@@ -67,7 +71,7 @@ export function CheckoutReview({ locale, copy, cartCopy, signedIn, configured, s
   const discountCents = coupon && couponReady ? coupon.discountCents : 0;
 
   function submit() {
-    if (!cart.ok || !signedIn || !configured || (carrierEnabled && !shipping) || !couponReady || inFlight.current) return;
+    if (!cart.ok || !signedIn || !configured || (carrierEnabled && !shipping) || !couponReady || uploads > 0 || inFlight.current) return;
     inFlight.current = true;
     setError(null);
     const couponInput = coupon ? { code: coupon.code, discountCents: coupon.discountCents } : undefined;
@@ -86,7 +90,7 @@ export function CheckoutReview({ locale, copy, cartCopy, signedIn, configured, s
         if (response.error === 'signIn') router.refresh();
         // The coupon has to be applied again (its discount or validity changed meanwhile).
         if (['couponInvalid', 'couponUsed', 'couponChanged'].includes(response.error)) setCoupon(null);
-        if (['priceChanged', 'stock', 'colorUnavailable', 'productUnavailable'].includes(response.error)) setAttempt((value) => value + 1);
+        if (['priceChanged', 'stock', 'colorUnavailable', 'productUnavailable', 'photosRequired'].includes(response.error)) setAttempt((value) => value + 1);
       } catch { setError('unavailable'); }
       finally { inFlight.current = false; }
     });
@@ -102,7 +106,8 @@ export function CheckoutReview({ locale, copy, cartCopy, signedIn, configured, s
         <button className="btn btn-ghost" type="button" onClick={() => setAttempt((value) => value + 1)}>{cartCopy.retry}</button></div> :
         <ul>{lines.map((line) => {
           const product = byId.get(line.id);
-          const color = product ? cartColor(product.colors, line.colorId, locale) : null;
+          const custom = product?.customColors && line.custom ? line.custom : null;
+          const color = product && !custom ? cartColor(product.colors, line.colorId, locale) : null;
           return <li key={cartLineKey(line)} className="checkout-item">
             {product ? <>
               <NavigationLink className="checkout-photo" href={localePath(locale, '/products/' + line.id)} tabIndex={-1} aria-hidden="true">
@@ -110,12 +115,16 @@ export function CheckoutReview({ locale, copy, cartCopy, signedIn, configured, s
                 <img src={product.photos[0]} alt="" width={88} height={88} />
               </NavigationLink>
               <div className="checkout-item-info"><NavigationLink href={localePath(locale, '/products/' + line.id)}>{product.name}</NavigationLink>
-                {color ? <p>{cartCopy.color}: {color.name}</p> : (product.colors.length || line.colorId) ? <p>{cartCopy.chooseColor}</p> : null}
+                {color ? <p className="checkout-item-color"><span className="cart-color-swatch" style={swatchStyle(color)} aria-hidden="true" />{cartCopy.color}: {color.name}</p>
+                  : custom ? <p className="checkout-item-color"><span className="cart-color-swatch" style={customSwatchStyle} aria-hidden="true" />{cartCopy.customColors}: {custom}</p>
+                  : (product.colors.length || line.colorId || line.custom) ? <p>{cartCopy.chooseColor}</p> : null}
                 <p>{product.priceCents === null ? cartCopy.onRequest : formatPrice(product.priceCents * line.quantity, locale)}</p>
-                <QuantityControl value={line.quantity} copy={cartCopy} name={product.name} onChange={(quantity) => { setError(null); updateCartQuantity(line.id, quantity, line.colorId); }} disabled={pending} />
+                <QuantityControl value={line.quantity} copy={cartCopy} name={product.name} onChange={(quantity) => { setError(null); updateCartQuantity(line, quantity); }} disabled={pending} />
+                {product.customerPhoto ? <OrderPhotoField line={line} photos={line.photos ?? []} name={product.name} copy={copy.photos} disabled={pending || !signedIn}
+                  onBusy={(busy) => { setError(null); setUploads((count) => Math.max(0, count + (busy ? 1 : -1))); }} /> : null}
               </div>
             </> : <p>{cartCopy.unavailable}</p>}
-            <button className="cart-remove" type="button" disabled={pending} onClick={() => { setError(null); updateCartQuantity(line.id, 0, line.colorId); }}
+            <button className="cart-remove" type="button" disabled={pending} onClick={() => { setError(null); updateCartQuantity(line, 0); }}
               aria-label={cartCopy.remove + (product ? ': ' + product.name : '')}>{cartCopy.remove}</button>
           </li>;
         })}</ul>}
@@ -140,7 +149,8 @@ export function CheckoutReview({ locale, copy, cartCopy, signedIn, configured, s
       {!signedIn ? <p>{copy.signInNote}</p> : null}
       {result?.ok && !cart.ok ? <p role="alert">{copy.errors[cart.error]}</p> : null}
       {error ? <p role="alert">{copy.errors[error]}</p> : null}
-      <button className="btn btn-primary" type="button" disabled={pending || !signedIn || !configured || !result?.ok || !cart.ok || deliveryCents === null || !couponReady} onClick={submit}>
+      <button className="btn btn-primary" type="button" disabled={pending || uploads > 0 || !signedIn || !configured || !result?.ok || !cart.ok || deliveryCents === null || !couponReady}
+        aria-busy={pending || uploads > 0 ? 'true' : undefined} onClick={submit}>
         {pending ? copy.redirecting : copy.pay}
       </button>
       <p className="checkout-secure">{copy.secure}</p>

@@ -39,7 +39,7 @@ test('public reads require active products and respect maintenance even through 
   expect(state.calls).toContainEqual(['in', 'id', [id]]);
   const selected = String(state.calls.find((call) => call[0] === 'select')?.[1]);
   expect(selected.split(',colors:')[0]).not.toMatch(/created_by|sort_order|is_active/);
-  expect(selected).toContain('colors:cor(id,name,hex,locale,sort_order)');
+  expect(selected).toContain('colors:cor(id,name,hex,extra_hexes,locale,sort_order)');
 });
 test('server selects the requested translation and authoritative price, without exposing admin fields', async () => {
   for (const [locale, name, description] of [['pt', 'Vaso', 'Descrição completa'], ['en', 'Vase', 'Full description'], ['fr', 'Vase à fleurs', 'Description complète']] as const) {

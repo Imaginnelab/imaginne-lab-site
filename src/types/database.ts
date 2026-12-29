@@ -77,6 +77,7 @@ export type Database = {
       cor: {
         Row: {
           hex: string | null
+          extra_hexes: string[]
           id: string
           locale: string
           name: string
@@ -85,6 +86,7 @@ export type Database = {
         }
         Insert: {
           hex?: string | null
+          extra_hexes?: string[]
           id?: string
           locale: string
           name: string
@@ -93,6 +95,7 @@ export type Database = {
         }
         Update: {
           hex?: string | null
+          extra_hexes?: string[]
           id?: string
           locale?: string
           name?: string
@@ -175,6 +178,9 @@ export type Database = {
           description_fr: string
           description_pt: string
           extra_image_paths: string[]
+          customer_photo: boolean
+          custom_colors: boolean
+          photo_colors: Json
           finish_en: string
           finish_es: string
           finish_fr: string
@@ -218,6 +224,9 @@ export type Database = {
           description_fr: string
           description_pt: string
           extra_image_paths?: string[]
+          customer_photo?: boolean
+          custom_colors?: boolean
+          photo_colors?: Json
           finish_en?: string
           finish_es?: string
           finish_fr?: string
@@ -261,6 +270,9 @@ export type Database = {
           description_fr?: string
           description_pt?: string
           extra_image_paths?: string[]
+          customer_photo?: boolean
+          custom_colors?: boolean
+          photo_colors?: Json
           finish_en?: string
           finish_es?: string
           finish_fr?: string
@@ -396,6 +408,9 @@ export type Database = {
       release_coupon_session: { Args: { p_session: string; p_token?: string }; Returns: undefined }
       confirm_coupon: { Args: { p_session: string; p_discount: number; p_stripe_coupon: string | null; p_token?: string }; Returns: string }
       take_action_slot: { Args: { p_action: string }; Returns: boolean }
+      create_order_photo_ticket: { Args: { p_token?: string }; Returns: string }
+      finish_order_photo_ticket: { Args: { p_ticket: string; p_token?: string }; Returns: boolean }
+      order_photos_owned: { Args: { p_paths: string[] }; Returns: number }
       note_security_event: { Args: { p_kind: string; p_details?: Json; p_token?: string }; Returns: undefined }
       log_admin_action: { Args: { p_action: string; p_target?: string; p_details?: Json }; Returns: undefined }
       reserve_stock: { Args: { p_session: string; p_items: Json; p_expires_at: string; p_token?: string }; Returns: boolean }

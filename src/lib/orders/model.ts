@@ -18,7 +18,9 @@ export type OrderSummary = {
   id: string; number: string; createdAt: string; status: OrderStatus; amountCents: number;
   preview: string; quantity: number | null; image: string | null; estimatedDelivery: string | null;
 };
-export type OrderItem = { name: string; quantity: number; amountCents: number; image: string | null; productId: string | null };
+// photos: the buyer's own photos for the item (private files; url is a short-lived signed link, or null).
+export type OrderPhoto = { path: string; url: string | null };
+export type OrderItem = { name: string; quantity: number; amountCents: number; image: string | null; productId: string | null; photos: OrderPhoto[] };
 export type OrderDetail = OrderSummary & {
   paymentConfirmed: boolean; customerName: string; paymentMethod: string | null;
   items: OrderItem[]; subtotalCents: number; shippingCents: number; taxCents: number; refundedCents: number;

@@ -413,7 +413,13 @@
       "madeToOrder": "Made to order",
       "more": "You may also like",
       "visitStore": "See all Imaginne Lab pieces",
-      "closeZoom": "Close photo"
+      "closeZoom": "Close photo",
+      "customColors": "Custom colours",
+      "customColorsLabel": "Which colours would you like?",
+      "customColorsHint": "Name the colours and where they go, or a single colour for the whole piece. Up to 120 characters.",
+      "customColorsPlaceholder": "E.g. blue base and pink lid",
+      "customColorsMissing": "Describe the colours you would like.",
+      "photoNote": "Made from your photo: you send it at checkout, before paying."
     },
     "checkout": {
       "title": "Checkout",
@@ -435,6 +441,38 @@
       "canceled": "Payment was canceled. Your cart is still here; you can try again.",
       "backToCheckout": "Back to checkout",
       "checkStatus": "Check payment status",
+      "photos": {
+        "title": "Your photos",
+        "description": "This piece is made from your photo. Send 1 to {max} photos.",
+        "add": "Add photos",
+        "preparing": "Preparing photo…",
+        "uploading": "Sending photo…",
+        "sent": "{count} of {max} photos sent",
+        "remove": "Remove photo {n}",
+        "alt": "Your photo {n}",
+        "required": "Send at least one photo to continue.",
+        "lowResolution": "Photo {n} is small ({width} × {height} px) and may print blurry. A larger original gives a sharper result.",
+        "errors": {
+          "invalid": "“{name}” could not be read as a photo. Use JPG, PNG or HEIC.",
+          "tooLarge": "“{name}” is larger than 40 MB. Send the photo straight from the camera, without editing.",
+          "limit": "You can send up to {max} photos for this piece.",
+          "rateLimited": "Too many photos sent in a short time. Wait a few minutes and try again.",
+          "signIn": "Sign in to send your photos.",
+          "unavailable": "The photo could not be sent. Check your connection and try again."
+        },
+        "guide": {
+          "title": "How to choose the best photo",
+          "items": [
+            "Format: JPG, PNG or HEIC (iPhone). We convert it for you; no need to edit.",
+            "Size: the original from the camera, at least 1500 px on the shortest side. Avoid screenshots and photos received by WhatsApp or social media: they are compressed and print blurry.",
+            "Light: daylight or a bright room, without flash glare or strong shadows on faces.",
+            "Focus: sharp and steady. Zoom in on your screen: if eyes or details look soft, choose another one.",
+            "Framing: keep some space around what matters and avoid cutting heads or hands at the edge; the print may be trimmed slightly.",
+            "Plain photo: no filters, stickers, text or frames on top."
+          ],
+          "privacy": "Your photos are stored privately and used only to make your order."
+        }
+      },
       "coupon": {
         "toggle": "Have a coupon?",
         "cancel": "Cancel",
@@ -474,7 +512,9 @@
         "couponInvalid": "The coupon is no longer valid. Remove it to continue.",
         "couponUsed": "This coupon was already used by your account, or is in a payment still being processed.",
         "couponChanged": "The coupon discount changed. Review the summary and continue again.",
-        "couponThrottled": "Too many coupon attempts. Wait a few minutes and try again."
+        "couponThrottled": "Too many coupon attempts. Wait a few minutes and try again.",
+        "photosRequired": "Send your photo for every piece made from a photo before continuing.",
+        "photosMissing": "One of your photos is no longer available. Remove it and send it again."
       },
       "result": {
         "paid": "Payment confirmed",
@@ -549,7 +589,9 @@
       "itemCount": "Items in cart: {count}",
       "color": "Colour",
       "chooseColor": "Select a colour on the product page.",
-      "colorUnavailable": "This colour is no longer available. Choose again on the product page."
+      "colorUnavailable": "This colour is no longer available. Choose again on the product page.",
+      "customColors": "Custom colours",
+      "photoNote": "Your photo is sent at checkout."
     },
     "carousel": {
       "region": "Product catalogue",

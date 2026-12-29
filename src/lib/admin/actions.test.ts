@@ -67,7 +67,7 @@ const product = {
   is_active: true, sort_order: 0,
 };
 const coupon = { code: 'VERAO10', discount_type: 'percent', percent_off: 10, amount_off_cad_cents: null, starts_at: null, expires_at: null, max_uses: null, is_active: true };
-const PRODUCT_COLUMNS = [...Object.keys(productSpecificationsSchema.parse({})), 'description_en', 'description_fr', 'description_pt', 'extra_image_paths', 'image_path', 'is_active', 'model_bytes', 'model_path', 'name_en', 'name_fr', 'name_pt', 'price_cad_cents', 'sort_order'].sort();
+const PRODUCT_COLUMNS = [...Object.keys(productSpecificationsSchema.parse({})), 'custom_colors', 'customer_photo', 'description_en', 'description_fr', 'description_pt', 'extra_image_paths', 'image_path', 'is_active', 'model_bytes', 'model_path', 'name_en', 'name_fr', 'name_pt', 'photo_colors', 'price_cad_cents', 'sort_order'].sort();
 const COUPON_COLUMNS = ['amount_off_cad_cents', 'code', 'discount_type', 'expires_at', 'is_active', 'max_uses', 'percent_off', 'starts_at'];
 const writes = () => state.calls.filter((call) => call.op !== 'select');
 const keys = (value: unknown) => Object.keys(value as object).sort();
@@ -128,7 +128,7 @@ test('product actions save product and colour rows in one RPC without writing pe
     assert.equal(keys(write.payload).some((key) => key.startsWith('colors')), false);
     assert.equal((write.payload as typeof input).name_en, product.name_en);
   }
-  assert.deepEqual(state.colorCalls, Array(2).fill(input.colors.map((color) => ({ ...color, hex: color.hex.toUpperCase() }))));
+  assert.deepEqual(state.colorCalls, Array(2).fill(input.colors.map((color) => ({ ...color, hex: color.hex.toUpperCase(), extra_hexes: [] }))));
   assert.deepEqual(writes().map((write) => write.filter), [['id', null], ['id', ID]]);
 });
 
@@ -267,20 +267,44 @@ test('on a database without the French migration, the save is retried once in th
   let attempt = 0;
   state.answers['products.save'] = { data: ID };
   const answers = state.answers;
-  // First answer: the old RPC refuses the French keys. Second: success.
-  Object.defineProperty(answers, 'products.save', { configurable: true, get: () => (++attempt === 1
+  // That database also lacks the newer options: the first two shapes are refused, the third saves.
+  Object.defineProperty(answers, 'products.save', { configurable: true, get: () => (++attempt <= 2
     ? { data: null, error: { code: '22023', message: 'Unsupported product column' }, status: 400 }
     : { data: ID }) });
   const input = { ...product, name_fr: 'Vase FR', colors: [{ name: 'Verde', hex: '#556b2f', locale: 'pt' }, { name: 'Vert', hex: null, locale: 'fr' }] };
   assert.deepEqual(await createProduct(input), { ok: true });
   const saves = writes();
-  assert.equal(saves.length, 2);
-  const legacy = saves[1].payload as Record<string, unknown>;
+  assert.equal(saves.length, 3);
+  const legacy = saves[2].payload as Record<string, unknown>;
   assert.equal(Object.keys(legacy).some((key) => key.endsWith('_fr')), false);
   assert.equal(legacy.name_es, product.name_en);
   assert.equal(legacy.description_es, product.description_en);
-  assert.deepEqual(state.colorCalls[1], [{ name: 'Verde', hex: '#556B2F', locale: 'pt' }]);
+  assert.deepEqual(state.colorCalls[2], [{ name: 'Verde', hex: '#556B2F', locale: 'pt' }]);
   delete answers['products.save'];
+});
+
+test('before the options migration, a product without options saves without the new keys', async () => {
+  state.admin = { id: 'admin' };
+  let attempt = 0;
+  Object.defineProperty(state.answers, 'products.save', { configurable: true, get: () => (++attempt === 1
+    ? { data: null, error: { code: '22023', message: 'Unsupported product column' }, status: 400 }
+    : { data: ID }) });
+  assert.deepEqual(await createProduct({ ...product, colors: [{ name: 'Verde', hex: '#556b2f', locale: 'pt' }] }), { ok: true });
+  const saves = writes();
+  assert.equal(saves.length, 2);
+  assert.deepEqual(keys(saves[1].payload), PRODUCT_COLUMNS.filter((key) => !['custom_colors', 'customer_photo', 'photo_colors'].includes(key)));
+  assert.deepEqual(state.colorCalls[1], [{ name: 'Verde', hex: '#556B2F', locale: 'pt' }]);
+});
+
+test('before the options migration, a product that uses them is refused instead of losing them', async () => {
+  state.admin = { id: 'admin' };
+  state.answers['products.save'] = { data: null, error: { code: '22023', message: 'Unsupported product column' }, status: 400 };
+  for (const change of [{ customer_photo: true }, { custom_colors: true }, { colors: [{ name: 'Azul/branco', hex: '#0000FF', extra_hexes: ['#FFFFFF'], locale: 'pt' }] },
+    { colors: [{ name: 'Preto', hex: '#000000', locale: 'pt' }], photo_colors: { [product.image_path]: ['#000000'] } }]) {
+    state.calls = [];
+    assert.deepEqual(await createProduct({ ...product, ...change }), { ok: false, code: 'schema' });
+    assert.equal(writes().length, 1);
+  }
 });
 
 test('other refusals of the save are not retried', async () => {

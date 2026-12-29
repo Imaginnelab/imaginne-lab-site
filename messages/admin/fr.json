@@ -190,10 +190,24 @@
       "removeColor": "Retirer la couleur {name}",
       "colorNameRequired": "Saisissez un nom pour la couleur.",
       "colorDuplicate": "Cette couleur a déjà été ajoutée.",
-      "colorLimit": "La limite de couleurs est atteinte."
+      "colorLimit": "La limite de couleurs est atteinte.",
+      "addTone": "Ajouter une teinte",
+      "removeTone": "Retirer la teinte {n}",
+      "toneLabel": "Teinte {n}",
+      "tonesHint": "Une couleur peut combiner jusqu’à 4 teintes (ex. : bleu et blanc) : la pastille est partagée entre elles."
     },
     "schemaMissing": "Les nouveaux champs doivent encore être configurés dans la base de données. Rien n’a été enregistré ; réessayez après la migration.",
-    "coverHint": "Choisissez « Utiliser comme photo principale » sur une photo, puis enregistrez le produit. Elle apparaîtra en premier sur l’accueil, le catalogue et la fiche du produit."
+    "coverHint": "Choisissez « Utiliser comme photo principale » sur une photo, puis enregistrez le produit. Elle apparaîtra en premier sur l’accueil, le catalogue et la fiche du produit.",
+    "options": {
+      "title": "Options d’achat",
+      "customerPhoto": "Réalisé à partir de la photo du client",
+      "customerPhotoHint": "À la finalisation, avant de payer, le client envoie de 1 à 4 photos, avec un petit guide pour bien les choisir. Les photos apparaissent dans la commande.",
+      "customColors": "Accepte des couleurs personnalisées",
+      "customColorsHint": "En plus des couleurs proposées, le client peut décrire les couleurs souhaitées (ou une seule). Le texte apparaît dans la commande."
+    },
+    "photoColors": "Couleurs de cette photo",
+    "photoColorsLabel": "Couleurs montrées sur la photo {n}",
+    "photoColorsHint": "Cochez les couleurs que montre chaque photo : en choisissant une couleur sur la fiche produit, seules ses photos s’affichent. Les photos non cochées s’affichent avec toutes les couleurs."
   },
   "coupons": {
     "colCode": "Code",
