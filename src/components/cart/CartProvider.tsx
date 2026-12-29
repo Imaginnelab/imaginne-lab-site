@@ -5,13 +5,13 @@ import dynamic from 'next/dynamic';
 import type { Dictionary } from '@/i18n/dictionaries';
 import type { Locale } from '@/i18n/config';
 import { addToCart, cartSnapshot, serverCartSnapshot, subscribeCart } from '@/lib/cart/store';
-import type { CartLine } from '@/lib/cart/state';
+import type { CartLine, CustomChoice } from '@/lib/cart/state';
 
 const loadDrawer = () => import('./CartDrawer');
 const CartDrawer = dynamic(loadDrawer, { ssr: false });
 // Fetches the drawer's code ahead (pointer over the cart, focus, or idle time), so it opens at once.
 export const preloadCartDrawer = () => { void loadDrawer().catch(() => undefined); };
-type CartContextValue = { lines: CartLine[]; open: () => void; opening: boolean; add: (id: string, quantity: number, colorId?: string | null, custom?: string | null) => boolean };
+type CartContextValue = { lines: CartLine[]; open: () => void; opening: boolean; add: (id: string, quantity: number, colorId?: string | null, custom?: CustomChoice | null) => boolean };
 const CartContext = createContext<CartContextValue | null>(null);
 export function useCart() {
   const cart = useContext(CartContext);
@@ -30,7 +30,7 @@ export function CartProvider({ children, locale, copy }: { children: ReactNode; 
     const handle = idle(preloadCartDrawer);
     return () => cancel(handle);
   }, []);
-  const add = (id: string, quantity: number, colorId: string | null = null, custom: string | null = null) => {
+  const add = (id: string, quantity: number, colorId: string | null = null, custom: CustomChoice | null = null) => {
     const added = addToCart(id, quantity, colorId, custom);
     if (added) open();
     return added;

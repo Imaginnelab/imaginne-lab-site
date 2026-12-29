@@ -1,6 +1,6 @@
 'use client';
 
-import { addLine, CART_KEY, cartLineKey, parseCart, setLinePhotos, setLineQuantity, subtractPurchasedLines, type CartLine, type CartLineRef, type CartPurchase } from './state';
+import { addLine, CART_KEY, cartLineKey, parseCart, setLinePhotos, setLineQuantity, subtractPurchasedLines, type CartLine, type CartLineRef, type CartPurchase, type CustomChoice } from './state';
 
 const empty: CartLine[] = [];
 let lines: CartLine[] = empty;
@@ -32,7 +32,7 @@ function save(next: CartLine[]) {
   try { localStorage.setItem(CART_KEY, JSON.stringify(lines)); } catch { memoryOnly = true; }
   notify();
 }
-export function addToCart(id: string, quantity: number, colorId: string | null = null, custom: string | null = null): boolean {
+export function addToCart(id: string, quantity: number, colorId: string | null = null, custom: CustomChoice | null = null): boolean {
   read();
   const next = addLine(lines, id, quantity, colorId, custom);
   if (next === lines) return false;

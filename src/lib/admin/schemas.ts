@@ -1,5 +1,6 @@
 import { z } from '@/lib/zod';
 import { productSpecificationsSchema } from '@/lib/products/specifications-schema';
+import { MODEL_MAX_BYTES } from '@/lib/products/model-limits';
 import { productColorsSchema, TONE_KEY } from '@/lib/products/colors';
 
 // What the admin may write, with exactly the limits the database enforces (supabase/migrations).
@@ -10,7 +11,7 @@ import { productColorsSchema, TONE_KEY } from '@/lib/products/colors';
 export const MAX_PRICE_CENTS = 100_000_000;
 export const MAX_EXTRA_PHOTOS = 5;
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
-export const MAX_MODEL_BYTES = 15 * 1024 * 1024;
+export const MAX_MODEL_BYTES = MODEL_MAX_BYTES;
 export const COUPON_CODE = /^[A-Z0-9][A-Z0-9_-]{2,31}$/;
 
 // Object path inside a storage bucket: never a URL, never a way out of the bucket.

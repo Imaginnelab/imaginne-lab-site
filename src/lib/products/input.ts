@@ -13,9 +13,13 @@ export const productIdSchema = z.string().uuid();
 
 export const MAX_CART_ITEMS = 50;
 export const MAX_CART_QUANTITY = 99;
-// Colours the buyer describes for a product that accepts them ("blue and pink", "all white").
-export const MAX_CUSTOM_COLORS = 120;
-export const customColorsSchema = z.string().trim().min(1).max(MAX_CUSTOM_COLORS).regex(/^[^\x00-\x1f\x7f]+$/);
+// Custom colours: up to four of the studio's filaments (public.filaments), chosen by the buyer for a
+// product that accepts them, and an optional note on how to use them ("base blue, lid pink").
+export const MAX_CUSTOM_FILAMENTS = 4;
+export const MAX_CUSTOM_NOTE = 200;
+export const customFilamentsSchema = z.array(productIdSchema).min(1).max(MAX_CUSTOM_FILAMENTS)
+  .refine((ids) => new Set(ids).size === ids.length);
+export const customNoteSchema = z.string().trim().min(1).max(MAX_CUSTOM_NOTE).regex(/^[^\x00-\x08\x0b-\x1f\x7f]+$/);
 // Photos the buyer sends for a product made from them: "<buyer id>/<upload ticket>.<ext>" in the
 // private order-photos bucket (see 20261229_product_options).
 export const MAX_ORDER_PHOTOS = 4;
@@ -26,14 +30,16 @@ export const cartLineSchema = z.object({
   id: productIdSchema,
   quantity: z.number().int().min(1).max(MAX_CART_QUANTITY),
   colorId: productIdSchema.nullable().optional(),
-  custom: customColorsSchema.optional(),
+  filaments: customFilamentsSchema.optional(),
+  note: customNoteSchema.optional(),
   photos: z.array(orderPhotoPathSchema).max(MAX_ORDER_PHOTOS).refine((paths) => new Set(paths).size === paths.length).optional(),
 }).strict()
-  // Either a colour of the list or colours of the buyer's own, never both.
-  .refine((line) => !(line.colorId && line.custom));
-// One line per product, colour and custom colours. The photos belong to the line.
-export const cartLineKey = (line: { id: string; colorId?: string | null; custom?: string | null }) =>
-  line.id + ':' + (line.colorId ?? '') + (line.custom ? ':' + line.custom.toLowerCase() : '');
+  // Either a colour of the list or filaments of the buyer's choice, never both; a note only with filaments.
+  .refine((line) => !(line.colorId && line.filaments) && !(line.note && !line.filaments));
+// One line per product, colour, or set of filaments and note. The photos belong to the line.
+export type CartLineIdentity = { id: string; colorId?: string | null; filaments?: readonly string[] | null; note?: string | null };
+export const cartLineKey = (line: CartLineIdentity) =>
+  line.id + ':' + (line.colorId ?? '') + (line.filaments?.length ? ':' + line.filaments.join('+') + ':' + (line.note ?? '').toLowerCase() : '');
 export const cartSchema = z.array(cartLineSchema).max(MAX_CART_ITEMS)
   .refine((lines) => new Set(lines.map(cartLineKey)).size === lines.length);
 export const cartProductsSchema = z.object({

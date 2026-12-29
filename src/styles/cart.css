@@ -44,6 +44,9 @@
 .cart-item-price { margin: .5rem 0 .75rem; font-weight: 600; }
 .cart-item-color { display: flex; align-items: center; gap: .4rem; margin-top: .5rem; font-size: .85rem; color: var(--ink-soft); overflow-wrap: anywhere; }
 .cart-color-swatch { width: 16px; height: 16px; flex: none; border: 1px solid var(--border-strong); border-radius: 50%; background: var(--bg-sunken); }
+.cart-custom-colours { flex-wrap: wrap; column-gap: .6rem; }
+.cart-custom-filament { display: inline-flex; align-items: center; gap: .3rem; }
+.cart-custom-note { overflow-wrap: anywhere; }
 .cart-item-color-error { margin-top: .5rem; font-size: .8rem; color: var(--ink-soft); }
 .cart-remove { grid-column: 1 / -1; justify-self: end; min-height: 44px; border: 0; padding: .5rem .25rem; background: none; color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; font: inherit; font-size: .85rem; cursor: pointer; }
 .cart-unavailable { grid-column: 1 / -1; color: var(--ink-soft); }

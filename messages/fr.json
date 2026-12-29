@@ -414,11 +414,18 @@
       "more": "Vous aimerez aussi",
       "visitStore": "Voir toutes les pièces Imaginne Lab",
       "closeZoom": "Fermer la photo",
-      "customColors": "Couleurs personnalisées",
-      "customColorsLabel": "Quelles couleurs souhaitez-vous ?",
-      "customColorsHint": "Indiquez les couleurs et leur place, ou une seule couleur pour toute la pièce. Jusqu’à 120 caractères.",
-      "customColorsPlaceholder": "Ex. : base bleue et couvercle rose",
-      "customColorsMissing": "Décrivez les couleurs souhaitées.",
+      "custom": {
+        "option": "Couleurs personnalisées",
+        "label": "Choisissez les couleurs de filament",
+        "hint": "Choisissez jusqu’à {max} de nos filaments ; nous les lisons dans l’ordre où vous les choisissez.",
+        "chosen": "{count} sur {max} choisies",
+        "missing": "Choisissez au moins une couleur de filament.",
+        "addNote": "Ajouter une remarque",
+        "noteLabel": "Remarque (facultatif)",
+        "noteHint": "Où va chaque couleur, par exemple. Jusqu’à {max} caractères.",
+        "notePlaceholder": "Ex. : base bleue et couvercle rose",
+        "removeNote": "Retirer la remarque"
+      },
       "photoNote": "Réalisé à partir de votre photo : vous l’envoyez à la finalisation de la commande, avant de payer."
     },
     "checkout": {
@@ -591,6 +598,7 @@
       "chooseColor": "Choisissez une couleur sur la page du produit.",
       "colorUnavailable": "Cette couleur n’est plus disponible. Choisissez de nouveau sur la page du produit.",
       "customColors": "Couleurs personnalisées",
+      "customNote": "Remarque",
       "photoNote": "Votre photo est envoyée à la finalisation de la commande."
     },
     "carousel": {

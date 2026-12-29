@@ -1,9 +1,10 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type BrowserContext } from '@playwright/test';
 
-// A picture frame (fixture): made from the buyer's photo, open to custom colours, with a colour of
-// two tones and photos linked to each colour.
+// A picture frame (fixture): made from the buyer's photo, open to custom colours (the studio's
+// filaments), with a colour of two tones and photos linked to each colour.
 const frame = '10000000-0000-4000-8000-000000000006';
+const red = '60000000-0000-4000-8000-000000000001', green = '60000000-0000-4000-8000-000000000002', yellow = '60000000-0000-4000-8000-000000000003';
 const buyer = '20000000-0000-4000-8000-000000000004';
 const framePath = '/pt/products/' + frame + '/';
 
@@ -34,32 +35,68 @@ test('a colour of two tones shows a split swatch, and choosing a colour shows on
   await page.getByRole('radio', { name: 'Cores personalizadas', exact: true }).check();
   await expect(thumbnails).toHaveCount(3);
   await expect(page.locator('.product-photo-note')).toContainText('Feito a partir da sua foto');
-  await page.getByLabel('Quais cores você quer?').fill('Moldura verde e fundo roxo');
+  await page.getByRole('button', { name: 'Verde', exact: true }).click();
+  await page.getByRole('button', { name: 'Vermelho', exact: true }).click();
   await page.locator('.product-detail-grid').screenshot({ path: 'test-results/store-product-options.png', animations: 'disabled' });
 });
 
-test('custom colours are described by the buyer and kept as their own cart line', async ({ page }) => {
+test('custom colours are picked among the active filaments (up to four), with an optional note, as their own cart line', async ({ page }) => {
   await page.goto(framePath);
   const add = page.getByRole('button', { name: 'Adicionar ao carrinho', exact: true });
   await page.getByRole('radio', { name: 'Cores personalizadas', exact: true }).check();
+  const picker = page.locator('.product-filaments');
+  // Only active filaments; nothing to type a colour into.
+  await expect(picker.getByRole('button')).toHaveText(['Vermelho', 'Verde', 'Amarelo']);
+  await expect(page.locator('.product-custom-colours input[type="text"]')).toHaveCount(0);
   await add.click();
-  await expect(page.locator('.product-colour-options .product-field-error')).toContainText('Descreva as cores');
-  await page.getByLabel('Quais cores você quer?').fill('Moldura verde e fundo roxo');
+  await expect(page.locator('.product-colour-options .product-field-error')).toContainText('Escolha pelo menos uma cor de filamento');
+  await picker.getByRole('button', { name: 'Verde', exact: true }).click();
+  await picker.getByRole('button', { name: 'Vermelho', exact: true }).click();
+  await expect(picker.getByRole('button', { name: 'Verde', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.product-filaments-count')).toHaveText('2 de 4 escolhidas');
+  await expect(page.locator('.product-colour-chosen')).toHaveText('Verde, Vermelho');
+  // The note opens on demand, like the coupon at checkout.
+  await expect(page.getByLabel('Observação (opcional)')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Adicionar observação', exact: true }).click();
+  await expect(page.getByLabel('Observação (opcional)')).toBeFocused();
+  await page.getByLabel('Observação (opcional)').fill('Moldura verde, detalhes em vermelho');
   await add.click();
   const line = page.locator('.cart-item');
   await expect(line).toHaveCount(1);
   await expect(line).toContainText('Cores personalizadas');
-  await expect(line).toContainText('Moldura verde e fundo roxo');
+  await expect(line.locator('.cart-custom-filament')).toHaveText(['Verde', 'Vermelho']);
+  await expect(line).toContainText('Observação: Moldura verde, detalhes em vermelho');
   await expect(line).toContainText('Sua foto é enviada na finalização da compra.');
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('imaginne-cart-v1')!)))
-    .toEqual([{ id: frame, quantity: 1, custom: 'Moldura verde e fundo roxo' }]);
+    .toEqual([{ id: frame, quantity: 1, filaments: [green, red], note: 'Moldura verde, detalhes em vermelho' }]);
+});
+
+test('at most four filaments; a hidden or unknown filament is never accepted', async ({ page }) => {
+  await page.addInitScript(({ frame }) => {
+    if (!sessionStorage.getItem('seeded')) {
+      sessionStorage.setItem('seeded', '1');
+      // A filament hidden by the studio meanwhile (Roxo) and one that never existed.
+      localStorage.setItem('imaginne-cart-v1', JSON.stringify([{ id: frame, quantity: 1, filaments: ['60000000-0000-4000-8000-000000000004'] },
+        { id: frame, quantity: 1, filaments: ['60000000-0000-4000-8000-000000000099'] }]));
+    }
+  }, { frame });
+  await page.goto('/pt/checkout/');
+  await expect(page.locator('.checkout-item')).toHaveCount(2);
+  for (const item of await page.locator('.checkout-item').all()) await expect(item).toContainText('Selecione uma cor na página do produto');
+  await page.goto(framePath);
+  await page.getByRole('radio', { name: 'Cores personalizadas', exact: true }).check();
+  const picker = page.locator('.product-filaments');
+  for (const name of ['Vermelho', 'Verde', 'Amarelo']) await picker.getByRole('button', { name, exact: true }).click();
+  await expect(page.locator('.product-filaments-count')).toHaveText('3 de 4 escolhidas');
+  await picker.getByRole('button', { name: 'Verde', exact: true }).click();
+  await expect(picker.getByRole('button', { name: 'Verde', exact: true })).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('checkout asks for the buyer photo, sends it privately and the order keeps it', async ({ page, context, request }) => {
   await signInLocally(context, buyer);
-  await page.addInitScript(({ frame }) => {
-    if (!localStorage.getItem('imaginne-cart-v1')) localStorage.setItem('imaginne-cart-v1', JSON.stringify([{ id: frame, quantity: 1, custom: 'Verde e roxo' }]));
-  }, { frame });
+  await page.addInitScript(({ frame, yellow, green }) => {
+    if (!localStorage.getItem('imaginne-cart-v1')) localStorage.setItem('imaginne-cart-v1', JSON.stringify([{ id: frame, quantity: 1, filaments: [yellow, green], note: 'Fundo amarelo' }]));
+  }, { frame, yellow, green });
   await page.goto('/pt/checkout/');
   const field = page.getByRole('group', { name: 'Suas fotos' });
   await expect(field).toBeVisible();
@@ -93,8 +130,9 @@ test('checkout asks for the buyer photo, sends it privately and the order keeps 
   await expect(page).toHaveURL(/localhost:4312\/checkout\/cs_test_/);
   const checkoutId = new URL(page.url()).pathname.split('/').at(-1);
   const items = await (await request.get('http://127.0.0.1:4312/v1/checkout/sessions/' + checkoutId + '/line_items')).json();
-  expect(items.data[0].description).toContain('Cores personalizadas: Verde e roxo');
-  expect(items.data[0].price.product.metadata).toMatchObject({ product_id: frame, custom_colors: 'Verde e roxo', customer_photos: stored[0].path });
+  expect(items.data[0].description).toContain('Cores personalizadas: Amarelo, Verde (Observação: Fundo amarelo)');
+  expect(items.data[0].price.product.metadata).toMatchObject({ product_id: frame, color_id: '', custom_filaments: yellow + ',' + green,
+    custom_colors: 'Amarelo #F4C430, Verde #2A9D3F', custom_note: 'Fundo amarelo', customer_photos: stored[0].path });
   await page.getByRole('button', { name: 'Complete test payment' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pagamento confirmado');
   await page.getByRole('link', { name: 'Ver detalhes do pedido', exact: true }).click();
@@ -109,9 +147,9 @@ test('a photo of someone else, or one never uploaded, cannot be used to pay', as
   const foreign = '20000000-0000-4000-8000-000000000001/50000000-0000-4000-8000-000000000001.jpg';
   const unknown = buyer + '/50000000-0000-4000-8000-000000000002.jpg';
   for (const path of [foreign, unknown]) {
-    await page.addInitScript(({ frame, path }) => {
-      localStorage.setItem('imaginne-cart-v1', JSON.stringify([{ id: frame, quantity: 1, custom: 'Azul', photos: [path] }]));
-    }, { frame, path });
+    await page.addInitScript(({ frame, path, red }) => {
+      localStorage.setItem('imaginne-cart-v1', JSON.stringify([{ id: frame, quantity: 1, filaments: [red], photos: [path] }]));
+    }, { frame, path, red });
     await page.goto('/pt/checkout/');
     await page.getByLabel('Nome do destinatário', { exact: true }).fill('Test Recipient');
     await page.getByLabel('Endereço', { exact: true }).fill('123 Test Street');

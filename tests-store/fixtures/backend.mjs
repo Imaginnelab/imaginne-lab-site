@@ -23,7 +23,7 @@ const product = {
 };
 const quote = { ...product, id: '10000000-0000-4000-8000-000000000002', price_cad_cents: null, model_path: null, model_bytes: null,
   name_en: 'Custom vase', name_pt: 'Vaso personalizado', name_fr: 'Vase personnalisé', name_es: 'Florero personalizado', extra_image_paths: [], stock_quantity: 0 };
-// A picture frame: the buyer sends their photo, may describe their own colours, and has a colour
+// A picture frame: the buyer sends their photo, may pick the studio's filaments, and has a colour
 // of two tones. Each colour has its photos. Only read by its id, so no list or count changes.
 const frame = { ...product, id: '10000000-0000-4000-8000-000000000006', model_path: null, model_bytes: null, stock_quantity: null,
   name_en: 'Photo frame', name_pt: 'Quadro com foto', name_fr: 'Cadre photo', name_es: 'Cuadro con foto',
@@ -35,6 +35,11 @@ const frame = { ...product, id: '10000000-0000-4000-8000-000000000006', model_pa
 // Draco decoder, which the site serves itself (the CSP refuses Google's CDN).
 const dracoBox = { ...product, id: '10000000-0000-4000-8000-000000000007', model_path: 'draco-cube.glb', model_bytes: 800,
   name_en: 'Compressed box', name_pt: 'Caixa comprimida', name_fr: 'Boîte compressée', name_es: 'Caja comprimida', extra_image_paths: [] };
+// The studio's filaments (public.filaments): buyers see only the active ones; the admin sees all.
+const filaments = [
+  ['Vermelho', 'Red', 'Rouge', '#D62828', 0, true], ['Verde', 'Green', 'Vert', '#2A9D3F', 1, true],
+  ['Amarelo', 'Yellow', '', '#F4C430', 2, true], ['Roxo', 'Purple', 'Violet', '#6A2C91', 3, false],
+].map(([name_pt, name_en, name_fr, hex, sort_order, is_active], index) => ({ id: '60000000-0000-4000-8000-00000000000' + (index + 1), name_pt, name_en, name_fr, hex, sort_order, is_active }));
 // The buyers' photos (bucket order-photos): upload tickets handed out, and the files stored.
 const photoTickets = new Map();
 const orderPhotos = new Map();
@@ -142,6 +147,8 @@ createServer(async (request, response) => {
           images: [], metadata: { product_id: form.get(`line_items[${i}][price_data][product_data][metadata][product_id]`),
             color_id: form.get(`line_items[${i}][price_data][product_data][metadata][color_id]`),
             custom_colors: form.get(`line_items[${i}][price_data][product_data][metadata][custom_colors]`),
+            custom_filaments: form.get(`line_items[${i}][price_data][product_data][metadata][custom_filaments]`),
+            custom_note: form.get(`line_items[${i}][price_data][product_data][metadata][custom_note]`),
             customer_photos: form.get(`line_items[${i}][price_data][product_data][metadata][customer_photos]`),
             product_image: form.get(`line_items[${i}][price_data][product_data][metadata][product_image]`) } } } });
     }
@@ -339,6 +346,25 @@ createServer(async (request, response) => {
     writes.push(body);
     response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify([{ id: product.id, ...body }])); return;
   }
+  if (url.pathname === '/rest/v1/filaments' && ['POST', 'PATCH', 'DELETE'].includes(request.method)) {
+    // RLS: only the administrator writes.
+    const admin = request.headers.authorization?.endsWith('.isolated') && currentUserId === user.id;
+    const body = request.method === 'DELETE' ? {} : await readBody(request);
+    const id = url.searchParams.get('id')?.slice(3);
+    const index = filaments.findIndex((row) => row.id === id);
+    let rows = [];
+    if (admin && request.method === 'POST') {
+      if (filaments.some((row) => row.name_pt.trim().toLowerCase() === String(body.name_pt).trim().toLowerCase())) {
+        response.writeHead(409, { 'Content-Type': 'application/json' }); response.end(JSON.stringify({ code: '23505', message: 'duplicate' })); return;
+      }
+      const row = { id: crypto.randomUUID(), name_fr: '', is_active: true, sort_order: 0, ...body };
+      filaments.push(row); rows = [{ id: row.id }];
+    } else if (admin && index >= 0 && request.method === 'PATCH') { Object.assign(filaments[index], body); rows = [{ id }]; }
+    else if (admin && index >= 0) { filaments.splice(index, 1); rows = [{ id }]; }
+    if (admin) writes.push({ table: 'filaments', method: request.method, id: id ?? rows[0]?.id, ...body });
+    response.writeHead(admin ? 200 : 403, { 'Content-Type': 'application/json' });
+    response.end(JSON.stringify(admin ? rows : { code: '42501', message: 'permission denied' })); return;
+  }
   if (url.pathname === '/rest/v1/saved_addresses') {
     // RLS: each account reads and writes only its own rows; signed-out callers see none.
     const signedIn = request.headers.authorization?.endsWith('.isolated');
@@ -441,6 +467,14 @@ createServer(async (request, response) => {
   else if (url.pathname === '/auth/v1/user') data = { ...user, factors: currentUserId === user.id ? mfaFactors : [], id: currentUserId, email: currentUserId === user.id ? user.email : [LONG_IDENTITY.id, LONG_IDENTITY.maintenanceId].includes(currentUserId) ? LONG_IDENTITY.email : 'customer-' + currentUserId.slice(-1) + '@isolated.test' };
   else if (url.pathname === '/rest/v1/users') data = { full_name: currentUserId === user.id ? 'Isolated Admin' : [LONG_IDENTITY.id, LONG_IDENTITY.maintenanceId].includes(currentUserId) ? LONG_IDENTITY.name : 'Cliente Teste', is_admin: currentUserId === user.id };
   else if (url.pathname === '/rest/v1/coupons') data = [];
+  else if (url.pathname === '/rest/v1/filaments') {
+    // RLS: everybody reads the active ones; the administrator reads them all.
+    const admin = request.headers.authorization?.endsWith('.isolated') && currentUserId === user.id;
+    let rows = filaments.filter((row) => row.is_active || admin);
+    if (url.searchParams.get('is_active') === 'eq.true') rows = rows.filter((row) => row.is_active);
+    rows = [...rows].sort((a, b) => a.sort_order - b.sort_order || a.name_pt.localeCompare(b.name_pt));
+    data = request.headers.prefer?.includes('count=exact') ? pageOf(url, response, rows) : rows;
+  }
   else if (url.pathname === '/__contact') data = contactMessages;
   else if (url.pathname === '/rest/v1/contact_messages') {
     // RLS: only the administrator reads; everybody else sees nothing.

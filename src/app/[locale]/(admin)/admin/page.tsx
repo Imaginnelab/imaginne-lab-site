@@ -2,7 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import { getAdminDictionary } from '@/i18n/admin-dictionaries';
 import { isLocale, localePath } from '@/i18n/config';
 import { requireAdminPage } from '@/lib/admin/guard';
-import { listCoupons, listProducts, maintenanceState, mostViewedProductId } from '@/lib/admin/queries';
+import { listCoupons, listFilaments, listProducts, maintenanceState, mostViewedProductId } from '@/lib/admin/queries';
 import { AdminTabs } from '@/components/admin/AdminTabs';
 import { MfaPolicyCard } from '@/components/admin/security/MfaPolicyCard';
 import { EmailAlert } from '@/components/admin/EmailAlert';
@@ -17,6 +17,7 @@ import { randomUUID } from 'node:crypto';
 import '@/styles/orders.css';
 import { ProductsPanel } from '@/components/admin/ProductsPanel';
 import { CouponsPanel } from '@/components/admin/CouponsPanel';
+import { FilamentsPanel } from '@/components/admin/FilamentsPanel';
 import { MaintenanceCard } from '@/components/admin/MaintenanceCard';
 import { AdminSessionRefresh } from '@/components/admin/AdminSessionRefresh';
 import { EmailText } from '@/components/site/EmailText';
@@ -38,8 +39,8 @@ export default async function AdminPage({ params, searchParams }: Props) {
   if (typeof lang === 'string' && isLocale(lang) && lang !== locale) redirect(localePath(lang, '/admin'));
   // The layout already refuses visitors; a page must not depend on that alone.
   const user = await requireAdminPage(locale);
-  const [t, products, coupons, maintenance, star, now, sections] = await Promise.all([
-    getAdminDictionary(locale), listProducts().catch(() => null), listCoupons().catch(() => null),
+  const [t, products, coupons, filaments, maintenance, star, now, sections] = await Promise.all([
+    getAdminDictionary(locale), listProducts().catch(() => null), listCoupons().catch(() => null), listFilaments().catch(() => null),
     maintenanceState().catch(() => null), mostViewedProductId().catch(() => null), requestTime(), adminSectionTabs(locale),
   ]);
   const m = t.interface;
@@ -79,13 +80,14 @@ export default async function AdminPage({ params, searchParams }: Props) {
             }} />
           </div>
           <MfaPolicyCard key={String(user.mfaRequired) + user.mfa} required={user.mfaRequired} verified={user.mfa} copy={t.security} mfaCopy={t.mfa} />
-          <AdminTabs locale={locale} copy={{ tabs: m.tabs, tabProducts: m.tabProducts, tabCoupons: m.tabCoupons, tabCount: m.tabCount,
+          <AdminTabs locale={locale} copy={{ tabs: m.tabs, tabProducts: m.tabProducts, tabCoupons: m.tabCoupons, tabFilaments: m.tabFilaments, tabCount: m.tabCount,
             tabLoading: m.tabLoading, tabFailed: m.tabFailed, tabRetry: m.tabRetry }} initial={tab} sections={sections} drawing={randomUUID()}
             section={isAdminSection(tab) ? { name: tab, node: <Suspense fallback={<AdminPanelLoading label={fill(m.tabLoading, { label })} />}>
               <AdminSection locale={locale} tab={tab} query={query} /></Suspense> } : null}
-            initialCounts={{ products: products?.total ?? null, coupons: coupons?.total ?? null }}
+            initialCounts={{ products: products?.total ?? null, coupons: coupons?.total ?? null, filaments: filaments?.total ?? null }}
             products={<ProductsPanel locale={locale} copy={t.products} pager={t.pager} menuLabel={m.rowActions} initial={products} mostViewedId={star} />}
-            coupons={<CouponsPanel locale={locale} copy={t.coupons} pager={t.pager} menuLabel={m.rowActions} initial={coupons} initialNow={now} />} />
+            coupons={<CouponsPanel locale={locale} copy={t.coupons} pager={t.pager} menuLabel={m.rowActions} initial={coupons} initialNow={now} />}
+            filaments={<FilamentsPanel locale={locale} copy={t.filaments} pager={t.pager} menuLabel={m.rowActions} initial={filaments} />} />
         </section>
       </div>
     </>

@@ -1,5 +1,6 @@
 export const MODEL_TYPE = 'model/gltf-binary';
-export const MAX_MODEL_BYTES = 15 * 1024 * 1024;
+import { MODEL_MAX_BYTES } from '@/lib/products/model-limits';
+export const MAX_MODEL_BYTES = MODEL_MAX_BYTES;
 export type GlbInfo = { ok: false; external?: boolean } | {
   ok: true; bytes: number; meshes: number; materials: number; textures: number;
   images: number; animations: number; skins: number; morphTargets: boolean;

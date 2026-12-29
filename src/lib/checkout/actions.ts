@@ -193,7 +193,10 @@ export async function createCheckout(input: unknown): Promise<CheckoutResult> {
           product_data: { name: (line.name + (line.colorName ? ' · ' + line.colorName : '')).slice(0, 250),
             ...(line.photo.startsWith('https://') ? { images: [line.photo] } : {}),
             metadata: { product_id: line.id, color_id: line.colorId ?? '', ...(line.photo.length <= 500 ? { product_image: line.photo } : {}),
-              ...(line.custom ? { custom_colors: line.custom } : {}),
+              // The filaments picked (ids, and names as shown when buying) and the buyer's note.
+              ...(line.customFilaments.length ? { custom_filaments: line.customFilaments.map((filament) => filament.id).join(','),
+                custom_colors: line.customFilaments.map((filament) => filament.name + ' ' + filament.hex).join(', ').slice(0, 500),
+                ...(line.note ? { custom_note: line.note } : {}) } : {}),
               // Paths in the private bucket (at most 4 × 77 characters); never a public link.
               ...(line.customerPhotos.length ? { customer_photos: line.customerPhotos.join(',') } : {}) } },
         },

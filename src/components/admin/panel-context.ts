@@ -1,6 +1,6 @@
 'use client';
 import { createContext, useCallback, useContext } from 'react';
-export type PanelName = 'products' | 'coupons';
+export type PanelName = 'products' | 'coupons' | 'filaments';
 export const PanelContext = createContext<{ active: string; publish: (name: PanelName, count: number) => void }>({
   active: 'products', publish: () => {},
 });

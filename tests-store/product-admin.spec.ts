@@ -316,12 +316,12 @@ test('the admin lists products in a table with the main photo, twenty a page, an
   await signInLocally(context);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/pt/admin/');
-  // One bar of five tabs, all on this page, each with how many items it holds.
+  // One bar of six tabs, all on this page, each with how many items it holds.
   const bar = page.locator('.admin-tabs').first();
-  await expect(bar.getByRole('tab')).toHaveText([/^Produtos\d+$/, /^Cupons\d+$/, /^Pedidos\d+\+?$/, /^Mensagens\d+$/, /^Segurança\d+$/]);
+  await expect(bar.getByRole('tab')).toHaveText([/^Produtos\d+$/, /^Cupons\d+$/, /^Filamentos\d+$/, /^Pedidos\d+\+?$/, /^Mensagens\d+$/, /^Segurança\d+$/]);
   await expect(bar.locator('a')).toHaveCount(0);
   await expect(page.locator('.admin-heading-links')).toHaveCount(0);
-  // The arrow keys go round all five; Home and End reach the ends.
+  // The arrow keys go round all six; Home and End reach the ends.
   await page.locator('#tab-products').focus();
   await page.keyboard.press('ArrowLeft');
   await expect(page.locator('#tab-security')).toBeFocused();
@@ -411,6 +411,53 @@ test('the admin lists products in a table with the main photo, twenty a page, an
   expect(phone.x + phone.width).toBeLessThanOrEqual(390);
   await page.keyboard.press('Escape');
   await page.screenshot({ path: 'test-results/admin-products-cards.png', fullPage: true });
+});
+
+test('the admin registers filaments, the only colours buyers can pick for custom colours', async ({ page, context, request }) => {
+  await signInLocally(context);
+  await page.goto('/pt/admin/?tab=filaments');
+  const panel = page.locator('#filaments');
+  await expect(panel.getByRole('heading', { name: 'Filamentos' })).toBeVisible();
+  const rows = panel.locator('#filaments-list > tr');
+  await expect(rows).toHaveCount(4);
+  await expect(rows.nth(3)).toContainText('Roxo');
+  await expect(rows.nth(3)).toHaveClass(/is-inactive/);
+  await page.locator('#filament-new').click();
+  const dialog = page.locator('#filament-dialog');
+  await expect(page.locator('#filament-name_pt')).toBeFocused();
+  // Nothing is sent while a field is wrong.
+  await page.locator('#filament-hex').fill('azul');
+  await page.locator('#filament-save').click();
+  await expect(dialog.locator('.form-error')).toHaveText('Confira os campos destacados.');
+  await expect(page.locator('#filament-name_pt')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#filament-hex')).toHaveAttribute('aria-invalid', 'true');
+  await page.locator('#filament-name_pt').fill('Azul petróleo');
+  await page.locator('#filament-name_en').fill('Petrol blue');
+  await page.locator('#filament-hex').fill('#1e6fd9');
+  await page.locator('#filament-order').fill('4');
+  await page.screenshot({ path: 'test-results/admin-filament-dialog.png', animations: 'disabled' });
+  await page.locator('#filament-save').click();
+  await expect(dialog).toHaveCount(0);
+  await expect(panel.locator('.products-notice')).toHaveText('Filamento adicionado.');
+  await expect(rows).toHaveCount(5);
+  await expect(rows.nth(4)).toContainText('Azul petróleo');
+  await expect(rows.nth(4)).toContainText('#1E6FD9');
+  const writes = await (await request.get('http://127.0.0.1:4312/__writes')).json();
+  expect(writes.at(-1)).toMatchObject({ table: 'filaments', method: 'POST', name_pt: 'Azul petróleo', name_en: 'Petrol blue', name_fr: '', hex: '#1E6FD9', sort_order: 4, is_active: true });
+  // Buyers now see it on a product with custom colours.
+  const buyer = await context.newPage();
+  await buyer.goto('/pt/products/10000000-0000-4000-8000-000000000006/');
+  await buyer.getByRole('radio', { name: 'Cores personalizadas', exact: true }).check();
+  await expect(buyer.locator('.product-filaments').getByRole('button')).toHaveText(['Vermelho', 'Verde', 'Amarelo', 'Azul petróleo']);
+  await buyer.close();
+  // Removed again, so other tests see the list they expect.
+  await page.getByRole('button', { name: 'Opções de Azul petróleo', exact: true }).click();
+  await page.getByRole('menuitem', { name: /^Excluir/ }).click();
+  await page.locator('#filament-delete').getByRole('button', { name: 'Excluir', exact: true }).click();
+  await expect(panel.locator('.products-notice')).toHaveText('Filamento excluído.');
+  await expect(rows).toHaveCount(4);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: 'test-results/admin-filaments-mobile.png', fullPage: true, animations: 'disabled' });
 });
 
 test('the product form explains the photo format and how to list a piece, folded in an accordion', async ({ page, context }) => {
