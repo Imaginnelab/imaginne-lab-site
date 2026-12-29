@@ -31,6 +31,10 @@ const frame = { ...product, id: '10000000-0000-4000-8000-000000000006', model_pa
   customer_photo: true, custom_colors: true, photo_colors: { 'frame-blue.jpg': ['#0000FF+#FFFFFF'], 'frame-black.jpg': ['#000000'] },
   colors: [['Preto', 'Black', 'Noir', '#000000', []], ['Azul e branco', 'Blue and white', 'Bleu et blanc', '#0000FF', ['#FFFFFF']]].flatMap(([pt, en, fr, hex, extra], order) =>
     [['pt', pt], ['en', en], ['fr', fr]].map(([locale, name], index) => ({ id: '30000000-0000-4000-8000-0000000001' + order + index, name, hex, extra_hexes: extra, locale, sort_order: order }))) };
+// A product whose model is Draco-compressed (as real exports often are): the viewer needs the
+// Draco decoder, which the site serves itself (the CSP refuses Google's CDN).
+const dracoBox = { ...product, id: '10000000-0000-4000-8000-000000000007', model_path: 'draco-cube.glb', model_bytes: 800,
+  name_en: 'Compressed box', name_pt: 'Caixa comprimida', name_fr: 'Boîte compressée', name_es: 'Caja comprimida', extra_image_paths: [] };
 // The buyers' photos (bucket order-photos): upload tickets handed out, and the files stored.
 const photoTickets = new Map();
 const orderPhotos = new Map();
@@ -76,6 +80,7 @@ const billingAttempts = new Map();
 const image = await readFile(new URL('../../public/assets/img/hero-vase.jpg', import.meta.url));
 // A real 3D model, so the viewer can be exercised under the site's Content Security Policy.
 const model = await readFile(new URL('../../public/assets/3d/lion-head/lion_head.glb', import.meta.url));
+const dracoModel = await readFile(new URL('./draco-cube.glb', import.meta.url));
 // A customer with a very long name and e-mail, for the layouts that must hold any length.
 // The second id sees the site in maintenance (the sign-in window then shows the account card).
 const LONG_IDENTITY = { id: '20000000-0000-4000-8000-0000000000ee', maintenanceId: '20000000-0000-4000-8000-0000000000ed', name: 'Maria Guilhermina de Albuquerque Farinela Montenegro dos Santos Oliveira',
@@ -405,6 +410,9 @@ createServer(async (request, response) => {
   if (url.pathname.startsWith('/storage/') && url.pathname.endsWith('.jpg')) {
     response.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': image.length }); response.end(request.method === 'HEAD' ? undefined : image); return;
   }
+  if (url.pathname === '/storage/v1/object/public/product-models/draco-cube.glb') {
+    response.writeHead(200, { 'Content-Type': 'model/gltf-binary', 'Content-Length': dracoModel.length }); response.end(request.method === 'HEAD' ? undefined : dracoModel); return;
+  }
   if (url.pathname.startsWith('/storage/v1/object/public/product-models/') && url.pathname.endsWith('.glb')) {
     response.writeHead(200, { 'Content-Type': 'model/gltf-binary', 'Content-Length': model.length }); response.end(request.method === 'HEAD' ? undefined : model); return;
   }
@@ -455,6 +463,7 @@ createServer(async (request, response) => {
     data = [product, quote];
     const ids = url.searchParams.get('id');
     if (ids?.includes(frame.id)) data.push(frame);
+    if (ids?.includes(dracoBox.id)) data.push(dracoBox);
     if (ids?.startsWith('in.')) data = data.filter((row) => ids.includes(row.id));
     if (ids?.startsWith('eq.')) data = data.filter((row) => ids.slice(3) === row.id);
     if (legacy) data = [{ id: '10000000-0000-4000-8000-000000000005', name_pt: 'Vaso anterior à migração', name_en: 'Legacy vase',

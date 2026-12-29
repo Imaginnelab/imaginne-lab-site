@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef } from 'react';
 import { validatedModel, type ModelItem } from '@/lib/admin/client/storage';
+import { loadModelViewer } from '@/lib/model-viewer/load';
 export function ModelPreview({ item, label }: { item: ModelItem; label: string }) {
   const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -20,7 +21,7 @@ export function ModelPreview({ item, label }: { item: ModelItem; label: string }
       // Saved models also pass SEC-002 before the viewer sees them.
       const blob = await validatedModel(item, abort.signal);
       if (disposed) return;
-      await import('@google/model-viewer');
+      await loadModelViewer();
       if (disposed) return;
       const Viewer = customElements.get('model-viewer') as (CustomElementConstructor & { modelCacheSize?: number }) | undefined;
       if (Viewer) Viewer.modelCacheSize = 0;

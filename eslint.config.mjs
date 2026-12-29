@@ -16,6 +16,9 @@ const eslintConfig = defineConfig([
     // Local worktrees of other branches and tool state.
     ".claude/**",
     ".maestri/**",
+    // Third-party decoders served as-is to <model-viewer> (copied from three's examples).
+    "public/assets/draco/**",
+    "public/assets/basis/**",
   ]),
 ]);
 
