@@ -6,10 +6,12 @@ const missing = '10000000-0000-4000-8000-000000000099';
 const productPath = '/pt/products/' + id + '/';
 const colorId = '30000000-0000-4000-8000-000000000001';
 
-test('catalogue opens localized product details, shows all public fields and defers 3D downloads', async ({ page }) => {
+test('catalogue defers 3D downloads; product details open on the 3D view and show all public fields', async ({ page }) => {
   const models: string[] = [];
   page.on('request', (request) => { if (request.url().includes('/product-models/')) models.push(request.url()); });
   await page.goto('/pt/products/');
+  await expect(page.locator('.products-name a').first()).toBeVisible();
+  expect(models).toEqual([]);
   await page.locator('.products-name a').first().click();
   await expect(page).toHaveURL(new RegExp('/pt/products/' + id + '/$'));
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Vaso escultural');
@@ -17,7 +19,17 @@ test('catalogue opens localized product details, shows all public fields and def
   await expect(page.locator('.product-purchase-price')).toContainText('49,90');
   await expect(page.getByRole('link', { name: 'Comprar agora', exact: true })).toHaveAttribute('href', '/pt/checkout/');
   await expect(page.locator('.product-thumbnail img').nth(1)).toBeVisible();
-  expect(models).toEqual([]);
+  // The 3D is the first view and starts loading at once, with the first photo standing in.
+  await expect(page.locator('.product-thumbnail').first()).toHaveClass(/product-thumbnail-model/);
+  await expect(page.locator('.product-thumbnail').first()).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.product-detail-photo model-viewer[data-ready]')).toHaveCount(1, { timeout: 30_000 });
+  expect(models.length).toBe(1);
+  // Looking at a photo and coming back keeps the loaded model instead of downloading it again.
+  await page.getByRole('button', { name: 'Foto 2: Vaso escultural', exact: true }).hover();
+  await expect(page.getByRole('button', { name: 'Foto 2: Vaso escultural', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Ver em 3D', exact: true }).click();
+  await expect(page.locator('.product-detail-photo model-viewer[data-ready]')).toBeVisible();
+  expect(models.length).toBe(1);
 });
 
 test('cart adds, changes quantities, persists after reload and restores focus after Escape', async ({ page }) => {

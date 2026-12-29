@@ -7,7 +7,7 @@ export type ModelState = {
   explicit: boolean;
 };
 export type ModelOptions = {
-  photo: HTMLElement; host: HTMLElement; url: string; poster: string; name: string; alt: string;
+  photo: HTMLElement; host: HTMLElement; url: string; name: string; alt: string;
   bytes: number | null; interest: () => void; notify: (state: ModelState) => void;
 };
 export type ModelController = { select: (selected: boolean) => void; open: () => void; dispose: () => void };
@@ -200,8 +200,10 @@ export function mountProductModel(options: ModelOptions): ModelController {
     },
     eligible() {
       job.visibility();
-      return !job.disposed && options.photo.isConnected && job.visible && job.selected && !document.hidden &&
-        (job.explicit || (job.wellVisible && performance.now() - Math.max(lastMotion, job.visibleSince, job.selectedSince) >= DWELL));
+      if (job.disposed || !options.photo.isConnected || document.hidden) return false;
+      // A load the shopper asked for keeps going while they look at a photo, so the 3D is there when they come back.
+      if (job.explicit) return true;
+      return job.visible && job.selected && job.wellVisible && performance.now() - Math.max(lastMotion, job.visibleSince, job.selectedSince) >= DWELL;
     },
     arm() {
       clearTimeout(job.timer);
@@ -228,14 +230,13 @@ export function mountProductModel(options: ModelOptions): ModelController {
     async load(signal) {
       const restoreFocus = options.photo.contains(document.activeElement);
       job.phase = 'loading'; job.notify();
-      await ensureViewer();
+      // The viewer code and the model download side by side instead of one after the other.
+      const [, blob] = await Promise.all([ensureViewer(), fetchBlob(options.url, signal, options.bytes, (value) => {
+        if (value !== job.progress) { job.progress = value; job.notify(); }
+      })]);
       if (signal.aborted || !job.eligible()) throw new DOMException('Cancelled', 'AbortError');
       const Viewer = customElements.get('model-viewer') as (CustomElementConstructor & { modelCacheSize?: number }) | undefined;
       if (Viewer) Viewer.modelCacheSize = 0;
-      const blob = await fetchBlob(options.url, signal, options.bytes, (value) => {
-        if (value !== job.progress) { job.progress = value; job.notify(); }
-      });
-      if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
       job.phase = 'preparing'; job.notify();
       job.blobUrl = URL.createObjectURL(blob);
       const viewer = document.createElement('model-viewer');
@@ -247,7 +248,7 @@ export function mountProductModel(options: ModelOptions): ModelController {
         'touch-action': 'none', 'auto-rotate-delay': '1500', 'rotation-per-second': '18deg',
         'shadow-intensity': '0', exposure: '1', 'environment-image': 'neutral',
         'camera-orbit': '0deg 90deg 105%', 'min-camera-orbit': 'auto 55deg auto', 'max-camera-orbit': 'auto 105deg auto',
-        loading: 'eager', reveal: 'auto', poster: options.poster,
+        loading: 'eager', reveal: 'auto',
       };
       Object.entries(attrs).forEach(([name, value]) => viewer.setAttribute(name, value));
       viewer.addEventListener('camera-change', (event) => {
@@ -268,6 +269,8 @@ export function mountProductModel(options: ModelOptions): ModelController {
       });
       if (signal.aborted || job.disposed || !options.photo.isConnected) throw new DOMException('Cancelled', 'AbortError');
       job.loaded = true; job.autoFailed = false; job.phase = 'ready'; job.notify(); job.rotate();
+      // Fades in over the photo (see .products-model[data-ready]) instead of popping in.
+      requestAnimationFrame(() => viewer.setAttribute('data-ready', ''));
       viewer.addEventListener('error', () => { if (!job.disposed) { job.evict(); job.autoFailed = true; job.phase = 'error'; job.notify(); } });
       if (restoreFocus && job.selected && job.visible) viewer.focus({ preventScroll: true });
     },

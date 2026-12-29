@@ -63,7 +63,7 @@ export function ProductMedia({ product, locale, copy, priority = false, classNam
       {!selectedModel || !modelReady ? <Link className="products-photo-link" href={localePath(locale, '/products/' + product.id)} prefetch={false}
         aria-label={copy.details + ': ' + product.name} /> : null}
       {hasModel && product.modelUrl ? <ModelMedia photo={photo} selected={selectedModel} url={product.modelUrl} bytes={product.modelBytes}
-        poster={product.photos[0]} name={product.name} locale={locale} copy={copy} interest={interest} onReady={setModelReady} onUnsupported={unsupported} /> : null}
+        name={product.name} locale={locale} copy={copy} interest={interest} onReady={setModelReady} onUnsupported={unsupported} /> : null}
       {hasModel ? <span className="products-model-badge" aria-hidden="true">{copy.modelBadge}</span> : null}
       {gallery ? <>
         <span className="products-status" id={helpId}>{hasModel ? copy.modelHelp : copy.photoHelp}</span>

@@ -213,6 +213,8 @@ test('theme and prepaint scripts do not report React script errors across layout
 test('product gallery supports dragging, arrows and keyboard without taking over 3D controls', async ({ page }) => {
   await page.goto('/pt/products/10000000-0000-4000-8000-000000000001/');
   const photo = page.locator('.product-detail-photo');
+  // The 3D comes first; the swipe is tried on the photos.
+  await page.getByRole('button', { name: 'Foto 1: Vaso escultural', exact: true }).click();
   const box = (await photo.boundingBox())!;
   await page.mouse.move(box.x + box.width * .8, box.y + box.height * .5);
   await page.mouse.down();
@@ -229,6 +231,7 @@ test('product gallery supports dragging, arrows and keyboard without taking over
 test('clicking the product photo opens it centred and a click outside closes it', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/pt/products/10000000-0000-4000-8000-000000000001/');
+  await page.getByRole('button', { name: 'Foto 1: Vaso escultural', exact: true }).click();
   await page.locator('.product-detail-photo > img').first().evaluate((element: HTMLImageElement) => element.decode());
   await page.locator('.product-detail-photo').click();
   const zoom = page.getByRole('dialog', { name: 'Foto 1: Vaso escultural' });
