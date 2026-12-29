@@ -19,8 +19,9 @@ export function ProductGallery({ product, locale, copy, detail }: {
 }) {
   const photo = useRef<HTMLDivElement>(null);
   const gesture = useRef<{ x: number; y: number; id: number } | null>(null);
-  // With a 3D model it is the first view (index 0) and the photos follow; the first photo stands in while it loads.
-  const [index, setIndex] = useState(0);
+  // With a 3D model it comes first in the list (index 0), but the page opens on the first photo: the
+  // 3D only downloads once the visitor picks it, and shows on its own (no photo under it) until ready.
+  const [index, setIndex] = useState(product.modelUrl ? 1 : 0);
   const [hasModel, setHasModel] = useState(Boolean(product.modelUrl));
   const [ready, setReady] = useState(false);
   // With a colour chosen, only the photos linked to it (all of them when none is linked).
@@ -39,7 +40,7 @@ export function ProductGallery({ product, locale, copy, detail }: {
     if (photos[next - offset]) setVisited((current) => new Set([...current, photos[next - offset]]));
   }
   const modelSelected = hasModel && index === 0;
-  // The photo on screen: the stand-in while the model loads, otherwise the chosen one.
+  // The photo the counter and zoom refer to (none is shown while the 3D is selected).
   const photoIndex = modelSelected ? 0 : index - offset;
   const count = photos.length + offset;
   // The model stays mounted once loaded, so stepping through the photos never throws its download away.
@@ -64,7 +65,7 @@ export function ProductGallery({ product, locale, copy, detail }: {
     return [...photo.current?.querySelectorAll('img') ?? []].find((image) => image.getAttribute('src') === src && image.complete && image.naturalWidth > 0) ?? null;
   }
   function openZoom() {
-    const image = modelLive ? null : shownImage();
+    const image = modelSelected ? null : shownImage();
     if (image) setZoom({ from: paintedRect(image), size: { width: image.naturalWidth, height: image.naturalHeight } });
   }
   const closeZoom = useCallback(() => setZoom(null), []);
@@ -99,16 +100,16 @@ export function ProductGallery({ product, locale, copy, detail }: {
         onKeyDown={(event) => {
           // Arrow keys inside the 3D viewer rotate the model rather than changing media.
           if (event.target !== event.currentTarget || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-          if (event.key === 'Enter' && !modelLive) { event.preventDefault(); openZoom(); return; }
+          if (event.key === 'Enter' && !modelSelected) { event.preventDefault(); openZoom(); return; }
           if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
           event.preventDefault();
           show(event.key === 'Home' ? 0 : event.key === 'End' ? count - 1 : index + (event.key === 'ArrowRight' ? 1 : -1));
         }}>
         {photos.map((src, position) => visited.has(src) ? <ProductPhoto key={src} src={src} name={product.name}
           priority={src === product.photos[0]} loadingLabel={copy.loadingImage} errorLabel={detail.imageError}
-          visible={photoIndex === position && !modelLive} active={!modelSelected && photoIndex === position} /> : null)}
+          visible={photoIndex === position && !modelSelected} active={!modelSelected && photoIndex === position} /> : null)}
         {hasModel && product.modelUrl ? <ModelMedia photo={photo} selected={modelSelected} url={product.modelUrl} bytes={product.modelBytes}
-          name={product.name} locale={locale} copy={copy} interest={noInterest} eager
+          name={product.name} locale={locale} copy={copy} interest={noInterest} onSelect
           onReady={setReady} onUnsupported={unsupported} /> : null}
       </div>
       {count > 1 ? <div className="product-gallery-controls">

@@ -5,19 +5,20 @@ import type { RefObject } from 'react';
 import type { Dictionary } from '@/i18n/dictionaries';
 import { intlLocale, type Locale } from '@/i18n/config';
 import type { ModelController, ModelState } from './model-runtime';
-import { autoLoadsModel, MODEL_MAX_BYTES } from '@/lib/products/model-limits';
+import { MODEL_MAX_BYTES } from '@/lib/products/model-limits';
 
 type Copy = Dictionary['store']['card'];
 // How long the model takes to fade in over the photo (matches .products-model in products.css).
 const FADE_MS = 320;
 const savingData = () => Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData);
 
-// eager: start downloading as soon as it mounts (the product page, where the 3D is the first view),
-// unless the visitor asked the browser to save data. Otherwise the runtime waits for the card to settle in view.
-export function ModelMedia({ photo, selected, url, bytes, name, locale, copy, interest, onReady, onUnsupported, eager = false }: {
+// onSelect (the product page): nothing downloads until the visitor picks the 3D (its thumbnail, an
+// arrow or a swipe); then it loads at once, unless the visitor asked the browser to save data (a
+// button then asks first). Otherwise (cards) the runtime waits for the card to settle in view.
+export function ModelMedia({ photo, selected, url, bytes, name, locale, copy, interest, onReady, onUnsupported, onSelect = false }: {
   photo: RefObject<HTMLDivElement | null>; selected: boolean; url: string; bytes: number | null;
   name: string; locale: Locale; copy: Copy; interest: () => void;
-  onReady: (ready: boolean) => void; onUnsupported: () => void; eager?: boolean;
+  onReady: (ready: boolean) => void; onUnsupported: () => void; onSelect?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const controller = useRef<ModelController | null>(null);
@@ -26,7 +27,8 @@ export function ModelMedia({ photo, selected, url, bytes, name, locale, copy, in
   useEffect(() => {
     currentSelected.current = selected;
     controller.current?.select(selected);
-  }, [selected]);
+    if (selected && onSelect && !savingData()) controller.current?.open();
+  }, [selected, onSelect]);
   useEffect(() => {
     const container = host.current;
     const picture = photo.current;
@@ -48,17 +50,16 @@ export function ModelMedia({ photo, selected, url, bytes, name, locale, copy, in
         },
       });
       controller.current.select(currentSelected.current);
-      // Only a model light enough downloads by itself; a heavier one waits for the visitor's tap.
-      if (eager && autoLoadsModel(bytes) && !savingData()) controller.current.open();
+      if (currentSelected.current && onSelect && !savingData()) controller.current.open();
     }).catch(() => { if (!disposed) onUnsupported(); });
     return () => { disposed = true; clearTimeout(fade); controller.current?.dispose(); controller.current = null; };
-  }, [photo, url, bytes, name, copy.modelAlt, interest, onReady, onUnsupported, eager]);
+  }, [photo, url, bytes, name, copy.modelAlt, interest, onReady, onUnsupported, onSelect]);
   const pending = state.phase === 'queued' || state.phase === 'loading' || state.phase === 'preparing';
   const size = bytes && bytes <= MODEL_MAX_BYTES ? copy.modelSize.replace('{size}',
     new Intl.NumberFormat(intlLocale[locale], { maximumFractionDigits: 1 }).format(bytes / 1_000_000)) : '';
   const message = state.phase === 'queued' ? copy.queuedModel : state.phase === 'preparing' ? copy.preparingModel :
     state.phase === 'loading' ? copy.loadingModel + (state.progress === null ? '' : ' ' + Math.floor(state.progress / 10) * 10 + '%') :
-    state.phase === 'error' ? copy.errorModel : state.phase === 'ready' ? copy.readyModel : state.manual ? '' : eager && autoLoadsModel(bytes) ? copy.loadingModel : copy.waitingModel;
+    state.phase === 'error' ? copy.errorModel : state.phase === 'ready' ? copy.readyModel : state.manual ? '' : onSelect ? copy.loadingModel : copy.waitingModel;
   // Unknown size, or the viewer getting the model ready: the bar sweeps instead of standing still.
   const sweeping = state.phase !== 'loading' || state.progress === null;
   return (
@@ -67,7 +68,7 @@ export function ModelMedia({ photo, selected, url, bytes, name, locale, copy, in
       <div className="products-model-prompt" hidden={state.phase === 'ready'}>
         <span className="products-media-spinner" aria-hidden="true" hidden={!pending && state.manual} />
         <button className="products-model-open" type="button" aria-label={copy.openModel + ': ' + name + size}
-          hidden={pending ? !state.explicit : !state.manual} disabled={pending} aria-busy={pending ? 'true' : undefined}
+          hidden={pending ? !state.explicit || onSelect : !state.manual} disabled={pending} aria-busy={pending ? 'true' : undefined}
           onClick={() => { interest(); controller.current?.open(); }}>{pending ? copy.loadingModel : copy.openModel + size}</button>
         <div className={'products-model-progress' + (sweeping ? ' is-sweeping' : '')} role="progressbar" aria-label={copy.loadingModel}
           aria-valuemin={0} aria-valuemax={100} aria-valuenow={sweeping ? undefined : state.progress ?? undefined} hidden={!pending}>

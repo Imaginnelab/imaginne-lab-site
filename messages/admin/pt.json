@@ -195,7 +195,9 @@
       "addTone": "Adicionar tom",
       "removeTone": "Remover tom {n}",
       "toneLabel": "Tom {n}",
-      "tonesHint": "Uma cor pode combinar até 4 tons (ex.: azul e branco): a bolinha aparece dividida entre eles."
+      "tonesHint": "Uma cor pode combinar até 4 tons (ex.: azul e branco): a bolinha aparece dividida entre eles. Clique numa cor salva para usar os tons dela na nova cor.",
+      "useColor": "Usar os tons de {name} na nova cor",
+      "tonesFull": "Uma cor tem no máximo 4 tons."
     },
     "schemaMissing": "Os novos campos ainda precisam ser configurados no banco. Nenhuma alteração foi salva; tente novamente após a migração.",
     "coverHint": "Escolha “Usar como destaque” na foto desejada e salve o produto. Ela aparecerá primeiro na página inicial, no catálogo e nos detalhes.",

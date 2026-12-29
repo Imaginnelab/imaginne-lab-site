@@ -6,7 +6,7 @@ const missing = '10000000-0000-4000-8000-000000000099';
 const productPath = '/pt/products/' + id + '/';
 const colorId = '30000000-0000-4000-8000-000000000001';
 
-test('catalogue defers 3D downloads; product details open on the 3D view and show all public fields', async ({ page }) => {
+test('catalogue defers 3D downloads; product details open on a photo, load the 3D only when picked, and show all public fields', async ({ page }) => {
   const models: string[] = [];
   page.on('request', (request) => { if (request.url().includes('/product-models/')) models.push(request.url()); });
   await page.goto('/pt/products/');
@@ -19,9 +19,18 @@ test('catalogue defers 3D downloads; product details open on the 3D view and sho
   await expect(page.locator('.product-purchase-price')).toContainText('49,90');
   await expect(page.getByRole('link', { name: 'Comprar agora', exact: true })).toHaveAttribute('href', '/pt/checkout/');
   await expect(page.locator('.product-thumbnail img').nth(1)).toBeVisible();
-  // The 3D is the first view and starts loading at once, with the first photo standing in.
-  await expect(page.locator('.product-thumbnail').first()).toHaveClass(/product-thumbnail-model/);
-  await expect(page.locator('.product-thumbnail').first()).toHaveAttribute('aria-pressed', 'true');
+  // The 3D is first in the list, but the page opens on the first photo and downloads nothing.
+  const modelThumb = page.locator('.product-thumbnail').first();
+  await expect(modelThumb).toHaveClass(/product-thumbnail-model/);
+  await expect(modelThumb).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: 'Foto 1: Vaso escultural', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.product-detail-photo .products-model-prompt')).toBeHidden();
+  await page.waitForTimeout(1500);
+  expect(models.length).toBe(0);
+  // Picking the 3D loads it at once, on its own: no photo shows under it, and no extra button.
+  await modelThumb.click();
+  await expect(page.locator('.product-detail-photo .products-photo-image:visible, .product-detail-photo img:visible')).toHaveCount(0);
+  await expect(page.locator('.product-detail-photo .products-model-open')).toBeHidden();
   await expect(page.locator('.product-detail-photo model-viewer[data-ready]')).toHaveCount(1, { timeout: 30_000 });
   expect(models.length).toBe(1);
   // Looking at a photo and coming back keeps the loaded model instead of downloading it again.
@@ -253,6 +262,7 @@ test('a Draco-compressed model opens with the decoder served by the site, never 
   page.on('console', (message) => { if (/Content Security Policy|Refused/i.test(message.text())) blocked.push(message.text()); });
   page.on('request', (request) => { if (/draco_|basis_|gstatic/i.test(new URL(request.url()).pathname + new URL(request.url()).host)) decoders.push(new URL(request.url()).host + new URL(request.url()).pathname); });
   await page.goto('/en/products/10000000-0000-4000-8000-000000000007/');
+  await page.locator('.product-thumbnail-model').click();
   await expect(page.locator('.product-detail-photo model-viewer[data-ready]')).toHaveCount(1, { timeout: 30_000 });
   await expect(page.locator('.product-detail-photo')).not.toContainText('Could not load 3D');
   expect(decoders.some((url) => url.endsWith('/assets/draco/draco_wasm_wrapper.js'))).toBe(true);
