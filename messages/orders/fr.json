@@ -9,6 +9,8 @@
   "estimatedDelivery": "Livraison estimée : {date}", "estimatePending": "Le studio ajoutera une date de livraison estimée dès qu’elle sera connue.",
   "tracking": "Numéro de suivi", "track": "Suivre sur Postes Canada", "trackingPending": "Le suivi apparaîtra ici dès que le studio l’aura ajouté.",
   "manualUpdates": "La progression de la fabrication et de la livraison est mise à jour par le studio. Le suivi du transporteur s’ouvre sur Postes Canada.",
+  "customerPhotos": "Photos envoyées",
+  "openPhoto": "Ouvrir la photo {n} dans un nouvel onglet",
   "status": { "payment_pending": "En attente du paiement", "confirmed": "Paiement confirmé", "in_production": "En fabrication", "packing": "Préparation de l’envoi", "shipped": "Expédiée", "delivered": "Livrée", "canceled": "Annulée" },
   "receipt": {
     "download": "Télécharger le reçu (PDF)",

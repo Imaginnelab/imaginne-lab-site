@@ -7,8 +7,8 @@ const id = '10000000-0000-4000-8000-000000000001';
 const colorId = '30000000-0000-4000-8000-000000000001';
 const secondColor = '30000000-0000-4000-8000-000000000002';
 const product: CartProductDTO = { id, name: 'Vaso', description: 'Peça', price: '$49.90', priceCents: 4990,
-  photos: ['/vase.jpg'], modelUrl: null, modelBytes: null, featured: false, stockQuantity: 8,
-  colors: [{ id: colorId, name: 'Rosa', hex: '#FFC0CB', locale: 'pt' }, { id: secondColor, name: 'Branco', hex: '#FFFFFF', locale: 'pt' }] };
+  photos: ['/vase.jpg'], modelUrl: null, modelBytes: null, featured: false, stockQuantity: 8, customerPhoto: false, customColors: false,
+  colors: [{ id: colorId, name: 'Rosa', hex: '#FFC0CB', extra_hexes: [], locale: 'pt' }, { id: secondColor, name: 'Branco', hex: '#FFFFFF', extra_hexes: [], locale: 'pt' }] };
 
 test('computes every amount from the catalogue and keeps selected colour IDs', () => {
   const result = prepareCheckoutCart([{ id, colorId, quantity: 2 }], [product], 'pt');
@@ -39,4 +39,19 @@ test('input rejects forged prices, duplicate lines, empty carts and oversized qu
   for (const lines of [[], [{ id, colorId, quantity: 100 }], [{ id, quantity: 1, price: 1 }], [input.lines[0], input.lines[0]]]) {
     expect(checkoutSchema.safeParse({ ...input, lines }).success).toBe(false);
   }
+});
+
+test('custom colours only where the product accepts them, and named in the order', () => {
+  const open = { ...product, customColors: true };
+  expect(prepareCheckoutCart([{ id, custom: 'Verde', quantity: 1 }], [product], 'pt')).toEqual({ ok: false, error: 'colorUnavailable' });
+  expect(prepareCheckoutCart([{ id, custom: 'Verde', colorId, quantity: 1 }], [open], 'pt')).toEqual({ ok: false, error: 'colorUnavailable' });
+  expect(prepareCheckoutCart([{ id, custom: 'Verde', quantity: 1 }], [open], 'en')).toMatchObject({ ok: true, lines: [{ colorName: 'Custom colours: Verde', custom: 'Verde' }] });
+});
+
+test('a product made from the buyer photo needs one; other products drop stray photos', () => {
+  const photo = '40000000-0000-4000-8000-000000000001/50000000-0000-4000-8000-000000000001.jpg';
+  const frame = { ...product, customerPhoto: true };
+  expect(prepareCheckoutCart([{ id, colorId, quantity: 1 }], [frame], 'pt')).toEqual({ ok: false, error: 'photosRequired' });
+  expect(prepareCheckoutCart([{ id, colorId, quantity: 1, photos: [photo] }], [frame], 'pt')).toMatchObject({ ok: true, lines: [{ customerPhotos: [photo] }] });
+  expect(prepareCheckoutCart([{ id, colorId, quantity: 1, photos: [photo] }], [product], 'pt')).toMatchObject({ ok: true, lines: [{ customerPhotos: [] }] });
 });

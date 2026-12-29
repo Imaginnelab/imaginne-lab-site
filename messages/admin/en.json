@@ -190,10 +190,24 @@
       "removeColor": "Remove colour {name}",
       "colorNameRequired": "Enter a name for the colour.",
       "colorDuplicate": "This colour has already been added.",
-      "colorLimit": "The colour limit has been reached."
+      "colorLimit": "The colour limit has been reached.",
+      "addTone": "Add tone",
+      "removeTone": "Remove tone {n}",
+      "toneLabel": "Tone {n}",
+      "tonesHint": "A colour can combine up to 4 tones (e.g. blue and white): the circle is split between them."
     },
     "schemaMissing": "The new fields still need to be configured in the database. No changes were saved; try again after the migration.",
-    "coverHint": "Choose “Use as featured photo” on any photo, then save the product. It will appear first on the home page, catalogue and product details."
+    "coverHint": "Choose “Use as featured photo” on any photo, then save the product. It will appear first on the home page, catalogue and product details.",
+    "options": {
+      "title": "Buying options",
+      "customerPhoto": "Made from the customer’s photo",
+      "customerPhotoHint": "At checkout, before paying, the customer sends 1 to 4 photos, with a short guide on how to choose them. The photos appear in the order.",
+      "customColors": "Accepts custom colours",
+      "customColorsHint": "Besides the colours listed, the customer can describe the colours they want (or a single colour). The text appears in the order."
+    },
+    "photoColors": "Colours in this photo",
+    "photoColorsLabel": "Colours shown in photo {n}",
+    "photoColorsHint": "Mark the colours each photo shows: choosing a colour on the product page shows only its photos. Unmarked photos show with every colour."
   },
   "coupons": {
     "colCode": "Code",

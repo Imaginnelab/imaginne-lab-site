@@ -1,5 +1,6 @@
 'use client';
 
+import { swatchStyle } from '@/lib/products/swatch';
 import { useEffect, useId, useState, type CSSProperties, type FocusEvent, type KeyboardEvent, type PointerEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { CartIcon } from '@/components/cart/CartIcon';
@@ -102,7 +103,7 @@ export function ProductQuickBuy({ product, locale, copy }: { product: ProductDTO
             <button key={color.id} type="button" className="products-quick-swatch" autoFocus={index === 0}
               aria-label={(picking.kind === 'cart' ? copy.addToCart : copy.buyNow) + ': ' + product.name + ', ' + color.name}
               onClick={() => finish(picking.kind, color.id)}>
-              <span className="products-quick-dot" style={{ backgroundColor: color.hex ?? undefined }} aria-hidden="true" />
+              <span className="products-quick-dot" style={swatchStyle(color)} aria-hidden="true" />
               <span className="products-quick-tip" aria-hidden="true">{color.name}</span>
             </button>
           ))}

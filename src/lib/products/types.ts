@@ -22,11 +22,17 @@ export type ProductPage = {
 };
 export type PageInput = { locale: Locale; term?: string; offset?: number; featuredId?: string | null };
 export type PageResult = { ok: true; page: ProductPage } | { ok: false };
+// customerPhoto: the buyer sends their own photo before paying. customColors: the buyer may
+// describe colours of their own instead of choosing one.
 export type CartProductDTO = ProductDTO & { colors: ProductColorOption[]; stockQuantity: number | null;
+  customerPhoto: boolean; customColors: boolean;
   widthCm?: number | null; heightCm?: number | null; depthCm?: number | null; weightGrams?: number | null };
 export type ProductsResult = { ok: true; products: CartProductDTO[] } | { ok: false };
 export type ProductDetailDTO = ProductDTO & {
   colors: ProductColorOption[];
+  customerPhoto: boolean; customColors: boolean;
+  // Per photo (same order as photos): the tone sets it shows; empty when it shows every colour.
+  photoTones: string[][];
   specifications: Record<SpecificationField, string>;
   widthCm: number | null; heightCm: number | null; depthCm: number | null;
   weightGrams: number | null; stockQuantity: number | null;

@@ -28,5 +28,5 @@ export type CouponPreviewResult = { ok: true; code: string; discountCents: numbe
 export const sessionIdSchema = z.string().regex(/^cs_test_[A-Za-z0-9]{1,200}$/);
 
 export type CheckoutError = 'invalid' | 'signIn' | 'unavailable' | 'configuration' | 'productUnavailable' | 'colorUnavailable' | 'stock' | 'priceChanged' | 'taxConfiguration' | 'shippingRequired' | 'shippingChanged' | 'shippingUnavailable'
-  | 'couponInvalid' | 'couponUsed' | 'couponChanged' | 'couponThrottled';
+  | 'couponInvalid' | 'couponUsed' | 'couponChanged' | 'couponThrottled' | 'photosRequired' | 'photosMissing';
 export type CheckoutResult = { ok: true; url: string; sessionId: string } | { ok: false; error: CheckoutError };

@@ -10,13 +10,14 @@ import { MAX_OFFSET, PAGE_SIZE, pageSchema, productIdSchema, cartProductsSchema 
 import { isLocale, type Locale } from '@/i18n/config';
 import { frenchColumns, specificationColumns, specificationFields, type SpecificationField } from './specifications';
 import { productSpecificationsSchema } from './specifications-schema';
-import { missingFrenchColumns, missingProductSpecifications } from './schema-compatibility';
+import { missingFrenchColumns, missingOptionColumns, missingProductSpecifications } from './schema-compatibility';
+import { baseColorColumns, optionColorColumns, optionColumnNames, optionColumns, photoTones, productOptions } from './options';
 import { localizedProductColors, productColorOptions } from './colors';
 import type { ProductDTO, CartProductDTO, ProductPage, PageResult, ProductResult, ProductsResult } from './types';
 
 const fields = 'id,name_pt,name_en,description_pt,description_en,price_cad_cents,image_path,extra_image_paths,model_path,model_bytes,view_count' as const;
 const frenchFields = 'name_fr,description_fr' as const;
-const cartColumns = 'stock_quantity,width_cm,height_cm,depth_cm,weight_g,colors:cor(id,name,hex,locale,sort_order)' as const;
+const cartColumns = `stock_quantity,width_cm,height_cm,depth_cm,weight_g,${optionColumns},colors:cor(${optionColorColumns})` as const;
 const columns = ['name_pt', 'name_en', 'description_pt', 'description_en'];
 const frenchSearch = ['name_fr', 'description_fr'];
 type PublicRow = {
@@ -41,12 +42,36 @@ async function withFrench<Result extends { error: { code?: string; message?: str
   return missingFrenchColumns(first.error) ? run(false) : first;
 }
 
+// The same for the French columns and those of 20261229_product_options together: each group
+// missing from the database is left out, and the read runs again.
+async function withOptional<Result extends { error: { code?: string; message?: string } | null }>(
+  run: (french: boolean, options: boolean) => PromiseLike<Result>,
+): Promise<Result> {
+  let french = true, options = true;
+  for (;;) {
+    const result = await run(french, options);
+    if (french && missingFrenchColumns(result.error)) french = false;
+    else if (options && missingOptionColumns(result.error)) options = false;
+    else return result;
+  }
+}
+// A column list without the named columns (also inside an embedded "colors:cor(...)"), typed as
+// the full list: rows read without them simply lack those optional values.
+function without<const Full extends string>(full: Full, names: readonly string[]): Full {
+  return names.reduce((list: string, name) => list.replace(new RegExp(`,${name}(?=[,)]|$)|(?<=\\()${name},`, 'g'), ''), full) as Full;
+}
+const optionalColumns = <const Full extends string>(full: Full, french: boolean, options: boolean) =>
+  without(full, [...(french ? [] : frenchColumns.split(',')), ...(options ? [] : optionColumnNames)]);
+
+// The product's photo paths, cover first, in the order the site shows them.
+const photoPaths = (row: PublicRow) => Array.from(new Set([row.image_path,
+  ...(Array.isArray(row.extra_image_paths) ? row.extra_image_paths.slice(0, 5).filter(validPath) : [])]));
+
 function dto(row: PublicRow, locale: Locale, featured = false): ProductDTO | null {
   const name = localized(row, 'name', locale);
   const description = localized(row, 'description', locale);
   if (!productIdSchema.safeParse(row.id).success || !name.trim() || !description || !validPath(row.image_path)) return null;
-  const paths = [row.image_path, ...(Array.isArray(row.extra_image_paths) ? row.extra_image_paths.slice(0, 5).filter(validPath) : [])];
-  const photos = Array.from(new Set(paths)).map((path) => imageUrl(SUPABASE_URL, path));
+  const photos = photoPaths(row).map((path) => imageUrl(SUPABASE_URL, path));
   const model = modelUrl(SUPABASE_URL, row.model_path);
   const cents = priceCents(row);
   return {
@@ -70,19 +95,19 @@ export const getProduct = cache(async (locale: Locale, id: string): Promise<Prod
       if (!admin) query = query.eq('is_active', true);
       return query.abortSignal(AbortSignal.timeout(12_000));
     };
-    const full = await withFrench((french) =>
-      read(pick(french,
-        `${fields},${frenchColumns},${specificationColumns},colors:cor(id,name,hex,locale,sort_order)`,
-        `${fields},${specificationColumns},colors:cor(id,name,hex,locale,sort_order)`)));
-    const { data, error } = missingProductSpecifications(full.error) ? await read(fields) : full;
+    const full = await withOptional((french, options) => read(optionalColumns(
+      `${fields},${frenchColumns},${specificationColumns},${optionColumns},colors:cor(${optionColorColumns})`, french, options)));
+    const { data, error } = missingProductSpecifications(full.error) ? await read(`${fields},colors:cor(${baseColorColumns})`) : full;
     if (error || !data) return { ok: false };
-    const row = data[0] ? { ...productSpecificationsSchema.parse({}), colors: [], ...data[0] } : null;
+    const row = data[0] ? { ...productSpecificationsSchema.parse({}), ...data[0] } : null;
     const product = row ? dto(row, locale) : null;
     if (!row || !product) return { ok: true, product: null };
     const positive = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null;
     return { ok: true, product: {
       ...product,
       colors: localizedProductColors(row.colors, locale),
+      ...productOptions(row),
+      photoTones: photoTones((row as { photo_colors?: unknown }).photo_colors, photoPaths(row)),
       specifications: Object.fromEntries(specificationFields.map((field) => [field, localized(row, field, locale)])) as Record<SpecificationField, string>,
       widthCm: positive(row.width_cm), heightCm: positive(row.height_cm), depthCm: positive(row.depth_cm),
       weightGrams: positive(row.weight_g),
@@ -99,13 +124,13 @@ export async function getCartProducts(input: unknown): Promise<ProductsResult> {
     if (!(await catalogueAllowed())) return { ok: true, products: [] };
     if (!parsed.data.ids.length) return { ok: true, products: [] };
     const supabase = await createClient();
-    const { data, error } = await withFrench((french) => supabase.from('products')
-      .select(pick(french, `${fields},${frenchFields},${cartColumns}`, `${fields},${cartColumns}`)).eq('is_active', true)
+    const { data, error } = await withOptional((french, options) => supabase.from('products')
+      .select(optionalColumns(`${fields},${frenchFields},${cartColumns}`, french, options)).eq('is_active', true)
       .in('id', Array.from(new Set(parsed.data.ids))).abortSignal(AbortSignal.timeout(12_000)));
     if (error || !data) return { ok: false };
     return { ok: true, products: data.flatMap((row): CartProductDTO[] => {
       const product = dto(row, parsed.data.locale);
-      return product ? [{ ...product, colors: productColorOptions(row.colors), stockQuantity: row.stock_quantity,
+      return product ? [{ ...product, colors: productColorOptions(row.colors), ...productOptions(row), stockQuantity: row.stock_quantity,
         widthCm: row.width_cm, heightCm: row.height_cm, depthCm: row.depth_cm, weightGrams: row.weight_g }] : [];
     }) };
   } catch { return { ok: false }; }

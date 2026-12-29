@@ -23,6 +23,17 @@ const product = {
 };
 const quote = { ...product, id: '10000000-0000-4000-8000-000000000002', price_cad_cents: null, model_path: null, model_bytes: null,
   name_en: 'Custom vase', name_pt: 'Vaso personalizado', name_fr: 'Vase personnalisé', name_es: 'Florero personalizado', extra_image_paths: [], stock_quantity: 0 };
+// A picture frame: the buyer sends their photo, may describe their own colours, and has a colour
+// of two tones. Each colour has its photos. Only read by its id, so no list or count changes.
+const frame = { ...product, id: '10000000-0000-4000-8000-000000000006', model_path: null, model_bytes: null, stock_quantity: null,
+  name_en: 'Photo frame', name_pt: 'Quadro com foto', name_fr: 'Cadre photo', name_es: 'Cuadro con foto',
+  image_path: 'frame.jpg', extra_image_paths: ['frame-blue.jpg', 'frame-black.jpg'],
+  customer_photo: true, custom_colors: true, photo_colors: { 'frame-blue.jpg': ['#0000FF+#FFFFFF'], 'frame-black.jpg': ['#000000'] },
+  colors: [['Preto', 'Black', 'Noir', '#000000', []], ['Azul e branco', 'Blue and white', 'Bleu et blanc', '#0000FF', ['#FFFFFF']]].flatMap(([pt, en, fr, hex, extra], order) =>
+    [['pt', pt], ['en', en], ['fr', fr]].map(([locale, name], index) => ({ id: '30000000-0000-4000-8000-0000000001' + order + index, name, hex, extra_hexes: extra, locale, sort_order: order }))) };
+// The buyers' photos (bucket order-photos): upload tickets handed out, and the files stored.
+const photoTickets = new Map();
+const orderPhotos = new Map();
 const writes = [];
 const rpcCalls = [];
 const mfaFactors = [];
@@ -125,6 +136,8 @@ createServer(async (request, response) => {
         amount_total: quantity * unitAmount, price: { unit_amount: unitAmount, product: { id: 'prod_' + id + i, object: 'product',
           images: [], metadata: { product_id: form.get(`line_items[${i}][price_data][product_data][metadata][product_id]`),
             color_id: form.get(`line_items[${i}][price_data][product_data][metadata][color_id]`),
+            custom_colors: form.get(`line_items[${i}][price_data][product_data][metadata][custom_colors]`),
+            customer_photos: form.get(`line_items[${i}][price_data][product_data][metadata][customer_photos]`),
             product_image: form.get(`line_items[${i}][price_data][product_data][metadata][product_image]`) } } } });
     }
     checkoutItems.set(id, items);
@@ -249,6 +262,51 @@ createServer(async (request, response) => {
       take_order_lock: '50000000-0000-4000-8000-000000000001', log_admin_action: true };
     response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify(answers[integrity[1]] ?? null)); return;
   }
+  // The buyers' photos, with the database's rules: a signed-in buyer and the server's token get a
+  // ticket; the file must sit in their own folder under that ticket; each ticket serves one file.
+  if (request.method === 'POST' && url.pathname === '/rest/v1/rpc/create_order_photo_ticket') {
+    const body = await readBody(request);
+    const signedIn = request.headers.authorization?.endsWith('.isolated');
+    // No token configured here (local development): the database accepts that while contact_gate is empty.
+    if (!signedIn || ('p_token' in body && typeof body.p_token !== 'string')) { response.writeHead(403, { 'Content-Type': 'application/json' }); response.end('{"code":"42501","message":"Not allowed"}'); return; }
+    const ticket = crypto.randomUUID();
+    photoTickets.set(ticket, { owner: currentUserId, spent: false });
+    rpcCalls.push({ name: 'create_order_photo_ticket', body: {} });
+    response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify(ticket)); return;
+  }
+  if (request.method === 'POST' && url.pathname === '/rest/v1/rpc/finish_order_photo_ticket') {
+    const body = await readBody(request);
+    const ticket = photoTickets.get(body.p_ticket);
+    if (ticket?.owner === currentUserId) ticket.spent = true;
+    response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify(ticket?.owner === currentUserId)); return;
+  }
+  if (request.method === 'POST' && url.pathname === '/rest/v1/rpc/order_photos_owned') {
+    const body = await readBody(request);
+    const count = (Array.isArray(body.p_paths) ? body.p_paths : []).filter((path) => orderPhotos.get(path)?.owner === currentUserId).length;
+    response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify(count)); return;
+  }
+  const photoUpload = url.pathname.match(/^\/storage\/v1\/object\/order-photos\/([0-9a-f-]{36})\/([0-9a-f-]{36})\.(jpg|png|webp)$/);
+  if (request.method === 'POST' && photoUpload) {
+    const chunks = []; for await (const chunk of request) chunks.push(chunk);
+    const ticket = photoTickets.get(photoUpload[2]);
+    const path = photoUpload[1] + '/' + photoUpload[2] + '.' + photoUpload[3];
+    if (!request.headers.authorization?.endsWith('.isolated') || photoUpload[1] !== currentUserId || ticket?.owner !== currentUserId || ticket.spent || orderPhotos.has(path)) {
+      response.writeHead(403, { 'Content-Type': 'application/json' }); response.end('{"statusCode":"403","error":"Unauthorized","message":"new row violates row-level security policy"}'); return;
+    }
+    orderPhotos.set(path, { owner: currentUserId, bytes: Buffer.concat(chunks).length });
+    response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify({ Key: 'order-photos/' + path, Id: photoUpload[2] })); return;
+  }
+  if (request.method === 'POST' && url.pathname === '/storage/v1/object/sign/order-photos') {
+    // Signed links only for files the caller may read: their own folder, or any for the administrator.
+    const body = await readBody(request);
+    const readable = (path) => orderPhotos.has(path) && (orderPhotos.get(path).owner === currentUserId || currentUserId === user.id);
+    response.writeHead(200, { 'Content-Type': 'application/json' });
+    response.end(JSON.stringify((body.paths ?? []).map((path) => readable(path)
+      ? { path, signedURL: '/object/sign/order-photos/' + path + '?token=isolated', error: null } : { path, signedURL: null, error: 'Object not found' }))); return;
+  }
+  if (url.pathname === '/__order_photos') {
+    response.writeHead(200, { 'Content-Type': 'application/json' }); response.end(JSON.stringify([...orderPhotos].map(([path, value]) => ({ path, ...value })))); return;
+  }
   if (request.method === 'POST' && url.pathname === '/rest/v1/rpc/take_action_slot') {
     // Per-account provider limits are checked in the database; the isolated backend always allows.
     response.writeHead(200, { 'Content-Type': 'application/json' }); response.end('true'); return;
@@ -341,6 +399,9 @@ createServer(async (request, response) => {
     response.writeHead(200, { 'Content-Type': 'application/json' }); response.end('{}'); return;
   }
   if (!['GET', 'HEAD'].includes(request.method)) { response.writeHead(405); response.end(); return; }
+  if (url.pathname.startsWith('/storage/v1/object/sign/order-photos/') && !orderPhotos.has(url.pathname.slice('/storage/v1/object/sign/order-photos/'.length))) {
+    response.writeHead(404); response.end(); return;
+  }
   if (url.pathname.startsWith('/storage/') && url.pathname.endsWith('.jpg')) {
     response.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': image.length }); response.end(request.method === 'HEAD' ? undefined : image); return;
   }
@@ -393,6 +454,7 @@ createServer(async (request, response) => {
     }
     data = [product, quote];
     const ids = url.searchParams.get('id');
+    if (ids?.includes(frame.id)) data.push(frame);
     if (ids?.startsWith('in.')) data = data.filter((row) => ids.includes(row.id));
     if (ids?.startsWith('eq.')) data = data.filter((row) => ids.slice(3) === row.id);
     if (legacy) data = [{ id: '10000000-0000-4000-8000-000000000005', name_pt: 'Vaso anterior à migração', name_en: 'Legacy vase',

@@ -137,3 +137,14 @@
 @media (prefers-reduced-motion: reduce) {
   .product-gallery-controls .products-gallery-arrow, .product-thumbnail, .product-detail-swatch { transition: none; }
 }
+
+/* Colours described by the buyer (products that accept custom colours). */
+.product-custom-colours { display: grid; gap: .4rem; margin-top: .9rem; }
+.product-custom-colours label { font-size: .9rem; font-weight: 500; }
+.product-custom-colours input { width: 100%; min-width: 0; padding: .7rem .8rem; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--bg-elevated); color: var(--ink); font: inherit; }
+.product-custom-colours input:focus-visible { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(255, 203, 41, .45); }
+.product-custom-colours input[aria-invalid="true"] { border-color: #b3261e; }
+.product-custom-colours .field-hint { margin: 0; font-size: .8rem; color: var(--ink-soft); }
+/* Pieces made from the buyer's photo say so before the buy box. */
+.product-photo-note { display: flex; gap: .6rem; align-items: flex-start; margin: 1rem 0 0; padding: .75rem .9rem; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-sunken); font-size: .9rem; color: var(--ink); }
+.product-photo-note svg { flex: none; width: 20px; height: 20px; margin-top: .05rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }

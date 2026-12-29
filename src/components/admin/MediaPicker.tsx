@@ -9,16 +9,20 @@ import { inspectGlb, MAX_MODEL_BYTES, MODEL_TYPE } from '@/lib/admin/client/glb'
 import type { ModelItem, PhotoItem } from '@/lib/admin/client/storage';
 import { ModelPreview } from './ModelPreview';
 type Copy = AdminDictionary['products'];
+// A colour of the product as a choice for the photos (the same tones in every language).
+export type ToneChoice = { key: string; name: string; style: React.CSSProperties | undefined };
 function Icon({ kind }: { kind: 'add' | 'model' | 'up' | 'down' | 'remove' }) {
   const small = ['up', 'down', 'remove'].includes(kind);
   const paths = { add: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M12 18v-6M9.5 14.5 12 12l2.5 2.5',
     model: 'M12 3 4 7.5v9L12 21l8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9', up: 'm4 10 4-4 4 4', down: 'm4 6 4 4 4-4', remove: 'm4 4 8 8M12 4l-8 8' };
   return <svg className="icon" viewBox={small ? '0 0 16 16' : '0 0 24 24'} aria-hidden="true" focusable="false"><path d={paths[kind]} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
-export function MediaPicker({ locale, copy, photos, setPhotos, model, setModel, disabled, processing, error, errors }: {
+export function MediaPicker({ locale, copy, photos, setPhotos, model, setModel, disabled, processing, error, errors, tones = [], links = {}, setLinks }: {
   locale: string; copy: Copy; photos: PhotoItem[]; setPhotos: Dispatch<SetStateAction<PhotoItem[]>>;
   model: ModelItem | null; setModel: Dispatch<SetStateAction<ModelItem | null>>; disabled: boolean;
   processing: (busy: boolean) => void; error: (key: string, message: string) => void; errors: Record<string, string>;
+  // Which colours each photo shows, by photo item id (see ProductDialog).
+  tones?: ToneChoice[]; links?: Record<string, string[]>; setLinks?: Dispatch<SetStateAction<Record<string, string[]>>>;
 }) {
   const [photoBusy, setPhotoBusy] = useState(false);
   const [modelBusy, setModelBusy] = useState(false);
@@ -91,6 +95,7 @@ export function MediaPicker({ locale, copy, photos, setPhotos, model, setModel, 
     <div className="product-photo">
       <p className="field-label" id="product-photos-label">{copy.photos}</p>
       <p className="field-hint">{copy.coverHint}</p>
+      {tones.length ? <p className="field-hint">{copy.photoColorsHint}</p> : null}
       <ul id="product-photos" className="photo-list" aria-labelledby="product-photos-label" hidden={!photos.length}>
         {photos.map((item, index) => <li className={'photo-item' + (!index ? ' is-cover' : '')} key={item.id}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -98,6 +103,17 @@ export function MediaPicker({ locale, copy, photos, setPhotos, model, setModel, 
           <div className="photo-info"><p className="photo-name">{item.kind === 'saved' ? copy.savedPhoto : item.kind === 'copy' ? copy.copiedPhoto : item.name}</p>
             {!index ? <p className="photo-cover-label">{copy.cover}</p> : null}
             <p className="photo-meta">{item.optimizing ? copy.optimizing : item.blob ? (item.sourceBytes && item.blob.size < item.sourceBytes ? formatFileSize(item.sourceBytes, locale) + ' → ' : '') + formatFileSize(item.blob.size, locale) : ''}</p></div>
+          {tones.length && setLinks ? <div className="photo-colors" role="group" aria-label={fill(copy.photoColorsLabel, { n: index + 1 })}>
+            <span className="photo-colors-label" aria-hidden="true">{copy.photoColors}</span>
+            {tones.map((tone) => {
+              const on = links[item.id]?.includes(tone.key) ?? false;
+              return <button key={tone.key} type="button" className="photo-color-chip" aria-pressed={on} disabled={lock} title={tone.name}
+                onClick={() => setLinks((current) => {
+                  const list = current[item.id] ?? [];
+                  return { ...current, [item.id]: on ? list.filter((key) => key !== tone.key) : [...list, tone.key] };
+                })}><span className="product-color-swatch" style={tone.style} aria-hidden="true" />{tone.name}</button>;
+            })}
+          </div> : null}
           <div className="photo-actions">
             {index ? <button className="photo-btn" type="button" disabled={lock} aria-label={fill(copy.makeCoverLabel, { n: index + 1 })} onClick={() => reorder(item.id, 0)}>{copy.makeCover}</button> : null}
             <button className="photo-btn photo-btn-icon" type="button" disabled={lock || !index} aria-label={fill(copy.moveUpLabel, { n: index + 1 })} onClick={() => reorder(item.id, index - 1)}><Icon kind="up" /></button>

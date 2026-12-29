@@ -26,7 +26,8 @@ export async function getCheckoutReceipt(id: unknown): Promise<CheckoutReceipt |
         const parsed = cartSchema.safeParse(items.data.map((line) => {
           const product = line.price?.product;
           const metadata = typeof product === 'object' && product && !product.deleted ? product.metadata : null;
-          return { id: metadata?.product_id, quantity: line.quantity, colorId: metadata?.color_id === '' ? null : metadata?.color_id ?? 'unknown' };
+          return { id: metadata?.product_id, quantity: line.quantity, colorId: metadata?.color_id === '' ? null : metadata?.color_id ?? 'unknown',
+            ...(metadata?.custom_colors ? { custom: metadata.custom_colors } : {}) };
         }));
         if (!items.has_more && parsed.success && parsed.data.length) cartPurchase = { id: session.id, lines: parsed.data };
       } catch { /* Payment is confirmed even if optional cart cleanup is unavailable. */ }

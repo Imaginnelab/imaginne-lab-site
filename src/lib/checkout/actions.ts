@@ -2,6 +2,7 @@
 
 import { createHash } from 'node:crypto';
 import { getCurrentUser, siteOpen } from '@/lib/dal';
+import { createClient } from '@/lib/supabase/server';
 import { getCartProducts } from '@/lib/products/queries';
 import { localePath } from '@/i18n/config';
 import type Stripe from 'stripe';
@@ -77,6 +78,15 @@ export async function createCheckout(input: unknown): Promise<CheckoutResult> {
     const cart = prepareCheckoutCart(lines, products.products, locale);
     if (!cart.ok) return cart;
     if (cart.subtotalCents !== subtotalCents) return { ok: false, error: 'priceChanged' };
+    // The buyer's photos must be files this buyer sent, still stored (the database counts them).
+    const photos = [...new Set(cart.lines.flatMap((line) => line.customerPhotos))];
+    if (photos.length) {
+      if (photos.some((path) => !path.startsWith(user.id + '/'))) return { ok: false, error: 'photosMissing' };
+      const supabase = await createClient();
+      const owned = await supabase.rpc('order_photos_owned', { p_paths: photos });
+      if (owned.error) return { ok: false, error: 'unavailable' };
+      if (owned.data !== photos.length) return { ok: false, error: 'photosMissing' };
+    }
     const carrierEnabled = process.env.CANADA_POST_ENABLED === 'true';
     if (carrierEnabled && !shipping) return { ok: false, error: 'shippingRequired' };
     if (!carrierEnabled && shipping) return { ok: false, error: 'shippingUnavailable' };
@@ -182,7 +192,10 @@ export async function createCheckout(input: unknown): Promise<CheckoutResult> {
           currency: 'cad', unit_amount: line.unitAmount, tax_behavior: 'exclusive' as const,
           product_data: { name: (line.name + (line.colorName ? ' · ' + line.colorName : '')).slice(0, 250),
             ...(line.photo.startsWith('https://') ? { images: [line.photo] } : {}),
-            metadata: { product_id: line.id, color_id: line.colorId ?? '', ...(line.photo.length <= 500 ? { product_image: line.photo } : {}) } },
+            metadata: { product_id: line.id, color_id: line.colorId ?? '', ...(line.photo.length <= 500 ? { product_image: line.photo } : {}),
+              ...(line.custom ? { custom_colors: line.custom } : {}),
+              // Paths in the private bucket (at most 4 × 77 characters); never a public link.
+              ...(line.customerPhotos.length ? { customer_photos: line.customerPhotos.join(',') } : {}) } },
         },
       })),
     };

@@ -13,7 +13,9 @@ import { Dialog } from './Dialog';
 import { MediaPicker } from './MediaPicker';
 import { productSpecificationsSchema } from '@/lib/products/specifications-schema';
 import { specificationFields } from '@/lib/products/specifications';
-import { productColorsSchema, type ProductColor } from '@/lib/products/colors';
+import { productColorsSchema, toneKey, type ProductColor } from '@/lib/products/colors';
+import { swatchStyle } from '@/lib/products/swatch';
+import type { ToneChoice } from './MediaPicker';
 import { ProductColorsInput } from './ProductColorsInput';
 import { ProductMeasurements, ProductTranslatedSpecifications } from './ProductSpecificationFields';
 const langs = ['pt', 'en', 'fr'] as const;
@@ -38,15 +40,28 @@ export function ProductDialog({ source, duplicate, locale, copy, close, done }: 
     return { ...fields, price: source?.price_cad_cents == null ? '' : (source.price_cad_cents / 100).toFixed(2), sort_order: String(source?.sort_order ?? 0) };
   });
   const [colors, setColors] = useState<Record<Locale, ProductColor[]>>(() => ({
-    pt: source?.colors.filter((color) => color.locale === 'pt').map(({ name, hex }) => ({ name, hex })) ?? [],
-    en: source?.colors.filter((color) => color.locale === 'en').map(({ name, hex }) => ({ name, hex })) ?? [],
-    fr: source?.colors.filter((color) => color.locale === 'fr').map(({ name, hex }) => ({ name, hex })) ?? [],
+    pt: source?.colors.filter((color) => color.locale === 'pt').map(({ name, hex, extra_hexes }) => ({ name, hex, extra_hexes })) ?? [],
+    en: source?.colors.filter((color) => color.locale === 'en').map(({ name, hex, extra_hexes }) => ({ name, hex, extra_hexes })) ?? [],
+    fr: source?.colors.filter((color) => color.locale === 'fr').map(({ name, hex, extra_hexes }) => ({ name, hex, extra_hexes })) ?? [],
   }));
   const [active, setActive] = useState(duplicate ? false : source?.is_active ?? true);
+  const [customerPhoto, setCustomerPhoto] = useState(source?.customer_photo ?? false);
+  const [customColors, setCustomColors] = useState(source?.custom_colors ?? false);
   const [language, setLanguage] = useState<Locale>(locale);
   const [photos, setPhotos] = useState<PhotoItem[]>(() => imagePaths(source).map((path) => ({
     id: crypto.randomUUID(), kind: duplicate ? 'copy' : 'saved', path, name: '', url: imageUrl(SUPABASE_URL, path),
   })));
+  // Which colours each photo shows, by photo item id (paths change when photos are uploaded or copied).
+  const [links, setLinks] = useState<Record<string, string[]>>(() => {
+    const saved = source?.photo_colors && typeof source.photo_colors === 'object' && !Array.isArray(source.photo_colors) ? source.photo_colors as Record<string, unknown> : {};
+    return Object.fromEntries(photos.flatMap((item) => {
+      const list = item.path && Object.hasOwn(saved, item.path) ? saved[item.path] : null;
+      return Array.isArray(list) ? [[item.id, list.filter((tone): tone is string => typeof tone === 'string')]] : [];
+    }));
+  });
+  // Every colour of the product once (the same tones in each language), named in the language shown.
+  const tones: ToneChoice[] = [...new Map(langs.flatMap((lang) => colors[lang]).map((color) => [toneKey(color), color])).entries()]
+    .flatMap(([key, color]) => key ? [{ key, name: colors[language].find((item) => toneKey(item) === key)?.name ?? color.name, style: swatchStyle(color) }] : []);
   const [model, setModel] = useState<ModelItem | null>(() => source?.model_path ? {
     kind: duplicate ? 'copy' : 'saved', path: source.model_path, name: '', bytes: source.model_bytes,
   } : null);
@@ -62,7 +77,7 @@ export function ProductDialog({ source, duplicate, locale, copy, close, done }: 
   const processing = useCallback((busy: boolean) => { mediaLock.current = busy; setMediaBusy(busy); }, []);
   const title = duplicate ? copy.copyTitle : source ? copy.editTitle : copy.newTitle;
   const change = (key: string, value: string) => { setValues((current) => ({ ...current, [key]: value })); setMediaError(key, ''); };
-  function validate(): Omit<ProductInput, 'image_path' | 'extra_image_paths' | 'model_path' | 'model_bytes'> | null {
+  function validate(): Omit<ProductInput, 'image_path' | 'extra_image_paths' | 'model_path' | 'model_bytes' | 'photo_colors'> | null {
     const invalid: Record<string, string> = {};
     const translated: Record<string, string> = {};
     for (const lang of langs) for (const kind of ['name', 'description']) {
@@ -100,7 +115,7 @@ export function ProductDialog({ source, duplicate, locale, copy, close, done }: 
     if (!parsedSpecifications.success || !parsedColors.success) return null;
     return { ...parsedSpecifications.data, colors: parsedColors.data, name_pt: translated.name_pt, name_en: translated.name_en, name_fr: translated.name_fr,
       description_pt: translated.description_pt, description_en: translated.description_en, description_fr: translated.description_fr,
-      price_cad_cents: cents, sort_order: order, is_active: active };
+      price_cad_cents: cents, sort_order: order, is_active: active, customer_photo: customerPhoto, custom_colors: customColors };
   }
   return <Dialog id="product-dialog" title={title} close={close} busy={pending} initialFocus={'#product-name-' + locale}>
     <form ref={form} id="product-form" method="post" className="product-form" noValidate onSubmit={(event) => {
@@ -115,7 +130,13 @@ export function ProductDialog({ source, duplicate, locale, copy, close, done }: 
           const paths = await uploadPhotos(photos, uploaded);
           uploadStage = 'model';
           const storedModel = await uploadModel(model, uploaded);
-          const data: ProductInput = { ...input, image_path: paths[0], extra_image_paths: paths.slice(1), model_path: storedModel.path, model_bytes: storedModel.bytes };
+          // Links follow the photos to their stored paths; colours removed meanwhile drop out.
+          const known = new Set(tones.map((tone) => tone.key));
+          const photo_colors = Object.fromEntries(photos.flatMap((item, index) => {
+            const list = [...new Set(links[item.id] ?? [])].filter((key) => known.has(key));
+            return list.length && paths[index] ? [[paths[index], list]] : [];
+          }));
+          const data: ProductInput = { ...input, image_path: paths[0], extra_image_paths: paths.slice(1), model_path: storedModel.path, model_bytes: storedModel.bytes, photo_colors };
           writing = true;
           const result = source && !duplicate ? await updateProduct(source.id, data) : await createProduct(data);
           if (result.ok) done(source && !duplicate ? copy.saved : copy.created);
@@ -169,10 +190,19 @@ export function ProductDialog({ source, duplicate, locale, copy, close, done }: 
           </div>
           <label className="field-check"><input id="product-active" type="checkbox" checked={active} disabled={pending} onChange={(event) => setActive(event.target.checked)} /><span>{copy.activeLabel}</span></label>
         </div>
+        <fieldset className="product-buying-options">
+          <legend>{copy.options.title}</legend>
+          <label className="field-check"><input id="product-customer-photo" type="checkbox" checked={customerPhoto} disabled={pending}
+            aria-describedby="product-customer-photo-hint" onChange={(event) => setCustomerPhoto(event.target.checked)} /><span>{copy.options.customerPhoto}</span></label>
+          <p className="field-hint" id="product-customer-photo-hint">{copy.options.customerPhotoHint}</p>
+          <label className="field-check"><input id="product-custom-colors" type="checkbox" checked={customColors} disabled={pending}
+            aria-describedby="product-custom-colors-hint" onChange={(event) => setCustomColors(event.target.checked)} /><span>{copy.options.customColors}</span></label>
+          <p className="field-hint" id="product-custom-colors-hint">{copy.options.customColorsHint}</p>
+        </fieldset>
       </FormSection>
       <FormSection id="product-media-section" step="03" title={copy.specifications.photosModel}>
         <MediaPicker locale={locale} copy={copy} photos={photos} setPhotos={setPhotos} model={model} setModel={setModel}
-          disabled={pending} processing={processing} error={setMediaError} errors={errors} />
+          disabled={pending} processing={processing} error={setMediaError} errors={errors} tones={tones} links={links} setLinks={setLinks} />
       </FormSection>
       <p className="form-error" role="alert">{error}</p>
       <div className="admin-dialog-actions"><button className="btn btn-ghost btn-sm" type="button" disabled={pending} onClick={close}>{copy.cancel}</button>

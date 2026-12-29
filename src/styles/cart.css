@@ -70,3 +70,4 @@
 /* Between the click and the open drawer: the spinner takes the icon's place; the count stays. */
 .cart-trigger[aria-busy="true"]::before { position: absolute; width: 18px; height: 18px; margin: 0; box-sizing: border-box; }
 .cart-trigger[aria-busy="true"] > svg { visibility: hidden; }
+.cart-item-note { margin-top: .4rem; font-size: .8rem; color: var(--ink-soft); }

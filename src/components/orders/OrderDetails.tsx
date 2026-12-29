@@ -29,7 +29,12 @@ export function OrderDetails({ order, locale, copy, receiptDownload = true }: { 
     <div className="order-detail-grid"><section className="order-section"><h2>{copy.items}</h2>
       <ul className="order-items">{order.items.map((item, index) => <li key={index}>
         <OrderImage src={item.image} /><div>{item.productId ? <NavigationLink href={localePath(locale, '/products/' + item.productId)}>{item.name}</NavigationLink> : <p>{item.name}</p>}
-          <p className="order-help">{copy.quantity}: {item.quantity}</p><strong>{formatPrice(item.amountCents, locale)}</strong></div>
+          <p className="order-help">{copy.quantity}: {item.quantity}</p><strong>{formatPrice(item.amountCents, locale)}</strong>
+          {item.photos.some((photo) => photo.url) ? <div className="order-photos-sent"><p className="order-help">{copy.customerPhotos}</p>
+            <ul>{item.photos.map((photo, photoIndex) => photo.url ? <li key={photo.path}>
+              <a href={photo.url} target="_blank" rel="noopener noreferrer" aria-label={copy.openPhoto.replace('{n}', String(photoIndex + 1))}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- private, short-lived signed link */}
+                <img src={photo.url} alt="" width={72} height={72} loading="lazy" decoding="async" /></a></li> : null)}</ul></div> : null}</div>
       </li>)}</ul>
       <div className="order-address"><h2>{copy.shippingAddress}</h2>{order.recipient ? <address>{order.recipient.name}<br />{order.recipient.line1}<br />
         {order.recipient.line2 ? <>{order.recipient.line2}<br /></> : null}{order.recipient.city}, {order.recipient.province} {order.recipient.postalCode}<br />{order.recipient.country}</address> : <p>{copy.addressUnavailable}</p>}</div>

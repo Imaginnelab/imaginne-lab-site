@@ -413,7 +413,13 @@
       "madeToOrder": "Feito sob encomenda",
       "more": "Você também pode gostar",
       "visitStore": "Ver todas as peças da Imaginne Lab",
-      "closeZoom": "Fechar foto"
+      "closeZoom": "Fechar foto",
+      "customColors": "Cores personalizadas",
+      "customColorsLabel": "Quais cores você quer?",
+      "customColorsHint": "Diga as cores e onde vão, ou uma cor só para a peça inteira. Até 120 caracteres.",
+      "customColorsPlaceholder": "Ex.: base azul e tampa rosa",
+      "customColorsMissing": "Descreva as cores que você quer.",
+      "photoNote": "Feito a partir da sua foto: você envia na finalização da compra, antes de pagar."
     },
     "checkout": {
       "title": "Finalizar compra",
@@ -435,6 +441,38 @@
       "canceled": "O pagamento foi cancelado. Seu carrinho continua aqui; você pode tentar de novo.",
       "backToCheckout": "Voltar para a finalização da compra",
       "checkStatus": "Consultar status do pagamento",
+      "photos": {
+        "title": "Suas fotos",
+        "description": "Esta peça é feita a partir da sua foto. Envie de 1 a {max} fotos.",
+        "add": "Adicionar fotos",
+        "preparing": "Preparando a foto…",
+        "uploading": "Enviando a foto…",
+        "sent": "{count} de {max} fotos enviadas",
+        "remove": "Remover foto {n}",
+        "alt": "Sua foto {n}",
+        "required": "Envie pelo menos uma foto para continuar.",
+        "lowResolution": "A foto {n} é pequena ({width} × {height} px) e pode sair borrada na impressão. Uma foto original maior dá um resultado mais nítido.",
+        "errors": {
+          "invalid": "Não foi possível ler “{name}” como foto. Use JPG, PNG ou HEIC.",
+          "tooLarge": "“{name}” tem mais de 40 MB. Envie a foto direto da câmera, sem editar.",
+          "limit": "Você pode enviar até {max} fotos para esta peça.",
+          "rateLimited": "Muitas fotos enviadas em pouco tempo. Aguarde alguns minutos e tente de novo.",
+          "signIn": "Entre na sua conta para enviar as fotos.",
+          "unavailable": "Não foi possível enviar a foto. Confira a conexão e tente de novo."
+        },
+        "guide": {
+          "title": "Como escolher a melhor foto",
+          "items": [
+            "Formato: JPG, PNG ou HEIC (iPhone). Nós convertemos para você; não precisa editar.",
+            "Tamanho: a foto original da câmera, com pelo menos 1500 px no lado menor. Evite capturas de tela e fotos recebidas pelo WhatsApp ou redes sociais: elas são comprimidas e saem borradas.",
+            "Luz: luz do dia ou ambiente bem iluminado, sem reflexo de flash nem sombras fortes no rosto.",
+            "Foco: nítida e sem tremor. Dê zoom na tela: se olhos ou detalhes parecerem borrados, escolha outra.",
+            "Enquadramento: deixe um pouco de espaço em volta do que importa e não corte cabeças ou mãos na borda; a impressão pode ser levemente recortada.",
+            "Foto limpa: sem filtros, adesivos, textos ou molduras por cima."
+          ],
+          "privacy": "Suas fotos ficam guardadas de forma privada e são usadas só para produzir o seu pedido."
+        }
+      },
       "coupon": {
         "toggle": "Tem um cupom?",
         "cancel": "Cancelar",
@@ -474,7 +512,9 @@
         "couponInvalid": "O cupom não é mais válido. Remova-o para continuar.",
         "couponUsed": "Este cupom já foi usado pela sua conta, ou está em um pagamento ainda em andamento.",
         "couponChanged": "O desconto do cupom mudou. Confira o resumo e continue de novo.",
-        "couponThrottled": "Muitas tentativas de cupom. Aguarde alguns minutos e tente de novo."
+        "couponThrottled": "Muitas tentativas de cupom. Aguarde alguns minutos e tente de novo.",
+        "photosRequired": "Envie a sua foto de cada peça feita a partir de foto antes de continuar.",
+        "photosMissing": "Uma das suas fotos não está mais disponível. Remova-a e envie de novo."
       },
       "result": {
         "paid": "Pagamento confirmado",
@@ -549,7 +589,9 @@
       "itemCount": "Itens no carrinho: {count}",
       "color": "Cor",
       "chooseColor": "Selecione uma cor na página do produto.",
-      "colorUnavailable": "Esta cor não está mais disponível. Escolha novamente na página do produto."
+      "colorUnavailable": "Esta cor não está mais disponível. Escolha novamente na página do produto.",
+      "customColors": "Cores personalizadas",
+      "photoNote": "Sua foto é enviada na finalização da compra."
     },
     "carousel": {
       "region": "Catálogo de produtos",

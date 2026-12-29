@@ -3,9 +3,9 @@ import { cartColor } from './color';
 import type { ProductColorOption } from '@/lib/products/colors';
 
 const colors: ProductColorOption[] = [
-  { id: '30000000-0000-4000-8000-000000000001', name: 'Rosa', hex: '#FFC0CB', locale: 'pt' },
-  { id: '30000000-0000-4000-8000-000000000002', name: 'Pink', hex: '#FFC0CB', locale: 'en' },
-  { id: '30000000-0000-4000-8000-000000000003', name: 'Sem tom', hex: null, locale: 'pt' },
+  { id: '30000000-0000-4000-8000-000000000001', name: 'Rosa', hex: '#FFC0CB', extra_hexes: [], locale: 'pt' },
+  { id: '30000000-0000-4000-8000-000000000002', name: 'Pink', hex: '#FFC0CB', extra_hexes: [], locale: 'en' },
+  { id: '30000000-0000-4000-8000-000000000003', name: 'Sem tom', hex: null, extra_hexes: [], locale: 'pt' },
 ];
 test('cart colours come from the selected product row and use a translated name for the same HEX', () => {
   expect(cartColor(colors, colors[0].id, 'en')).toEqual(colors[1]);

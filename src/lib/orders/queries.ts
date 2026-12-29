@@ -3,9 +3,10 @@ import type Stripe from 'stripe';
 import { getAdmin, getCurrentUser, type CurrentUser } from '@/lib/dal';
 import { checkoutSettings, stripeClient } from '@/lib/checkout/stripe';
 import { sessionIdSchema } from '@/lib/checkout/schema';
-import { productIdSchema } from '@/lib/products/input';
+import { MAX_ORDER_PHOTOS, ORDER_PHOTO_PATH, productIdSchema } from '@/lib/products/input';
+import { createClient } from '@/lib/supabase/server';
 import { SUPABASE_URL } from '@/lib/env';
-import { isStoreOrder, orderStatus, orderRevision, refundedCents, fulfillmentStatuses, type OrderSummary, type OrderDetailResult, type OrderListResult } from './model';
+import { isStoreOrder, orderStatus, orderRevision, refundedCents, fulfillmentStatuses, type OrderItem, type OrderSummary, type OrderDetailResult, type OrderListResult } from './model';
 import { decodeOrderCursor, encodeOrderCursor } from './cursor';
 
 // Every list shows twenty items a page.
@@ -117,8 +118,29 @@ async function readOrder(id: unknown, user: CurrentUser, admin: boolean, receipt
     const session = await stripe.checkout.sessions.retrieve(parsed.data);
     if (!isStoreOrder(session) || (!admin && session.client_reference_id !== user.id)) return { ok: false, error: 'notFound' };
     if (receipt && session.payment_status !== 'paid') return { ok: false, error: 'notFound' };
-    return await orderDetail(stripe, session, receipt);
+    const result = await orderDetail(stripe, session, receipt);
+    return result.ok && !receipt ? { ok: true, order: { ...result.order, items: await signPhotos(result.order.items) } } : result;
   } catch { return { ok: false, error: 'unavailable' }; }
+}
+
+// Short-lived links to the buyer's photos. Storage policies decide: the buyer reads their own folder,
+// admins read all; a photo nobody may read (or that is gone) simply stays without a link.
+async function signPhotos(items: OrderItem[]): Promise<OrderItem[]> {
+  const paths = items.flatMap((item) => item.photos.map((photo) => photo.path));
+  if (!paths.length) return items;
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase.storage.from('order-photos').createSignedUrls(paths, 600);
+    const urls = new Map((data ?? []).flatMap((item) => item.path && item.signedUrl && !item.error ? [[item.path, item.signedUrl] as const] : []));
+    return items.map((item) => ({ ...item, photos: item.photos.map((photo) => ({ path: photo.path, url: urls.get(photo.path) ?? null })) }));
+  } catch { return items; }
+}
+
+// Paths of the buyer's photos kept on a line: only well-formed files in the buyer's own folder.
+export function orderPhotoPaths(value: unknown, owner: string | null): string[] {
+  if (typeof value !== 'string' || !owner) return [];
+  const paths = value.split(',').filter((path) => ORDER_PHOTO_PATH.test(path) && path.startsWith(owner + '/'));
+  return [...new Set(paths)].slice(0, MAX_ORDER_PHOTOS);
 }
 
 // The whole order as the pages, the receipt and the e-mails show it, read from Stripe. The caller
@@ -157,7 +179,8 @@ export async function orderDetail(stripe: OrderReader, session: Stripe.Checkout.
         const productId = productIdSchema.safeParse(expanded?.metadata?.product_id);
         // Before the coupon: the discount is shown once, as its own line in the summary.
         return { name: line.description ?? '', quantity: line.quantity ?? 1, amountCents: line.amount_subtotal ?? line.amount_total,
-          image: safeImage(expanded?.images?.[0]) ?? safeImage(expanded?.metadata?.product_image), productId: productId.success ? productId.data : null };
+          image: safeImage(expanded?.images?.[0]) ?? safeImage(expanded?.metadata?.product_image), productId: productId.success ? productId.data : null,
+          photos: orderPhotoPaths(expanded?.metadata?.customer_photos, session.client_reference_id).map((path) => ({ path, url: null })) };
       }),
       subtotalCents: session.amount_subtotal ?? 0, shippingCents: session.total_details?.amount_shipping ?? 0, taxCents: session.total_details?.amount_tax ?? 0, refundedCents: refundedCents(session),
       discountCents: Math.max(0, session.total_details?.amount_discount ?? 0),

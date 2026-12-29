@@ -1,5 +1,6 @@
 'use client';
 
+import { customSwatchStyle, swatchStyle } from '@/lib/products/swatch';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { NavigationLink as Link } from '@/components/navigation/NavigationLink';
@@ -85,9 +86,10 @@ export default function CartDrawer({ locale, copy, lines, close, onShown }: {
           <p>{copy.error}</p><button className="btn btn-ghost btn-sm" type="button" onClick={() => setAttempt((value) => value + 1)}>{copy.retry}</button>
         </div> : <ul className="cart-items">{lines.map((line) => {
           const product = products?.get(line.id);
-          const color = product ? cartColor(product.colors, line.colorId, locale) : null;
-          const colorMissing = !!product && (line.colorId ? !color : product.colors.length > 0);
-          const itemName = product ? product.name + (color ? ' · ' + color.name : '') : '';
+          const custom = product?.customColors && line.custom ? line.custom : null;
+          const color = product && !custom ? cartColor(product.colors, line.colorId, locale) : null;
+          const colorMissing = !!product && (line.custom ? !custom : line.colorId ? !color : product.colors.length > 0);
+          const itemName = product ? product.name + (color ? ' · ' + color.name : custom ? ' · ' + custom : '') : '';
           return <li className="cart-item" key={cartLineKey(line)}>
             {product ? <>
               <Link className="cart-item-photo" href={localePath(locale, '/products/' + product.id)} onClick={closeIfCurrentPage} tabIndex={-1} aria-hidden="true">
@@ -96,13 +98,15 @@ export default function CartDrawer({ locale, copy, lines, close, onShown }: {
               </Link>
               <div className="cart-item-info">
                 <Link className="cart-item-name" href={localePath(locale, '/products/' + product.id)} onClick={closeIfCurrentPage}>{product.name}</Link>
-                {color ? <p className="cart-item-color"><span className="cart-color-swatch" style={color.hex ? { backgroundColor: color.hex } : undefined} aria-hidden="true" />{copy.color}: {color.name}</p> : null}
+                {color ? <p className="cart-item-color"><span className="cart-color-swatch" style={swatchStyle(color)} aria-hidden="true" />{copy.color}: {color.name}</p> : null}
+                {custom ? <p className="cart-item-color"><span className="cart-color-swatch" style={customSwatchStyle} aria-hidden="true" />{copy.customColors}: {custom}</p> : null}
+                {product.customerPhoto ? <p className="cart-item-note">{copy.photoNote}</p> : null}
                 {colorMissing ? <p className="cart-item-color-error">{line.colorId ? copy.colorUnavailable : copy.chooseColor}</p> : null}
                 <p className="cart-item-price">{product.priceCents === null ? copy.onRequest : formatPrice(product.priceCents * line.quantity, locale)}</p>
-                <QuantityControl value={line.quantity} copy={copy} name={itemName} onChange={(quantity) => updateCartQuantity(line.id, quantity, line.colorId)} />
+                <QuantityControl value={line.quantity} copy={copy} name={itemName} onChange={(quantity) => updateCartQuantity(line, quantity)} />
               </div>
             </> : <p className="cart-unavailable">{copy.unavailable}</p>}
-            <button type="button" className="cart-remove" onClick={() => updateCartQuantity(line.id, 0, line.colorId)} aria-label={copy.remove + (product ? ': ' + itemName : '')}>{copy.remove}</button>
+            <button type="button" className="cart-remove" onClick={() => updateCartQuantity(line, 0)} aria-label={copy.remove + (product ? ': ' + itemName : '')}>{copy.remove}</button>
           </li>;
         })}</ul>}
       </div>

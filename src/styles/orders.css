@@ -246,3 +246,9 @@
 .inbox-attachments button:hover { transform: translateY(-2px); box-shadow: 0 10px 18px -12px rgba(var(--shadow-color), .7); }
 .inbox-attachments button:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .inbox-attachments button { transition: none; } }
+/* The buyer's own photos for an item (picture frames and the like). */
+.order-photos-sent ul { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; margin: 0; list-style: none; }
+.order-items .order-photos-sent li { display: block; }
+.order-photos-sent a { display: block; border-radius: var(--radius-sm, 8px); overflow: hidden; border: 1px solid var(--border); }
+.order-photos-sent a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.order-photos-sent img { display: block; width: 72px; height: 72px; object-fit: cover; }

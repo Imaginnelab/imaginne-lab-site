@@ -190,10 +190,24 @@
       "removeColor": "Remover cor {name}",
       "colorNameRequired": "Informe um nome para a cor.",
       "colorDuplicate": "Essa cor já foi adicionada.",
-      "colorLimit": "O limite de cores foi atingido."
+      "colorLimit": "O limite de cores foi atingido.",
+      "addTone": "Adicionar tom",
+      "removeTone": "Remover tom {n}",
+      "toneLabel": "Tom {n}",
+      "tonesHint": "Uma cor pode combinar até 4 tons (ex.: azul e branco): a bolinha aparece dividida entre eles."
     },
     "schemaMissing": "Os novos campos ainda precisam ser configurados no banco. Nenhuma alteração foi salva; tente novamente após a migração.",
-    "coverHint": "Escolha “Usar como destaque” na foto desejada e salve o produto. Ela aparecerá primeiro na página inicial, no catálogo e nos detalhes."
+    "coverHint": "Escolha “Usar como destaque” na foto desejada e salve o produto. Ela aparecerá primeiro na página inicial, no catálogo e nos detalhes.",
+    "options": {
+      "title": "Opções de compra",
+      "customerPhoto": "Feito a partir da foto do cliente",
+      "customerPhotoHint": "Na finalização da compra, antes de pagar, o cliente envia de 1 a 4 fotos, com um mini tutorial de como escolher. As fotos aparecem no pedido.",
+      "customColors": "Aceita cores personalizadas",
+      "customColorsHint": "Além das cores cadastradas, o cliente pode descrever as cores que quer (ou uma cor só). O texto aparece no pedido."
+    },
+    "photoColors": "Cores desta foto",
+    "photoColorsLabel": "Cores mostradas na foto {n}",
+    "photoColorsHint": "Marque as cores que cada foto mostra: ao escolher uma cor na página do produto, aparecem só as fotos dela. Fotos sem marcação aparecem com todas as cores."
   },
   "coupons": {
     "colCode": "Código",

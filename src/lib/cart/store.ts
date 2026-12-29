@@ -1,6 +1,6 @@
 'use client';
 
-import { addLine, CART_KEY, parseCart, setLineQuantity, subtractPurchasedLines, type CartLine, type CartPurchase } from './state';
+import { addLine, CART_KEY, cartLineKey, parseCart, setLinePhotos, setLineQuantity, subtractPurchasedLines, type CartLine, type CartLineRef, type CartPurchase } from './state';
 
 const empty: CartLine[] = [];
 let lines: CartLine[] = empty;
@@ -32,16 +32,35 @@ function save(next: CartLine[]) {
   try { localStorage.setItem(CART_KEY, JSON.stringify(lines)); } catch { memoryOnly = true; }
   notify();
 }
-export function addToCart(id: string, quantity: number, colorId: string | null = null): boolean {
+export function addToCart(id: string, quantity: number, colorId: string | null = null, custom: string | null = null): boolean {
   read();
-  const next = addLine(lines, id, quantity, colorId);
+  const next = addLine(lines, id, quantity, colorId, custom);
   if (next === lines) return false;
   save(next);
   return true;
 }
-export function updateCartQuantity(id: string, quantity: number, colorId: string | null = null) {
+export function updateCartQuantity(line: CartLineRef, quantity: number) {
   read();
-  save(setLineQuantity(lines, id, quantity, colorId));
+  save(setLineQuantity(lines, line, quantity));
+}
+export function updateCartPhotos(line: CartLineRef, photos: string[]) {
+  read();
+  save(setLinePhotos(lines, line, photos));
+}
+// From the latest stored state, so photos sent one after the other all stay on the line.
+export function addCartPhoto(line: CartLineRef, path: string): boolean {
+  read();
+  const current = lines.find((item) => cartLineKey(item) === cartLineKey(line));
+  if (!current) return false;
+  const next = setLinePhotos(lines, line, [...(current.photos ?? []), path]);
+  if (next === lines) return false;
+  save(next);
+  return true;
+}
+export function removeCartPhoto(line: CartLineRef, path: string) {
+  read();
+  const current = lines.find((item) => cartLineKey(item) === cartLineKey(line));
+  if (current) save(setLinePhotos(lines, line, (current.photos ?? []).filter((photo) => photo !== path)));
 }
 
 // Track only checkouts started by this browser. Visiting an old receipt must not
