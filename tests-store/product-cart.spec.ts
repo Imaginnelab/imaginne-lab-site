@@ -246,3 +246,16 @@ test('while the cart loads, its items show as shimmering shapes, then the real o
   expect(Math.abs(itemHeight - shapeHeight)).toBeLessThan(4);
   await page.unroute('**/*');
 });
+
+test('a Draco-compressed model opens with the decoder served by the site, never from a CDN', async ({ page }) => {
+  const blocked: string[] = [];
+  const decoders: string[] = [];
+  page.on('console', (message) => { if (/Content Security Policy|Refused/i.test(message.text())) blocked.push(message.text()); });
+  page.on('request', (request) => { if (/draco_|basis_|gstatic/i.test(new URL(request.url()).pathname + new URL(request.url()).host)) decoders.push(new URL(request.url()).host + new URL(request.url()).pathname); });
+  await page.goto('/en/products/10000000-0000-4000-8000-000000000007/');
+  await expect(page.locator('.product-detail-photo model-viewer[data-ready]')).toHaveCount(1, { timeout: 30_000 });
+  await expect(page.locator('.product-detail-photo')).not.toContainText('Could not load 3D');
+  expect(decoders.some((url) => url.endsWith('/assets/draco/draco_wasm_wrapper.js'))).toBe(true);
+  expect(decoders.every((url) => url.startsWith('localhost:4311/'))).toBe(true);
+  expect(blocked).toEqual([]);
+});

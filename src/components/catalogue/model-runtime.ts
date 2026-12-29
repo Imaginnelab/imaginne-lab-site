@@ -1,5 +1,7 @@
 'use client';
 
+import { loadModelViewer } from '@/lib/model-viewer/load';
+
 export type ModelState = {
   phase: 'idle' | 'queued' | 'loading' | 'preparing' | 'ready' | 'error' | 'unsupported';
   progress: number | null;
@@ -30,7 +32,6 @@ let active: Job | null = null;
 let lastMotion = 0;
 let fallbackFrame = 0;
 let disconnect: (() => void) | null = null;
-let library: Promise<unknown> | null = null;
 let supported: boolean | undefined;
 const connection = () => (navigator as Navigator & { connection?: Connection }).connection;
 const limit = () => document.querySelector('[data-hero-model]') ? 1 : 2;
@@ -50,9 +51,7 @@ function cancelQueued(job: Job) {
   if (index !== -1) { queue.splice(index, 1); job.reset(); }
 }
 async function ensureViewer() {
-  if (customElements.get('model-viewer')) return;
-  if (!library) library = import('@google/model-viewer').catch((error: unknown) => { library = null; throw error; });
-  await library;
+  await loadModelViewer();
 }
 async function fetchBlob(url: string, signal: AbortSignal, hint: number | null, progress: (value: number | null) => void) {
   const response = await fetch(url, { signal, credentials: 'omit', cache: 'force-cache' });
