@@ -123,6 +123,19 @@ test('a colour can combine tones, photos link to colours and the buying options 
   await entry.getByRole('button', { name: 'Adicionar', exact: true }).click();
   const added = dialog.locator('fieldset[data-lang="pt"] .product-color-grid li', { hasText: 'Azul e branco' });
   await expect(added.locator('.product-color-swatch')).toHaveAttribute('style', /conic-gradient\(.*rgb\(0, 0, 255\).*rgb\(255, 255, 255\)/);
+  // A saved colour lends its tones to the next one: the placeholder tone is replaced, repeats are skipped.
+  const tones = entry.locator('.product-color-tones input[type="color"]');
+  await dialog.getByRole('button', { name: 'Usar os tons de Azul e branco na nova cor', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Usar os tons de Rosa na nova cor', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Usar os tons de Azul e branco na nova cor', exact: true }).click();
+  await expect(tones).toHaveCount(3);
+  await dialog.locator('fieldset[data-lang="pt"] .product-colors-field').screenshot({ path: 'test-results/admin-colors-reuse.png', animations: 'disabled' });
+  expect(await tones.evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value))).toEqual(['#0000ff', '#ffffff', '#ffc0cb']);
+  await entry.locator('#product-colors_pt').fill('Azul, branco e rosa');
+  await entry.getByRole('button', { name: 'Adicionar', exact: true }).click();
+  await expect(dialog.locator('fieldset[data-lang="pt"] .product-color-grid li', { hasText: 'Azul, branco e rosa' })).toHaveCount(1);
+  await expect(tones).toHaveCount(1);
+  await dialog.getByRole('button', { name: 'Remover cor Azul, branco e rosa', exact: true }).click();
   // Each photo offers the product's colours once (the same tones in every language).
   // (This product has no 3D model: the isolated storage cannot serve the ranges a model check reads.)
   const cover = dialog.locator('#product-photos .photo-item').first();
@@ -130,6 +143,14 @@ test('a colour can combine tones, photos link to colours and the buying options 
   const link = cover.getByRole('button', { name: 'Azul e branco', exact: true });
   await link.click();
   await expect(link).toHaveAttribute('aria-pressed', 'true');
+  // The photo's buttons stay in one row beside it; its colours go in the row under them.
+  const [thumb, actions, colours] = await Promise.all(['.photo-thumb', '.photo-actions', '.photo-colors'].map(async (selector) => (await cover.locator(selector).boundingBox())!));
+  const buttons = await Promise.all((await cover.locator('.photo-actions .photo-btn').all()).map(async (button) => (await button.boundingBox())!));
+  expect(new Set(buttons.map((box) => Math.round(box.y))).size).toBe(1);
+  expect(actions.x).toBeGreaterThan(thumb.x + thumb.width);
+  expect(actions.y).toBeLessThan(thumb.y + thumb.height);
+  expect(colours.y).toBeGreaterThanOrEqual(thumb.y + thumb.height);
+  await cover.screenshot({ path: 'test-results/admin-photo-item.png', animations: 'disabled' });
   await dialog.getByLabel('Feito a partir da foto do cliente').check();
   await dialog.getByLabel('Aceita cores personalizadas').check();
   await dialog.screenshot({ path: 'test-results/store-admin-product-options.png', animations: 'disabled' });

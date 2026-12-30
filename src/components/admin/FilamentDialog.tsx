@@ -9,7 +9,6 @@ import { Dialog } from './Dialog';
 
 type Field = 'name_pt' | 'name_en' | 'name_fr' | 'hex' | 'order';
 const HEX = /^#[0-9A-F]{6}$/;
-// eslint-disable-next-line no-control-regex
 const CONTROL = /[\x00-\x1f\x7f]/;
 
 export function FilamentDialog({ source, copy, close, done }: {

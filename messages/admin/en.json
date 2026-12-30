@@ -195,7 +195,9 @@
       "addTone": "Add tone",
       "removeTone": "Remove tone {n}",
       "toneLabel": "Tone {n}",
-      "tonesHint": "A colour can combine up to 4 tones (e.g. blue and white): the circle is split between them."
+      "tonesHint": "A colour can combine up to 4 tones (e.g. blue and white): the circle is split between them. Click a saved colour to use its tones in the new one.",
+      "useColor": "Use the tones of {name} in the new colour",
+      "tonesFull": "A colour has at most 4 tones."
     },
     "schemaMissing": "The new fields still need to be configured in the database. No changes were saved; try again after the migration.",
     "coverHint": "Choose “Use as featured photo” on any photo, then save the product. It will appear first on the home page, catalogue and product details.",

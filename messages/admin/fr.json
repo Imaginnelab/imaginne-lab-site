@@ -195,7 +195,9 @@
       "addTone": "Ajouter une teinte",
       "removeTone": "Retirer la teinte {n}",
       "toneLabel": "Teinte {n}",
-      "tonesHint": "Une couleur peut combiner jusqu’à 4 teintes (ex. : bleu et blanc) : la pastille est partagée entre elles."
+      "tonesHint": "Une couleur peut combiner jusqu’à 4 teintes (ex. : bleu et blanc) : la pastille est partagée entre elles. Cliquez sur une couleur enregistrée pour utiliser ses teintes dans la nouvelle.",
+      "useColor": "Utiliser les teintes de {name} dans la nouvelle couleur",
+      "tonesFull": "Une couleur a au plus 4 teintes."
     },
     "schemaMissing": "Les nouveaux champs doivent encore être configurés dans la base de données. Rien n’a été enregistré ; réessayez après la migration.",
     "coverHint": "Choisissez « Utiliser comme photo principale » sur une photo, puis enregistrez le produit. Elle apparaîtra en premier sur l’accueil, le catalogue et la fiche du produit.",
