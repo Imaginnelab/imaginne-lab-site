@@ -41,6 +41,23 @@ test('catalogue defers 3D downloads; product details open on a photo, load the 3
   expect(models.length).toBe(1);
 });
 
+test('a catalogue card opens on its photo; its 3D downloads only when the visitor goes to it, with no photo under it', async ({ page }) => {
+  const models: string[] = [];
+  page.on('request', (request) => { if (request.url().includes('/product-models/')) models.push(request.url()); });
+  await page.goto('/pt/products/');
+  const media = page.locator('.products-card', { hasText: 'Vaso escultural' }).first().locator('.products-photo');
+  await expect(media.locator('img').first()).toBeVisible();
+  await expect(media.locator('.products-gallery-count')).toContainText('Vista 2 /');
+  // Left alone in view, the card never starts the download by itself.
+  await media.hover();
+  await page.waitForTimeout(2500);
+  expect(models).toEqual([]);
+  await page.getByRole('button', { name: 'Vista anterior: Vaso escultural', exact: true }).first().click();
+  await expect(media.locator('img:visible')).toHaveCount(0);
+  await expect(media.locator('model-viewer[data-ready]')).toHaveCount(1, { timeout: 30_000 });
+  expect(models.length).toBe(1);
+});
+
 test('cart adds, changes quantities, persists after reload and restores focus after Escape', async ({ page }) => {
   await page.goto(productPath);
   await page.locator('.product-purchase').getByRole('button', { name: 'Aumentar quantidade' }).click();
