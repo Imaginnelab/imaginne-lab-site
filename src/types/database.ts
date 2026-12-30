@@ -166,6 +166,7 @@ export type Database = {
           hex: string
           id: string
           is_active: boolean
+          material: string
           name_en: string
           name_fr: string
           name_pt: string
@@ -177,6 +178,7 @@ export type Database = {
           hex: string
           id?: string
           is_active?: boolean
+          material?: string
           name_en: string
           name_fr?: string
           name_pt: string
@@ -188,6 +190,7 @@ export type Database = {
           hex?: string
           id?: string
           is_active?: boolean
+          material?: string
           name_en?: string
           name_fr?: string
           name_pt?: string

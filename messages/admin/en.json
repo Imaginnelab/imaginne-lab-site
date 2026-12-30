@@ -323,7 +323,7 @@
     "deleteError": "Unable to delete. Please try again.",
     "toggleError": "Unable to change the filament. Please try again.",
     "uncertain": "Unable to confirm whether the filament was saved. Close this window and check the list before trying again.",
-    "duplicate": "There is already a filament with this Portuguese name.",
+    "duplicate": "A filament with this Portuguese name already exists in this material.",
     "schemaMissing": "The database is not ready for filaments yet. Apply the latest migration.",
     "saved": "Filament saved.",
     "created": "Filament added.",
@@ -364,7 +364,12 @@
     "deleteLabel": "Delete filament {name}",
     "deleteTitle": "Delete filament?",
     "deleteText": "The filament \"{name}\" will be removed. Orders already placed keep its name. This cannot be undone.",
-    "limit": "Up to {max} filaments."
+    "limit": "Up to {max} filaments.",
+    "material": "Material",
+    "materials": {"PETG": "Rigid, very good quality", "MATTE": "Matte colours", "PLA": "Regular colours, less resistant, widest palette"},
+    "filterLabel": "Filter by material",
+    "filterAll": "All",
+    "colMaterial": "Material"
   },
   "messages": {
     "colReceived": "Received",

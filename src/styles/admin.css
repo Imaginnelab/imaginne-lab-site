@@ -348,6 +348,13 @@
 .coupon-uses { font-family: var(--font-mono); font-size: 0.85rem; }
 .admin-dialog-medium { width: min(100% - 1.5rem, 640px); }
 /* Filaments: a swatch beside each name, and a colour picker beside the code in the dialog. */
+.filament-filter { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.75rem; }
+.filament-filter-option { min-height: 36px; padding: 0 0.9rem; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--bg-elevated); color: var(--ink-soft); font: inherit; font-size: 0.85rem; cursor: pointer; }
+.filament-filter-option[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.filament-filter-option:hover:not([aria-pressed="true"]):not(:disabled) { color: var(--ink); border-color: var(--border-strong); }
+.filament-filter-option:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.filament-material-tag { display: inline-block; justify-self: start; width: fit-content; padding: 0.1rem 0.5rem; border: 1px solid var(--border-strong); border-radius: var(--radius-pill); font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.04em; }
+.filament-material .field-check small { margin-left: 0.35rem; color: var(--ink-soft); font-size: 0.8rem; }
 .filament-name { display: inline-flex; align-items: center; gap: 0.6rem; }
 .filament-swatch { width: 22px; height: 22px; flex: none; border: 1px solid var(--border-strong); border-radius: 50%; }
 .filament-hex code { font-family: var(--font-mono); font-size: 0.85rem; }

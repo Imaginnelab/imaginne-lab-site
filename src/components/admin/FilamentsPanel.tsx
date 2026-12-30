@@ -8,7 +8,7 @@ import type { AdminPage, AdminFilament } from '@/lib/admin/queries';
 import { deleteFilament, setFilamentActive } from '@/lib/admin/actions';
 import { readFilaments } from '@/lib/admin/client/read-actions';
 import { failureMessage, fill } from '@/lib/admin/client/text';
-import { filamentName } from '@/lib/products/filaments';
+import { FILAMENT_MATERIALS, filamentName, type FilamentMaterial } from '@/lib/products/filaments';
 import { SearchBox } from '@/components/catalogue/SearchBox';
 import { ConfirmDialog } from './ConfirmDialog';
 import { ListFeedback } from './ListFeedback';
@@ -24,10 +24,20 @@ export function FilamentsPanel({ locale, copy, pager, menuLabel, initial }: {
   locale: Locale; copy: AdminDictionary['filaments']; pager: PagerCopy; menuLabel: string; initial: AdminPage<AdminFilament> | null;
 }) {
   const { onCount } = usePanel('filaments');
+  // One material, or all of them. The list reads it on every page; the tab's count is of all.
+  const [material, setMaterial] = useState<FilamentMaterial | null>(null);
+  const filter = useRef<FilamentMaterial | null>(null);
   const reader = useCallback(async (input: Parameters<typeof readFilaments>[0]) => {
-    const result = await readFilaments(input); if (result.ok && !input.search) onCount(result.page.total); return result;
+    const chosen = filter.current;
+    const result = await readFilaments(chosen ? { ...input, material: chosen } : input);
+    if (result.ok && !input.search && !chosen) onCount(result.page.total);
+    return result;
   }, [onCount]);
-  const list = useAdminList(initial, reader);
+  // The page the server drew is of every material: it stands only while no material is chosen.
+  const [unfiltered, setUnfiltered] = useState(initial);
+  if (!material && unfiltered !== initial) setUnfiltered(initial);
+  const list = useAdminList(material ? unfiltered : initial, reader);
+  const choose = (next: FilamentMaterial | null) => { filter.current = next; setMaterial(next); void list.go(1); };
   const [editing, setEditing] = useState<{ row: AdminFilament | null } | null>(null);
   const [deleting, setDeleting] = useState<AdminFilament | null>(null);
   const [notice, setNotice] = useState({ text: '', error: false });
@@ -40,12 +50,17 @@ export function FilamentsPanel({ locale, copy, pager, menuLabel, initial }: {
         <SearchBox copy={{ open: copy.searchOpen, field: copy.searchField, clear: copy.searchClear, searching: copy.searching, noResults: copy.noResults }} onSearch={list.search} />
         <button className="btn btn-primary btn-sm" id="filament-new" type="button" disabled={pending} onClick={() => setEditing({ row: null })}>{copy.add}</button>
       </div></div>
+    <div className="filament-filter" role="group" aria-label={copy.filterLabel}>
+      {[null, ...FILAMENT_MATERIALS].map((value) => <button key={value ?? 'all'} type="button" className="filament-filter-option"
+        aria-pressed={material === value} disabled={list.loading && material !== value} onClick={() => { if (material !== value) choose(value); }}>
+        {value ?? copy.filterAll}</button>)}
+    </div>
     <p className={'products-notice' + (notice.error ? ' is-error' : '')} role="status" aria-live="polite">{notice.text}</p>
     <ListFeedback size={list.rows.length} term={list.term} loading={list.loading} failed={list.failed} page={list.page} pages={list.pages} total={list.total}
       go={list.go} retry={list.retry} copy={copy} pager={pager}>
       {list.rows.length ? <div className="data-table-wrap"><table className="data-table filaments-table" aria-label={copy.tableLabel} aria-busy={list.loading ? 'true' : undefined}>
         <thead><tr>
-          <th scope="col">{copy.colName}</th><th scope="col">{copy.colHex}</th><th scope="col" className="is-number">{copy.colOrder}</th>
+          <th scope="col">{copy.colName}</th><th scope="col">{copy.colMaterial}</th><th scope="col">{copy.colHex}</th><th scope="col" className="is-number">{copy.colOrder}</th>
           <th scope="col">{copy.colStatus}</th><th scope="col"><span className="visually-hidden">{copy.colActions}</span></th>
         </tr></thead>
         <tbody id="filaments-list" tabIndex={-1}>
@@ -55,6 +70,7 @@ export function FilamentsPanel({ locale, copy, pager, menuLabel, initial }: {
           return <tr className={'product-row filament-row' + (row.is_active ? '' : ' is-inactive')} key={row.id}>
             <th scope="row" className="data-table-title"><span className="filament-name">
               <span className="filament-swatch" style={{ background: row.hex }} aria-hidden="true" /><span className="product-name">{name}</span></span></th>
+            <td className="filament-material-cell" data-label={copy.colMaterial}><span className="filament-material-tag">{row.material}</span></td>
             <td className="filament-hex" data-label={copy.colHex}><code>{row.hex}</code></td>
             <td className="is-number" data-label={copy.colOrder}>{row.sort_order}</td>
             <td className="product-status" data-label={copy.colStatus}><span className={'status-pill ' + (row.is_active ? 'is-on' : 'is-off')}>{row.is_active ? copy.active : copy.inactive}</span></td>

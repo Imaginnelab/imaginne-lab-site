@@ -1,7 +1,7 @@
 import type { Locale } from '@/i18n/config';
 import type { CartLine } from '@/lib/cart/state';
 import { cartColor } from '@/lib/cart/color';
-import { chosenFilaments, type FilamentOption } from '@/lib/products/filaments';
+import { chosenFilaments, filamentLabel, type FilamentOption } from '@/lib/products/filaments';
 import type { CartProductDTO } from '@/lib/products/types';
 import { MAX_CHECKOUT_CENTS, type CheckoutError } from './schema';
 
@@ -43,7 +43,7 @@ export function prepareCheckoutCart(lines: CartLine[], products: CartProductDTO[
     subtotalCents += product.priceCents * line.quantity;
     prepared.push({ ...line, name: product.name, unitAmount: product.priceCents, photo: product.photos[0], customerPhotos,
       customFilaments: custom ?? [],
-      colorName: custom ? customColorName(custom.map((filament) => filament.name), line.note, locale) : color?.name ?? null });
+      colorName: custom ? customColorName(custom.map(filamentLabel), line.note, locale) : color?.name ?? null });
   }
   return subtotalCents > MAX_CHECKOUT_CENTS ? { ok: false, error: 'invalid' } : { ok: true, lines: prepared, subtotalCents };
 }

@@ -36,10 +36,12 @@ const frame = { ...product, id: '10000000-0000-4000-8000-000000000006', model_pa
 const dracoBox = { ...product, id: '10000000-0000-4000-8000-000000000007', model_path: 'draco-cube.glb', model_bytes: 800,
   name_en: 'Compressed box', name_pt: 'Caixa comprimida', name_fr: 'Boîte compressée', name_es: 'Caja comprimida', extra_image_paths: [] };
 // The studio's filaments (public.filaments): buyers see only the active ones; the admin sees all.
+// The same green exists in two materials.
 const filaments = [
-  ['Vermelho', 'Red', 'Rouge', '#D62828', 0, true], ['Verde', 'Green', 'Vert', '#2A9D3F', 1, true],
-  ['Amarelo', 'Yellow', '', '#F4C430', 2, true], ['Roxo', 'Purple', 'Violet', '#6A2C91', 3, false],
-].map(([name_pt, name_en, name_fr, hex, sort_order, is_active], index) => ({ id: '60000000-0000-4000-8000-00000000000' + (index + 1), name_pt, name_en, name_fr, hex, sort_order, is_active }));
+  ['Vermelho', 'Red', 'Rouge', '#D62828', 0, true, 'PLA'], ['Verde', 'Green', 'Vert', '#2A9D3F', 1, true, 'PLA'],
+  ['Amarelo', 'Yellow', '', '#F4C430', 2, true, 'MATTE'], ['Roxo', 'Purple', 'Violet', '#6A2C91', 3, false, 'PLA'],
+  ['Verde', 'Green', 'Vert', '#2A9D3F', 0, true, 'PETG'],
+].map(([name_pt, name_en, name_fr, hex, sort_order, is_active, material], index) => ({ id: '60000000-0000-4000-8000-00000000000' + (index + 1), name_pt, name_en, name_fr, hex, sort_order, is_active, material }));
 // The buyers' photos (bucket order-photos): upload tickets handed out, and the files stored.
 const photoTickets = new Map();
 const orderPhotos = new Map();
@@ -354,7 +356,8 @@ createServer(async (request, response) => {
     const index = filaments.findIndex((row) => row.id === id);
     let rows = [];
     if (admin && request.method === 'POST') {
-      if (filaments.some((row) => row.name_pt.trim().toLowerCase() === String(body.name_pt).trim().toLowerCase())) {
+      // Unique Portuguese name within one material (filaments_name_pt_material_key).
+      if (filaments.some((row) => row.material === body.material && row.name_pt.trim().toLowerCase() === String(body.name_pt).trim().toLowerCase())) {
         response.writeHead(409, { 'Content-Type': 'application/json' }); response.end(JSON.stringify({ code: '23505', message: 'duplicate' })); return;
       }
       const row = { id: crypto.randomUUID(), name_fr: '', is_active: true, sort_order: 0, ...body };
@@ -472,7 +475,9 @@ createServer(async (request, response) => {
     const admin = request.headers.authorization?.endsWith('.isolated') && currentUserId === user.id;
     let rows = filaments.filter((row) => row.is_active || admin);
     if (url.searchParams.get('is_active') === 'eq.true') rows = rows.filter((row) => row.is_active);
-    rows = [...rows].sort((a, b) => a.sort_order - b.sort_order || a.name_pt.localeCompare(b.name_pt));
+    const material = url.searchParams.get('material');
+    if (material) rows = rows.filter((row) => 'eq.' + row.material === material);
+    rows = [...rows].sort((a, b) => a.material.localeCompare(b.material) || a.sort_order - b.sort_order || a.name_pt.localeCompare(b.name_pt));
     data = request.headers.prefer?.includes('count=exact') ? pageOf(url, response, rows) : rows;
   }
   else if (url.pathname === '/__contact') data = contactMessages;

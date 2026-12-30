@@ -424,7 +424,10 @@
         "noteLabel": "Observação (opcional)",
         "noteHint": "Onde vai cada cor, por exemplo. Até {max} caracteres.",
         "notePlaceholder": "Ex.: base azul e tampa rosa",
-        "removeNote": "Remover observação"
+        "removeNote": "Remover observação",
+        "filterLabel": "Mostrar filamentos de",
+        "filterAll": "Todos",
+        "materials": {"PETG": "rígido, de ótima qualidade", "MATTE": "cores foscas", "PLA": "cores comuns, menos resistente, mais opções de cor"}
       },
       "photoNote": "Feito a partir da sua foto: você envia na finalização da compra, antes de pagar."
     },

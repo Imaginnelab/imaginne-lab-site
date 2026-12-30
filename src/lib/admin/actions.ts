@@ -277,7 +277,7 @@ export async function deleteCoupon(id: unknown): Promise<AdminResult> {
 
 const filamentColumnsOf = (filament: FilamentInput) => ({
   name_pt: filament.name_pt, name_en: filament.name_en, name_fr: filament.name_fr,
-  hex: filament.hex, is_active: filament.is_active, sort_order: filament.sort_order,
+  hex: filament.hex, material: filament.material, is_active: filament.is_active, sort_order: filament.sort_order,
 });
 
 export async function createFilament(input: unknown): Promise<AdminResult> {
@@ -288,7 +288,7 @@ export async function createFilament(input: unknown): Promise<AdminResult> {
   const { data, error, status } = await supabase.from('filaments').insert(filamentColumnsOf(parsed.data)).select('id');
   if (error) return failure(error, status);
   if (!data?.length) return denied;
-  await logAdminAction('filament_create', String(data[0]?.id ?? ''), { name: parsed.data.name_pt, hex: parsed.data.hex });
+  await logAdminAction('filament_create', String(data[0]?.id ?? ''), { name: parsed.data.name_pt, material: parsed.data.material, hex: parsed.data.hex });
   refreshSite();
   return { ok: true };
 }
@@ -302,7 +302,7 @@ export async function updateFilament(id: unknown, input: unknown): Promise<Admin
   const { data, error, status } = await supabase.from('filaments').update(filamentColumnsOf(parsed.data)).eq('id', parsedId.data).select('id');
   if (error) return failure(error, status);
   if (!data?.length) return fail('not_found');
-  await logAdminAction('filament_update', parsedId.data, { name: parsed.data.name_pt, hex: parsed.data.hex });
+  await logAdminAction('filament_update', parsedId.data, { name: parsed.data.name_pt, material: parsed.data.material, hex: parsed.data.hex });
   refreshSite();
   return { ok: true };
 }

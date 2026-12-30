@@ -1,7 +1,7 @@
 'use client';
 
 import { swatchStyle } from '@/lib/products/swatch';
-import { chosenFilaments } from '@/lib/products/filaments';
+import { chosenFilaments, filamentLabel } from '@/lib/products/filaments';
 import { CustomColours } from './CustomColours';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
@@ -91,7 +91,7 @@ export default function CartDrawer({ locale, copy, lines, close, onShown }: {
           const custom = product?.customColors && line.filaments?.length ? chosenFilaments(line.filaments, product.filaments) : null;
           const color = product && !line.filaments?.length ? cartColor(product.colors, line.colorId, locale) : null;
           const colorMissing = !!product && (line.filaments?.length ? !custom : line.colorId ? !color : product.colors.length > 0);
-          const itemName = product ? product.name + (color ? ' · ' + color.name : custom ? ' · ' + custom.map((filament) => filament.name).join(', ') : '') : '';
+          const itemName = product ? product.name + (color ? ' · ' + color.name : custom ? ' · ' + custom.map(filamentLabel).join(', ') : '') : '';
           return <li className="cart-item" key={cartLineKey(line)}>
             {product ? <>
               <Link className="cart-item-photo" href={localePath(locale, '/products/' + product.id)} onClick={closeIfCurrentPage} tabIndex={-1} aria-hidden="true">

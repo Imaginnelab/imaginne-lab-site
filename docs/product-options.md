@@ -1,6 +1,6 @@
 # Opções de compra: foto do cliente, cores de vários tons e cores personalizadas
 
-Implementado em 29/12/2026, na branch `fix/galeria-3d` (PR #50), junto com a galeria que abre no 3D. Em 30/12/2026 (`feat/filamentos-3d-50mb`), as cores personalizadas passaram a ser escolhidas entre os **filamentos** cadastrados, e o modelo 3D passou a aceitar até 50 MB.
+Implementado em 29/12/2026, na branch `fix/galeria-3d` (PR #50), junto com a galeria que abre no 3D. Em 30/12/2026 (`feat/filamentos-3d-50mb`), as cores personalizadas passaram a ser escolhidas entre os **filamentos** cadastrados, e o modelo 3D passou a aceitar até 50 MB. Em 31/12/2026 (`feat/filamento-material`), cada filamento ganhou um **material** (PETG, MATTE ou PLA), com filtro por material na loja e no admin.
 
 ## O que o admin faz
 
@@ -9,13 +9,13 @@ No formulário de produto:
 - **Cores de vários tons.** Uma cor pode combinar até 4 tons (ex.: "Azul e branco"). Use **Adicionar tom** antes de **Adicionar**. A bolinha aparece dividida entre os tons, no admin e na loja. O primeiro tom fica em `cor.hex` e os demais em `cor.extra_hexes`. As cores de pt/en/fr são casadas pelo conjunto de tons ("chave de tons", ex.: `#0000FF+#FFFFFF`), como antes eram casadas só pelo HEX.
 - **Fotos por cor.** Embaixo de cada foto aparecem as cores do produto (uma vez cada, com o nome no idioma aberto). Marcar uma cor liga a foto a ela. Salvo em `products.photo_colors` (caminho da foto → chaves de tons). O banco recusa ligações a fotos que não são do produto ou a tons fora do formato. A action recusa tons que não existem entre as cores.
 - **Opções de compra.** Duas caixas: **Feito a partir da foto do cliente** (`customer_photo`) e **Aceita cores personalizadas** (`custom_colors`).
-- **Filamentos (aba própria).** Cada filamento tem nome em pt/en/fr (francês vazio mostra o inglês), uma cor (HEX), ordem e se está visível para compradores. Valem para todos os produtos com cores personalizadas. Sem nenhum filamento ativo, a opção de cores personalizadas não aparece na loja. No máximo 200.
+- **Filamentos (aba própria).** Cada filamento tem nome em pt/en/fr (francês vazio mostra o inglês), uma cor (HEX), um **material** (PETG: rígido, de ótima qualidade; MATTE: cores foscas; PLA: cores comuns, menos resistente, mais opções de cor), ordem e se está visível para compradores. O mesmo nome pode existir em materiais diferentes (dois verdes, um PETG e um PLA), mas não duas vezes no mesmo material. A lista do admin vem agrupada por material e tem filtro **Todos / PETG / MATTE / PLA**. Valem para todos os produtos com cores personalizadas. Sem nenhum filamento ativo, a opção de cores personalizadas não aparece na loja. No máximo 200.
 - **Modelo 3D até 50 MB.** Modelos de até 15 MB abrem sozinhos na página do produto. Os maiores mostram **Ver em 3D · NN MB** e só baixam quando o cliente toca.
 
 ## O que o cliente vê
 
 - **Página do produto:** ao escolher uma cor, a galeria mostra só as fotos ligadas a ela (ou todas, se nenhuma foto estiver ligada a essa cor). Sem cor escolhida, todas aparecem. O 3D continua primeiro.
-- **Cores personalizadas:** se o produto aceitar e houver filamentos ativos, aparece a opção com bolinha de arco-íris. Ela abre os filamentos como botões (bolinha + nome): o cliente escolhe de 1 a 4, na ordem que quiser. Não há campo para digitar cor. **Adicionar observação** abre, como o cupom, um campo opcional de até 200 caracteres. A escolha vira uma linha própria no carrinho e vai para o pedido como "Cores personalizadas: Verde, Vermelho (Observação: …)". Na Stripe, os metadados guardam `custom_filaments` (IDs), `custom_colors` (nomes e HEX no momento da compra) e `custom_note`. Não é possível mandar cor da lista e filamentos ao mesmo tempo. Um filamento ocultado ou excluído depois de ir para o carrinho faz a linha pedir outra escolha.
+- **Cores personalizadas:** se o produto aceitar e houver filamentos ativos, aparece a opção com bolinha de arco-íris. Ela abre os filamentos como botões (bolinha + nome), agrupados por material (PETG, MATTE, PLA, cada grupo com a sua descrição), e um filtro **Todos / PETG / MATTE / PLA** (só com os materiais que têm filamento ativo; o que já foi escolhido em outro material continua escolhido). O cliente escolhe de 1 a 4, na ordem que quiser. Não há campo para digitar cor. **Adicionar observação** abre, como o cupom, um campo opcional de até 200 caracteres. A escolha vira uma linha própria no carrinho e vai para o pedido como "Cores personalizadas: Verde (PETG), Vermelho (PLA) (Observação: …)". Na Stripe, os metadados guardam `custom_filaments` (IDs), `custom_colors` (nome, material e HEX no momento da compra) e `custom_note`. Não é possível mandar cor da lista e filamentos ao mesmo tempo. Um filamento ocultado ou excluído depois de ir para o carrinho faz a linha pedir outra escolha.
 - **Foto do cliente:** a página do produto e o carrinho avisam que a foto é enviada na finalização. Em **Finalizar compra**, cada peça desse tipo tem o bloco **Suas fotos**, com o mini tutorial (formato, tamanho, luz, foco, enquadramento, sem filtros) e de 1 a 4 fotos. O pagamento fica bloqueado até haver uma foto, e enquanto alguma está sendo enviada (botão com spinner).
 - **Pedido:** o cliente e o admin veem as fotos enviadas no detalhe do pedido, por links assinados de 10 minutos.
 
@@ -52,6 +52,10 @@ A migração foi verificada em PGlite isolado (`node tests-store/check-product-o
 Cria `public.filaments` (RLS, grants por coluna, nome em pt único sem diferenciar maiúsculas, HEX `#RRGGBB`, no máximo 200) e sobe o limite do modelo 3D para 50 MB (bucket `product-models` e `products_model_bytes_check`). O limite do projeto no Storage já é 50 MB por arquivo. Antes dela, a loja simplesmente não oferece cores personalizadas, e a aba Filamentos avisa que o banco não está pronto.
 
 Verificada em PGlite isolado (`node tests-store/check-filaments-migration.mjs <prefixo do pglite>`): idempotência, 50 MB aceito e 50 MB + 1 recusado, escrita só de admin, recusas de nome/HEX/ordem/duplicado, leitura pública só dos ativos e sem colunas internas, datas protegidas e limite de 200.
+
+## Banco: `supabase/migrations/20261231_filament_material.sql`
+
+Acrescenta `filaments.material` (`PETG`, `MATTE` ou `PLA`, padrão `PLA`, com check), troca o nome único por nome único **dentro do material** (`filaments_name_pt_material_key`) e libera a coluna para leitura pública e escrita do admin (as políticas de RLS não mudam). Os filamentos já cadastrados ficam como PLA até o admin ajustar. É aditiva: o código anterior continua funcionando com ela aplicada. O mesmo script PGlite a verifica: filamentos antigos viram PLA, idempotência, mesmo nome em outro material aceito, repetido no mesmo material recusado (também ao mudar de material), material inválido ou vazio recusado, escrita só de admin e leitura pública da coluna.
 
 ## Verificação
 
