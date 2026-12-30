@@ -42,8 +42,8 @@ test('input rejects forged prices, duplicate lines, empty carts and oversized qu
 });
 
 test('custom colours are active filaments of the studio, only where the product accepts them, named in the order', () => {
-  const green = { id: '60000000-0000-4000-8000-000000000001', name: 'Green', hex: '#00AA00' };
-  const blue = { id: '60000000-0000-4000-8000-000000000002', name: 'Blue', hex: '#0000FF' };
+  const green = { id: '60000000-0000-4000-8000-000000000001', name: 'Green', hex: '#00AA00', material: 'PETG' as const };
+  const blue = { id: '60000000-0000-4000-8000-000000000002', name: 'Blue', hex: '#0000FF', material: 'PLA' as const };
   const open = { ...product, customColors: true, filaments: [green, blue] };
   const line = { id, filaments: [blue.id, green.id], quantity: 1 };
   expect(prepareCheckoutCart([line], [{ ...product, filaments: [green, blue] }], 'pt')).toEqual({ ok: false, error: 'colorUnavailable' });
@@ -53,8 +53,8 @@ test('custom colours are active filaments of the studio, only where the product 
   // A note needs filaments.
   expect(prepareCheckoutCart([{ id, colorId, note: 'oi', quantity: 1 }], [open], 'pt')).toEqual({ ok: false, error: 'invalid' });
   expect(prepareCheckoutCart([{ ...line, note: 'Blue lid' }], [open], 'en')).toMatchObject({ ok: true,
-    lines: [{ colorName: 'Custom colours: Blue, Green (Note: Blue lid)', customFilaments: [blue, green], note: 'Blue lid' }] });
-  expect(prepareCheckoutCart([line], [open], 'pt')).toMatchObject({ ok: true, lines: [{ colorName: 'Cores personalizadas: Blue, Green' }] });
+    lines: [{ colorName: 'Custom colours: Blue (PLA), Green (PETG) (Note: Blue lid)', customFilaments: [blue, green], note: 'Blue lid' }] });
+  expect(prepareCheckoutCart([line], [open], 'pt')).toMatchObject({ ok: true, lines: [{ colorName: 'Cores personalizadas: Blue (PLA), Green (PETG)' }] });
 });
 
 test('a product made from the buyer photo needs one; other products drop stray photos', () => {

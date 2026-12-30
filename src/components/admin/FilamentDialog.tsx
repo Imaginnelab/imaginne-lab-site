@@ -4,7 +4,7 @@ import type { AdminDictionary } from '@/i18n/admin-dictionaries';
 import type { AdminFilament } from '@/lib/admin/queries';
 import { createFilament, updateFilament } from '@/lib/admin/actions';
 import { failureMessage } from '@/lib/admin/client/text';
-import { MAX_FILAMENT_NAME, type FilamentInput } from '@/lib/products/filaments';
+import { FILAMENT_MATERIALS, isFilamentMaterial, MAX_FILAMENT_NAME, type FilamentInput, type FilamentMaterial } from '@/lib/products/filaments';
 import { Dialog } from './Dialog';
 
 type Field = 'name_pt' | 'name_en' | 'name_fr' | 'hex' | 'order';
@@ -19,6 +19,7 @@ export function FilamentDialog({ source, copy, close, done }: {
     hex: source?.hex ?? '#1E6FD9', order: String(source?.sort_order ?? 0),
   }));
   const [active, setActive] = useState(source?.is_active ?? true);
+  const [material, setMaterial] = useState<FilamentMaterial>(isFilamentMaterial(source?.material) ? source.material : 'PLA');
   const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
   const [error, setError] = useState('');
   const [uncertain, setUncertain] = useState(false);
@@ -45,7 +46,7 @@ export function FilamentDialog({ source, copy, close, done }: {
       return null;
     }
     setErrors({}); setError('');
-    return { name_pt: namePt, name_en: nameEn, name_fr: nameFr, hex, is_active: active, sort_order: order };
+    return { name_pt: namePt, name_en: nameEn, name_fr: nameFr, hex, material, is_active: active, sort_order: order };
   }
   const text = (field: 'name_pt' | 'name_en' | 'name_fr', label: string, hint: string) => {
     const id = 'filament-' + field;
@@ -71,6 +72,11 @@ export function FilamentDialog({ source, copy, close, done }: {
     }}>
       <div className="admin-dialog-head"><h2 id="filament-dialog-title">{title}</h2><button className="admin-dialog-close" type="button" disabled={pending} aria-label={copy.close} onClick={close}>×</button></div>
       <div className="coupon-grid">
+        <fieldset className="coupon-type coupon-wide filament-material"><legend>{copy.material}</legend>
+          {FILAMENT_MATERIALS.map((value) => <label className="field-check" key={value}>
+            <input type="radio" name="material" value={value} checked={material === value} disabled={pending} onChange={() => setMaterial(value)} />
+            <span>{value} <small>{copy.materials[value]}</small></span></label>)}
+        </fieldset>
         {text('name_pt', copy.namePt, copy.nameHint)}
         {text('name_en', copy.nameEn, copy.nameHint)}
         {text('name_fr', copy.nameFr, copy.nameFrHint)}

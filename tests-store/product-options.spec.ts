@@ -35,8 +35,8 @@ test('a colour of two tones shows a split swatch, and choosing a colour shows on
   await page.getByRole('radio', { name: 'Cores personalizadas', exact: true }).check();
   await expect(thumbnails).toHaveCount(3);
   await expect(page.locator('.product-photo-note')).toContainText('Feito a partir da sua foto');
-  await page.getByRole('button', { name: 'Verde', exact: true }).click();
-  await page.getByRole('button', { name: 'Vermelho', exact: true }).click();
+  await page.getByRole('button', { name: 'Verde (PETG)', exact: true }).click();
+  await page.getByRole('button', { name: 'Vermelho (PLA)', exact: true }).click();
   await page.locator('.product-detail-grid').screenshot({ path: 'test-results/store-product-options.png', animations: 'disabled' });
 });
 
@@ -45,16 +45,28 @@ test('custom colours are picked among the active filaments (up to four), with an
   const add = page.getByRole('button', { name: 'Adicionar ao carrinho', exact: true });
   await page.getByRole('radio', { name: 'Cores personalizadas', exact: true }).check();
   const picker = page.locator('.product-filaments');
-  // Only active filaments; nothing to type a colour into.
-  await expect(picker.getByRole('button')).toHaveText(['Vermelho', 'Verde', 'Amarelo']);
+  // Only active filaments, grouped by material (PETG, MATTE, PLA); nothing to type a colour into.
+  await expect(picker.getByRole('button')).toHaveText(['Verde', 'Amarelo', 'Vermelho', 'Verde']);
+  await expect(page.locator('.product-material-head')).toHaveText(['PETG rígido, de ótima qualidade', 'MATTE cores foscas',
+    'PLA cores comuns, menos resistente, mais opções de cor']);
   await expect(page.locator('.product-custom-colours input[type="text"]')).toHaveCount(0);
   await add.click();
   await expect(page.locator('.product-colour-options .product-field-error')).toContainText('Escolha pelo menos uma cor de filamento');
-  await picker.getByRole('button', { name: 'Verde', exact: true }).click();
-  await picker.getByRole('button', { name: 'Vermelho', exact: true }).click();
-  await expect(picker.getByRole('button', { name: 'Verde', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await picker.getByRole('button', { name: 'Verde (PLA)', exact: true }).click();
+  await picker.getByRole('button', { name: 'Vermelho (PLA)', exact: true }).click();
+  await expect(picker.getByRole('button', { name: 'Verde (PLA)', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(picker.getByRole('button', { name: 'Verde (PETG)', exact: true })).toHaveAttribute('aria-pressed', 'false');
   await expect(page.locator('.product-filaments-count')).toHaveText('2 de 4 escolhidas');
-  await expect(page.locator('.product-colour-chosen')).toHaveText('Verde, Vermelho');
+  await expect(page.locator('.product-colour-chosen')).toHaveText('Verde (PLA), Vermelho (PLA)');
+  // Showing one material keeps what was picked in the others.
+  const filter = page.getByRole('group', { name: 'Mostrar filamentos de' });
+  await filter.getByRole('button', { name: 'PETG', exact: true }).click();
+  await expect(filter.getByRole('button', { name: 'PETG', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(picker.getByRole('button')).toHaveText(['Verde']);
+  await expect(page.locator('.product-material-head')).toHaveText(['PETG rígido, de ótima qualidade']);
+  await expect(page.locator('.product-colour-chosen')).toHaveText('Verde (PLA), Vermelho (PLA)');
+  await filter.getByRole('button', { name: 'Todos', exact: true }).click();
+  await expect(picker.getByRole('button')).toHaveCount(4);
   // The note opens on demand, like the coupon at checkout.
   await expect(page.getByLabel('Observação (opcional)')).toHaveCount(0);
   await page.getByRole('button', { name: 'Adicionar observação', exact: true }).click();
@@ -64,7 +76,7 @@ test('custom colours are picked among the active filaments (up to four), with an
   const line = page.locator('.cart-item');
   await expect(line).toHaveCount(1);
   await expect(line).toContainText('Cores personalizadas');
-  await expect(line.locator('.cart-custom-filament')).toHaveText(['Verde', 'Vermelho']);
+  await expect(line.locator('.cart-custom-filament')).toHaveText(['Verde (PLA)', 'Vermelho (PLA)']);
   await expect(line).toContainText('Observação: Moldura verde, detalhes em vermelho');
   await expect(line).toContainText('Sua foto é enviada na finalização da compra.');
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('imaginne-cart-v1')!)))
@@ -86,10 +98,11 @@ test('at most four filaments; a hidden or unknown filament is never accepted', a
   await page.goto(framePath);
   await page.getByRole('radio', { name: 'Cores personalizadas', exact: true }).check();
   const picker = page.locator('.product-filaments');
-  for (const name of ['Vermelho', 'Verde', 'Amarelo']) await picker.getByRole('button', { name, exact: true }).click();
-  await expect(page.locator('.product-filaments-count')).toHaveText('3 de 4 escolhidas');
-  await picker.getByRole('button', { name: 'Verde', exact: true }).click();
-  await expect(picker.getByRole('button', { name: 'Verde', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  for (const name of ['Vermelho (PLA)', 'Verde (PLA)', 'Amarelo (MATTE)', 'Verde (PETG)']) await picker.getByRole('button', { name, exact: true }).click();
+  await expect(page.locator('.product-filaments-count')).toHaveText('4 de 4 escolhidas');
+  await expect(picker.getByRole('button', { name: 'Verde (PETG)', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await picker.getByRole('button', { name: 'Verde (PLA)', exact: true }).click();
+  await expect(picker.getByRole('button', { name: 'Verde (PLA)', exact: true })).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('checkout asks for the buyer photo, sends it privately and the order keeps it', async ({ page, context, request }) => {
@@ -130,9 +143,9 @@ test('checkout asks for the buyer photo, sends it privately and the order keeps 
   await expect(page).toHaveURL(/localhost:4312\/checkout\/cs_test_/);
   const checkoutId = new URL(page.url()).pathname.split('/').at(-1);
   const items = await (await request.get('http://127.0.0.1:4312/v1/checkout/sessions/' + checkoutId + '/line_items')).json();
-  expect(items.data[0].description).toContain('Cores personalizadas: Amarelo, Verde (Observação: Fundo amarelo)');
+  expect(items.data[0].description).toContain('Cores personalizadas: Amarelo (MATTE), Verde (PLA) (Observação: Fundo amarelo)');
   expect(items.data[0].price.product.metadata).toMatchObject({ product_id: frame, color_id: '', custom_filaments: yellow + ',' + green,
-    custom_colors: 'Amarelo #F4C430, Verde #2A9D3F', custom_note: 'Fundo amarelo', customer_photos: stored[0].path });
+    custom_colors: 'Amarelo (MATTE) #F4C430, Verde (PLA) #2A9D3F', custom_note: 'Fundo amarelo', customer_photos: stored[0].path });
   await page.getByRole('button', { name: 'Complete test payment' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pagamento confirmado');
   await page.getByRole('link', { name: 'Ver detalhes do pedido', exact: true }).click();

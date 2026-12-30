@@ -3,6 +3,7 @@
 import { getAdmin } from '@/lib/dal';
 import { type AdminCoupon, type AdminFilament, type AdminPage, type AdminProduct, listCoupons, listFilaments, listProducts, maintenanceState, mostViewedProductId } from './queries';
 import { type AdminFailure, listSchema } from './schemas';
+import { filamentListSchema } from '@/lib/products/filaments';
 
 // Reads the admin lists ask for after the first page (next pages, search, reload). They are
 // Server Actions, so anyone can call them: each one asks who is calling and validates what
@@ -29,7 +30,7 @@ export async function loadAdminCoupons(input: unknown): Promise<{ ok: true; page
 
 export async function loadAdminFilaments(input: unknown): Promise<{ ok: true; page: AdminPage<AdminFilament> } | Refused> {
   if (!(await getAdmin())) return refuse('unauthorized');
-  const parsed = listSchema.safeParse(input);
+  const parsed = filamentListSchema.safeParse(input);
   if (!parsed.success) return refuse('invalid');
   const page = await listFilaments(parsed.data);
   return page ? { ok: true, page } : refuse('failed');

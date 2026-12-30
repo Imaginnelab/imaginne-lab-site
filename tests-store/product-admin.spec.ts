@@ -434,49 +434,70 @@ test('the admin lists products in a table with the main photo, twenty a page, an
   await page.screenshot({ path: 'test-results/admin-products-cards.png', fullPage: true });
 });
 
-test('the admin registers filaments, the only colours buyers can pick for custom colours', async ({ page, context, request }) => {
+test('the admin registers filaments by material, the only colours buyers can pick for custom colours', async ({ page, context, request }) => {
   await signInLocally(context);
   await page.goto('/pt/admin/?tab=filaments');
   const panel = page.locator('#filaments');
   await expect(panel.getByRole('heading', { name: 'Filamentos' })).toBeVisible();
   const rows = panel.locator('#filaments-list > tr');
-  await expect(rows).toHaveCount(4);
-  await expect(rows.nth(3)).toContainText('Roxo');
-  await expect(rows.nth(3)).toHaveClass(/is-inactive/);
+  // Grouped by material; the same green exists in PETG and in PLA.
+  await expect(rows).toHaveCount(5);
+  await expect(rows.locator('.filament-material-tag')).toHaveText(['MATTE', 'PETG', 'PLA', 'PLA', 'PLA']);
+  await expect(rows.nth(4)).toContainText('Roxo');
+  await expect(rows.nth(4)).toHaveClass(/is-inactive/);
   await page.locator('#filament-new').click();
   const dialog = page.locator('#filament-dialog');
   await expect(page.locator('#filament-name_pt')).toBeFocused();
+  await expect(dialog.getByRole('radio', { name: /^PLA/ })).toBeChecked();
   // Nothing is sent while a field is wrong.
   await page.locator('#filament-hex').fill('azul');
   await page.locator('#filament-save').click();
   await expect(dialog.locator('.form-error')).toHaveText('Confira os campos destacados.');
   await expect(page.locator('#filament-name_pt')).toHaveAttribute('aria-invalid', 'true');
   await expect(page.locator('#filament-hex')).toHaveAttribute('aria-invalid', 'true');
-  await page.locator('#filament-name_pt').fill('Azul petróleo');
-  await page.locator('#filament-name_en').fill('Petrol blue');
-  await page.locator('#filament-hex').fill('#1e6fd9');
+  await page.locator('#filament-name_pt').fill('Verde');
+  await page.locator('#filament-name_en').fill('Green');
+  await page.locator('#filament-hex').fill('#2a9d3f');
   await page.locator('#filament-order').fill('4');
+  // A name is unique within one material only.
+  await page.locator('#filament-save').click();
+  await expect(dialog.locator('.form-error')).toHaveText('Já existe um filamento com este nome em português neste material.');
+  await dialog.getByRole('radio', { name: 'MATTE Cores foscas' }).check();
   await page.screenshot({ path: 'test-results/admin-filament-dialog.png', animations: 'disabled' });
   await page.locator('#filament-save').click();
   await expect(dialog).toHaveCount(0);
   await expect(panel.locator('.products-notice')).toHaveText('Filamento adicionado.');
-  await expect(rows).toHaveCount(5);
-  await expect(rows.nth(4)).toContainText('Azul petróleo');
-  await expect(rows.nth(4)).toContainText('#1E6FD9');
+  await expect(rows).toHaveCount(6);
+  await expect(rows.nth(1)).toContainText('Verde');
+  await expect(rows.nth(1)).toContainText('MATTE');
   const writes = await (await request.get('http://127.0.0.1:4312/__writes')).json();
-  expect(writes.at(-1)).toMatchObject({ table: 'filaments', method: 'POST', name_pt: 'Azul petróleo', name_en: 'Petrol blue', name_fr: '', hex: '#1E6FD9', sort_order: 4, is_active: true });
-  // Buyers now see it on a product with custom colours.
+  expect(writes.at(-1)).toMatchObject({ table: 'filaments', method: 'POST', name_pt: 'Verde', name_en: 'Green', name_fr: '', hex: '#2A9D3F', material: 'MATTE', sort_order: 4, is_active: true });
+  // One material at a time.
+  const filter = panel.getByRole('group', { name: 'Filtrar por material' });
+  await filter.getByRole('button', { name: 'MATTE', exact: true }).click();
+  await expect(filter.getByRole('button', { name: 'MATTE', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.locator('.product-name')).toHaveText(['Amarelo', 'Verde']);
+  await filter.getByRole('button', { name: 'PETG', exact: true }).click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.locator('.product-name')).toHaveText(['Verde']);
+  // Buyers now see it on a product with custom colours, under its material.
   const buyer = await context.newPage();
   await buyer.goto('/pt/products/10000000-0000-4000-8000-000000000006/');
   await buyer.getByRole('radio', { name: 'Cores personalizadas', exact: true }).check();
-  await expect(buyer.locator('.product-filaments').getByRole('button')).toHaveText(['Vermelho', 'Verde', 'Amarelo', 'Azul petróleo']);
+  await expect(buyer.locator('.product-filaments').getByRole('button')).toHaveText(['Verde', 'Amarelo', 'Verde', 'Vermelho', 'Verde']);
+  await expect(buyer.getByRole('button', { name: 'Verde (MATTE)', exact: true })).toBeVisible();
   await buyer.close();
-  // Removed again, so other tests see the list they expect.
-  await page.getByRole('button', { name: 'Opções de Azul petróleo', exact: true }).click();
+  // Removed again (from the filtered list), so other tests see the list they expect.
+  await filter.getByRole('button', { name: 'MATTE', exact: true }).click();
+  await expect(rows).toHaveCount(2);
+  await page.getByRole('button', { name: 'Opções de Verde', exact: true }).click();
   await page.getByRole('menuitem', { name: /^Excluir/ }).click();
   await page.locator('#filament-delete').getByRole('button', { name: 'Excluir', exact: true }).click();
   await expect(panel.locator('.products-notice')).toHaveText('Filamento excluído.');
-  await expect(rows).toHaveCount(4);
+  await expect(rows).toHaveCount(1);
+  await filter.getByRole('button', { name: 'Todos', exact: true }).click();
+  await expect(rows).toHaveCount(5);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: 'test-results/admin-filaments-mobile.png', fullPage: true, animations: 'disabled' });
 });

@@ -323,7 +323,7 @@
     "deleteError": "Não foi possível excluir. Tente de novo.",
     "toggleError": "Não foi possível alterar o filamento. Tente de novo.",
     "uncertain": "Não foi possível confirmar se o filamento foi salvo. Feche esta janela e confira a lista antes de tentar de novo.",
-    "duplicate": "Já existe um filamento com este nome em português.",
+    "duplicate": "Já existe um filamento com este nome em português neste material.",
     "schemaMissing": "O banco ainda não está pronto para filamentos. Aplique a migração mais recente.",
     "saved": "Filamento salvo.",
     "created": "Filamento adicionado.",
@@ -364,7 +364,12 @@
     "deleteLabel": "Excluir filamento {name}",
     "deleteTitle": "Excluir filamento?",
     "deleteText": "O filamento \"{name}\" será removido. Pedidos já feitos mantêm o nome. Não dá para desfazer.",
-    "limit": "Até {max} filamentos."
+    "limit": "Até {max} filamentos.",
+    "material": "Material",
+    "materials": {"PETG": "Rígido, de ótima qualidade", "MATTE": "Cores foscas", "PLA": "Cores comuns, menos resistente, mais opções de cor"},
+    "filterLabel": "Filtrar por material",
+    "filterAll": "Todos",
+    "colMaterial": "Material"
   },
   "messages": {
     "colReceived": "Recebida",

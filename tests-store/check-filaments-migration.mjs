@@ -3,12 +3,13 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 
-// 20261230_filaments_models_50mb in a full PostgreSQL in memory (PGlite). Never connects to the
-// real Supabase backend. Usage: node tests-store/check-filaments-migration.mjs <npm prefix with @electric-sql/pglite>
+// 20261230_filaments_models_50mb, then 20261231_filament_material, in a full PostgreSQL in memory
+// (PGlite). Never connects to the real Supabase backend. Usage: node tests-store/check-filaments-migration.mjs <npm prefix with @electric-sql/pglite>
 if (!process.argv[2]) throw new Error('Provide the temporary npm prefix containing @electric-sql/pglite.');
 const { PGlite } = createRequire(import.meta.url)(resolve(process.argv[2], 'node_modules/@electric-sql/pglite'));
 const db = new PGlite();
 const migration = await readFile(new URL('../supabase/migrations/20261230_filaments_models_50mb.sql', import.meta.url), 'utf8');
+const materials = await readFile(new URL('../supabase/migrations/20261231_filament_material.sql', import.meta.url), 'utf8');
 const buyer = '30000000-0000-4000-8000-000000000001';
 const as = async (role, { uid = '', admin = false } = {}) => db.exec(`reset role; set test.uid='${uid}'; set test.is_admin='${admin}'; set role ${role}`);
 const refused = async (sql, params, pattern) => assert.rejects(db.query(sql, params), pattern);
@@ -82,6 +83,29 @@ try {
   await refused(insert, ['Extra', 'Extra', '', '#FFFFFF', 0], /Too many filaments/);
 
   console.log('20261230_filaments_models_50mb: all checks passed');
+
+  // Materials. The filaments already registered become PLA; applying it again changes nothing.
+  await db.exec(`reset role; delete from public.filaments where name_pt like 'F%'`);
+  await db.exec(materials);
+  await db.exec(materials);
+  assert.deepEqual((await db.query('select name_pt, material from public.filaments')).rows, [{ name_pt: 'Azul', material: 'PLA' }]);
+  const withMaterial = 'insert into public.filaments (name_pt, name_en, hex, material) values ($1, $2, $3, $4) returning id';
+  await as('authenticated', { uid: buyer, admin: true });
+  // The same name in another material is a different filament; in the same material it is not.
+  const petg = (await db.query(withMaterial, ['Azul', 'Blue', '#0000FF', 'PETG'])).rows[0].id;
+  await db.query(withMaterial, [' azul', 'Blue', '#0000FF', 'MATTE']);
+  await refused(withMaterial, ['AZUL ', 'Blue', '#0000FF', 'PETG'], /filaments_name_pt_material_key/);
+  for (const material of ['ABS', 'pla', '', null]) await refused(withMaterial, ['Rosa', 'Pink', '#FF00FF', material], /filaments_material_check|null value/);
+  await refused(`update public.filaments set material = 'ABS' where id = $1`, [petg], /filaments_material_check/);
+  // Moving a filament into a material that already has its name is refused too.
+  await refused(`update public.filaments set material = 'MATTE' where id = $1`, [blue], /filaments_name_pt_material_key/);
+  await as('anon');
+  await refused(withMaterial, ['Rosa', 'Pink', '#FF00FF', 'PLA'], /permission denied/);
+  assert.deepEqual((await db.query('select material, count(*)::int as n from public.filaments group by material order by material')).rows,
+    [{ material: 'MATTE', n: 1 }, { material: 'PETG', n: 1 }, { material: 'PLA', n: 1 }]);
+  await as('authenticated', { uid: buyer });
+  assert.equal((await db.query(`update public.filaments set material = 'PETG' returning id`)).rows.length, 0);
+  console.log('20261231_filament_material: all checks passed');
 } finally {
   await db.close();
 }

@@ -424,7 +424,10 @@
         "noteLabel": "Remarque (facultatif)",
         "noteHint": "Où va chaque couleur, par exemple. Jusqu’à {max} caractères.",
         "notePlaceholder": "Ex. : base bleue et couvercle rose",
-        "removeNote": "Retirer la remarque"
+        "removeNote": "Retirer la remarque",
+        "filterLabel": "Afficher les filaments en",
+        "filterAll": "Tous",
+        "materials": {"PETG": "rigide, de très bonne qualité", "MATTE": "couleurs mates", "PLA": "couleurs courantes, moins résistant, le plus grand choix"}
       },
       "photoNote": "Réalisé à partir de votre photo : vous l’envoyez à la finalisation de la commande, avant de payer."
     },

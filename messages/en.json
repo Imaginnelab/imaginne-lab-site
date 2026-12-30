@@ -424,7 +424,10 @@
         "noteLabel": "Note (optional)",
         "noteHint": "Where each colour goes, for example. Up to {max} characters.",
         "notePlaceholder": "E.g. blue base and pink lid",
-        "removeNote": "Remove note"
+        "removeNote": "Remove note",
+        "filterLabel": "Show filaments in",
+        "filterAll": "All",
+        "materials": {"PETG": "rigid, very good quality", "MATTE": "matte colours", "PLA": "regular colours, less resistant, widest palette"}
       },
       "photoNote": "Made from your photo: you send it at checkout, before paying."
     },

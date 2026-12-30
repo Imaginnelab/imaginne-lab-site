@@ -88,7 +88,7 @@ function dto(row: PublicRow, locale: Locale, featured = false): ProductDTO | nul
 async function activeFilaments(supabase: Awaited<ReturnType<typeof createClient>>, locale: Locale): Promise<FilamentOption[]> {
   try {
     const { data, error } = await supabase.from('filaments').select(filamentColumns).eq('is_active', true)
-      .order('sort_order', { ascending: true }).order('id', { ascending: true }).limit(200).abortSignal(AbortSignal.timeout(12_000));
+      .order('material', { ascending: true }).order('sort_order', { ascending: true }).order('id', { ascending: true }).limit(200).abortSignal(AbortSignal.timeout(12_000));
     return error ? [] : filamentOptions(data, locale);
   } catch { return []; }
 }

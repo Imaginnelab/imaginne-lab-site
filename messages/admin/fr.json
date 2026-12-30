@@ -323,7 +323,7 @@
     "deleteError": "Impossible de supprimer. Réessayez.",
     "toggleError": "Impossible de modifier le filament. Réessayez.",
     "uncertain": "Impossible de confirmer l’enregistrement du filament. Fermez cette fenêtre et vérifiez la liste avant de réessayer.",
-    "duplicate": "Un filament porte déjà ce nom en portugais.",
+    "duplicate": "Un filament avec ce nom portugais existe déjà dans ce matériau.",
     "schemaMissing": "La base de données n’est pas encore prête pour les filaments. Appliquez la dernière migration.",
     "saved": "Filament enregistré.",
     "created": "Filament ajouté.",
@@ -364,7 +364,12 @@
     "deleteLabel": "Supprimer le filament {name}",
     "deleteTitle": "Supprimer le filament ?",
     "deleteText": "Le filament « {name} » sera supprimé. Les commandes déjà passées gardent son nom. Action irréversible.",
-    "limit": "Jusqu’à {max} filaments."
+    "limit": "Jusqu’à {max} filaments.",
+    "material": "Matériau",
+    "materials": {"PETG": "Rigide, de très bonne qualité", "MATTE": "Couleurs mates", "PLA": "Couleurs courantes, moins résistant, le plus grand choix"},
+    "filterLabel": "Filtrer par matériau",
+    "filterAll": "Tous",
+    "colMaterial": "Matériau"
   },
   "messages": {
     "colReceived": "Reçu",

@@ -143,6 +143,14 @@
 .product-custom-label { margin: 0; font-size: .9rem; font-weight: 500; }
 .product-custom-colours .field-hint { margin: 0; font-size: .8rem; color: var(--ink-soft); }
 /* The studio's filaments: chips that toggle (aria-pressed), never a colour typed by hand. */
+.product-material-filter { display: flex; flex-wrap: wrap; gap: .35rem; margin: .15rem 0 .1rem; }
+.product-material-option { min-height: 34px; padding: 0 .85rem; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--bg-elevated); color: var(--ink-soft); font: inherit; font-size: .8rem; font-weight: 500; letter-spacing: .03em; cursor: pointer; }
+.product-material-option[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.product-material-option:hover:not([aria-pressed="true"]) { color: var(--ink); border-color: var(--ink); }
+.product-material-option:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(255, 203, 41, .45); }
+.product-material-group { display: grid; gap: .35rem; margin-top: .35rem; }
+.product-material-head { margin: 0; font-size: .8rem; color: var(--ink-soft); }
+.product-material-head strong { margin-right: .25rem; color: var(--ink); font-size: .78rem; letter-spacing: .05em; }
 .product-filaments { display: flex; flex-wrap: wrap; gap: .45rem; margin: .2rem 0 0; padding: 0; list-style: none; }
 .product-filament { display: inline-flex; align-items: center; gap: .45rem; min-height: 40px; padding: .35rem .75rem .35rem .4rem; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--bg-elevated); color: var(--ink); font: inherit; font-size: .85rem; cursor: pointer; transition: border-color .15s ease, box-shadow .15s ease; }
 .product-filament:hover:not(:disabled) { border-color: var(--ink); }

@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { getCurrentUser, siteOpen } from '@/lib/dal';
 import { createClient } from '@/lib/supabase/server';
 import { getCartProducts } from '@/lib/products/queries';
+import { filamentLabel } from '@/lib/products/filaments';
 import { localePath } from '@/i18n/config';
 import type Stripe from 'stripe';
 import { checkoutSchema, couponPreviewSchema, sessionIdSchema, type CheckoutError, type CheckoutResult, type CouponPreviewResult } from './schema';
@@ -195,7 +196,7 @@ export async function createCheckout(input: unknown): Promise<CheckoutResult> {
             metadata: { product_id: line.id, color_id: line.colorId ?? '', ...(line.photo.length <= 500 ? { product_image: line.photo } : {}),
               // The filaments picked (ids, and names as shown when buying) and the buyer's note.
               ...(line.customFilaments.length ? { custom_filaments: line.customFilaments.map((filament) => filament.id).join(','),
-                custom_colors: line.customFilaments.map((filament) => filament.name + ' ' + filament.hex).join(', ').slice(0, 500),
+                custom_colors: line.customFilaments.map((filament) => filamentLabel(filament) + ' ' + filament.hex).join(', ').slice(0, 500),
                 ...(line.note ? { custom_note: line.note } : {}) } : {}),
               // Paths in the private bucket (at most 4 × 77 characters); never a public link.
               ...(line.customerPhotos.length ? { customer_photos: line.customerPhotos.join(',') } : {}) } },
