@@ -15,12 +15,13 @@ type Copy = Dictionary['store']['card'];
 
 // A product's photos and 3D model with their gallery controls. The photo opens the product's
 // details; the model, once loaded, keeps its own drag and zoom. Used by the catalogue card and
-// by the home showcase stage.
+// by the home showcase stage. As on the product page, the card opens on its first photo; the 3D
+// (first view) downloads only when the visitor goes to it, and shows alone until it is ready.
 export function ProductMedia({ product, locale, copy, priority = false, className = '' }: {
   product: ProductDTO; locale: Locale; copy: Copy; priority?: boolean; className?: string;
 }) {
   const photo = useRef<HTMLDivElement>(null);
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(product.modelUrl ? 1 : 0);
   const [hasModel, setHasModel] = useState(Boolean(product.modelUrl));
   const [modelReady, setModelReady] = useState(false);
   const [visited, setVisited] = useState(() => new Set([0]));
@@ -58,12 +59,12 @@ export function ProductMedia({ product, locale, copy, priority = false, classNam
       }}>
       {product.photos.map((src, position) => visited.has(position) ? (
         <ProductPhoto key={src} src={src} name={product.name} priority={priority && position === 0} loadingLabel={copy.loadingImage}
-          visible={selectedModel ? position === 0 && !modelReady : selectedPhoto === position} active={!selectedModel && selectedPhoto === position} />
+          visible={!selectedModel && selectedPhoto === position} active={!selectedModel && selectedPhoto === position} />
       ) : null)}
       {!selectedModel || !modelReady ? <Link className="products-photo-link" href={localePath(locale, '/products/' + product.id)} prefetch={false}
         aria-label={copy.details + ': ' + product.name} /> : null}
       {hasModel && product.modelUrl ? <ModelMedia photo={photo} selected={selectedModel} url={product.modelUrl} bytes={product.modelBytes}
-        name={product.name} locale={locale} copy={copy} interest={interest} onReady={setModelReady} onUnsupported={unsupported} /> : null}
+        name={product.name} locale={locale} copy={copy} interest={interest} onReady={setModelReady} onUnsupported={unsupported} onSelect /> : null}
       {hasModel ? <span className="products-model-badge" aria-hidden="true">{copy.modelBadge}</span> : null}
       {gallery ? <>
         <span className="products-status" id={helpId}>{hasModel ? copy.modelHelp : copy.photoHelp}</span>
